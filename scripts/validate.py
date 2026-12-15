@@ -371,7 +371,11 @@ def check_sigma() -> Result:
 
 
 def check_terraform() -> Result:
-    roots = sorted({p.parent for p in (ROOT / "infra/terraform").rglob("*.tf") if ".terraform" not in p.parts})
+    # Root modules live in infra/terraform/envs/*; shared modules are validated through them.
+    envs = ROOT / "infra/terraform/envs"
+    roots = sorted({p.parent for p in envs.glob("*/*.tf")}) if envs.exists() else []
+    if not roots and list((ROOT / "infra/terraform").rglob("*.tf")):
+        return Result("FAIL", "Terraform code found outside infra/terraform/envs/* root modules")
     if not roots:
         return Result("PASS", "no Terraform code yet")
     tf = _tool("terraform")

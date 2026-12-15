@@ -1,21 +1,30 @@
 # infra/terraform/
 
-One root module per concern, each with its own (local, git-ignored) state:
+Full documentation: [docs/cloud-infrastructure.md](../../docs/cloud-infrastructure.md) · costs and teardown: [docs/cloud-cost-and-teardown.md](../../docs/cloud-cost-and-teardown.md).
 
-| Root module | Manages | Providers |
-|---|---|---|
-| `k8s/` | Namespaces, PSA labels, RBAC (incl. deliberate V-03), NetworkPolicies, workloads, Falco and Fluent Bit Helm releases, CronJobs | kubernetes, helm |
-| `minio/` | Buckets, policies, users (incl. deliberate V-06), audit webhook settings | minio (community) |
-| `aws/` *(optional, DEC-001)* | IAM `/lab/` identities, permission boundary, CloudTrail trail, S3 buckets, SSM parameters, budget alarm | aws |
+| Root (`envs/`) | Creates | Needs | Plan result |
+|---|---|---|---|
+| `lab/` | Hyper-V switch `pfa-lab`, host IP/NAT/firewall, 4 VMs with cloud-init | `HYPERV_*` env vars, base image, admin public key; **elevated** terminal for apply | 18 to add |
+| `k8s-baseline/` | Namespaces + PSA, RBAC, NetworkPolicies (`deliberate_weaknesses` toggle) | k3s up, `~/.kube/pfa-lab.kubeconfig` | 30 to add (28 hardened) |
+| `aws/` *(optional, DEC-001)* | IAM boundary + MFA roles + `/lab/` users, CloudTrail → S3, lab data, SSM decoys, budget | explicit "go", bootstrap admin with MFA, `AWS_PROFILE`, `TF_VAR_account_id` | 39 to add (offline plan) |
+
+Shared modules live in `modules/`; each root has its own local, git-ignored state.
+
+## Commands
+
+```powershell
+. .\scripts\Import-DotEnv.ps1                       # secrets → process env vars (never printed)
+terraform -chdir=infra/terraform/envs/lab init
+terraform -chdir=infra/terraform/envs/lab plan      # apply/destroy ONLY with explicit approval
+
+# AWS review without an account (no API calls):
+$env:AWS_ACCESS_KEY_ID='AKIAIOSFODNN7EXAMPLE'; $env:AWS_SECRET_ACCESS_KEY='offline'
+terraform -chdir=infra/terraform/envs/aws plan -var offline_plan=true -var account_id=000000000000
+```
 
 ## Conventions
-- `versions.tf` pins Terraform and every provider; `.terraform.lock.hcl` **is** committed.
-- No remote backend. Local state is git-ignored; it holds lab-only secrets (`random_password`) and is destroyed with the lab.
-- Inputs via `variables.tf` + `*.tfvars.example`; real `*.tfvars` stay local.
-- `terraform fmt` before committing; CI runs `fmt -check` and `validate` on every root module.
-- The `aws/` module is applied only after the explicit "go" for the AWS track and always ends with `terraform destroy`.
-
-```bash
-terraform -chdir=infra/terraform/k8s init
-terraform -chdir=infra/terraform/k8s plan
-```
+- Versions: Terraform `>= 1.17.0, < 2.0.0`; providers pinned in each `versions.tf`; `.terraform.lock.hcl` committed with windows_amd64 **and** linux_amd64 checksums (`terraform providers lock -platform=windows_amd64 -platform=linux_amd64`).
+- No credentials in code or tfvars: environment variables only (`HYPERV_*`, `AWS_PROFILE`, `TF_VAR_*`). No Terraform resource generates passwords or access keys.
+- Every variable is typed and validated (RFC 1918 CIDR, IPs inside the subnet, ports, states).
+- Tags: `tags`/`labels` maps (Hyper-V notes, K8s labels, AWS `default_tags`).
+- `terraform fmt` before committing; `python scripts/validate.py` runs fmt-check + validate on every root (CI too).

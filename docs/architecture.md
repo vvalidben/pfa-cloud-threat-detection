@@ -14,7 +14,7 @@
 | P2 | **Hypervisor boundary between "untrusted" and "trusted".** | Every deliberately vulnerable asset runs in **Hyper-V VMs**. The monitoring and response platform runs in **Docker Desktop**. They never share a kernel. |
 | P3 | **One-way telemetry.** Targets push events to the SIEM; they cannot reach anything else on the platform. | Only 1514/1515 tcp published towards the lab, firewall-scoped to agent IPs |
 | P4 | **Least privilege for every non-human identity.** | Scoped RBAC for SOAR, Wazuh API, Fluent Bit; break-glass admins stored offline |
-| P5 | **Everything as code, nothing manual.** | Vagrant + Ansible (VMs), Terraform (K8s workloads, MinIO identities, optional AWS), Docker Compose (platform), Git |
+| P5 | **Everything as code, nothing manual.** | Terraform: Hyper-V network + VMs with cloud-init (DEC-014), K8s baseline, MinIO identities, optional AWS; Ansible for VM configuration, Docker Compose (platform), Git |
 | P6 | **Weaknesses are deliberate, listed and contained.** | Register of vulnerabilities V-01..V-08 (§3.3); egress denied in run mode |
 | P7 | **Observable by design.** Every attack step in the threat model has at least one log source. | [log-source-matrix.csv](log-source-matrix.csv) |
 
@@ -182,11 +182,11 @@ Owner: A = partner "Platform / Blue", B = partner "Lab / Red" (roadmap §6). Pro
 | ID | Component | Zone | Runtime | Purpose | Listens on | RAM | Profiles | Owner | Provisioned by |
 |---|---|---|---|---|---|---|---|---|---|
 | C-01 | Windows 11 host | Z0 | bare metal | Hypervisor, firewall, Docker Desktop | — | 4 GB (OS + tools) | all | both | manual (documented) |
-| C-02 | ops distro | Z0 | WSL2 Ubuntu 24.04 | Operator workstation: Terraform, Ansible, kubectl, helm, Vagrant (Windows binary), mc, aws CLI | — | (in WSL2 cap) | all | both | script |
+| C-02 | ops distro | Z0 | WSL2 Ubuntu 24.04 | Operator workstation: Ansible, kubectl, helm, mc, aws CLI, qemu-utils (Terraform runs on Windows) | — | (in WSL2 cap) | all | both | script |
 | C-03 | Hyper-V switch `pfa-lab` + vEthernet 10.10.10.1 + NetNat `pfa-lab-nat` | Z1 edge | Hyper-V | Lab L2 segment; NAT only in build mode | — | — | all | B | PowerShell script |
-| C-10 | vm-bastion | Z1 | Hyper-V, Ubuntu 24.04 | SSH jump host (initial-access target) | 22 | 0.75 GB (dynamic) | D R A | B | Vagrant + Ansible |
-| C-11 | vm-web | Z1 | Hyper-V, Ubuntu 24.04 | Legacy Nginx site + Suricata network sensor | 22, 80 | 1 GB | D A | B | Vagrant + Ansible |
-| C-12 | vm-k3s | Z1 | Hyper-V, Ubuntu 24.04, k3s single node | Kubernetes control plane + worker | 22, 6443, 30900, 30432 | 2.5 GB | D R A | B | Vagrant + Ansible |
+| C-10 | vm-bastion | Z1 | Hyper-V, Ubuntu 24.04 | SSH jump host (initial-access target) | 22 | 0.75 GB (dynamic) | D R A | B | Terraform (hyperv + cloud-init) + Ansible |
+| C-11 | vm-web | Z1 | Hyper-V, Ubuntu 24.04 | Legacy Nginx site + Suricata network sensor | 22, 80 | 1 GB | D A | B | Terraform (hyperv + cloud-init) + Ansible |
+| C-12 | vm-k3s | Z1 | Hyper-V, Ubuntu 24.04, k3s single node | Kubernetes control plane + worker | 22, 6443, 30900, 30432 | 2.5 GB | D R A | B | Terraform (hyperv + cloud-init) + Ansible |
 | C-13 | shop-frontend, shop-api | Z1 (ns shop) | k3s Deployments | Business workload generating realistic logs | ClusterIP | 0.2 GB | D R A | B | Terraform (kubernetes) |
 | C-14 | ci-runner | Z1 (ns ci) | k3s Deployment | Over-privileged CI identity (V-03/V-04) | — | 0.05 GB | D R A | B | Terraform |
 | C-15 | MinIO | Z1 (ns storage) | k3s StatefulSet, pinned image | S3-compatible object storage + IAM-style identities | 9000 → NodePort 30900 | 0.3 GB | D R A | B | Terraform (helm + minio provider) |
@@ -202,7 +202,7 @@ Owner: A = partner "Platform / Blue", B = partner "Lab / Red" (roadmap §6). Pro
 | C-41 | TheHive 5 | Z3 | Docker, net-soar .11 | Case management | 9000 → 127.0.0.1:9000 | 1.2 GB | R | A | Docker Compose |
 | C-42 | Cassandra | Z3 | Docker, net-soar .12 | TheHive database | internal | 1.0 GB | R | A | Docker Compose |
 | C-43 | thehive-es | Z3 | Docker, net-soar .13 | TheHive index (heap 512 MB) | internal | 0.8 GB | R | A | Docker Compose |
-| C-50 | vm-attacker | Z4 | Hyper-V, Ubuntu 24.04 minimal | Stratus Red Team, Atomic, Hydra, Nmap, kubectl, mc, aws CLI | — | 0.75 GB | A | B | Vagrant + Ansible |
+| C-50 | vm-attacker | Z4 | Hyper-V, Ubuntu 24.04 minimal | Stratus Red Team, Atomic, Hydra, Nmap, kubectl, mc, aws CLI | — | 0.75 GB | A | B | Terraform (hyperv + cloud-init) + Ansible |
 | C-60 | AWS account (optional) | Z5 | AWS | IAM, CloudTrail trail → S3, lab S3 bucket, SSM parameters, Budgets | — | — | opt. | B | Terraform (aws) |
 
 Exact versions and image digests are pinned in `docs/versions.md` when the lab is built (R19).
@@ -263,7 +263,7 @@ flowchart TB
     direction TB
     subgraph Z0["Z0 · Management · trusted"]
       direction LR
-      OPS["WSL2 ops distro<br/>Terraform · Ansible · kubectl · helm · Vagrant"]
+      OPS["Terraform (Windows) · WSL2 ops distro<br/>Ansible · kubectl · helm"]
       BRW["Operator browser<br/>127.0.0.1 only"]
     end
     subgraph DD["Docker Desktop · trusted platform only"]
@@ -418,7 +418,7 @@ The single-laptop design remains the reference and the fallback.
 | Enrollment password | Ansible | Register agents | password in `.env` | Per lab build |
 | `n8n-responder` | n8n → Wazuh API | `agent:read`, `active-response:command` on lab agents only | Wazuh API user | Per lab build |
 | Integratord webhook secret | Wazuh → n8n | Call one n8n webhook | shared secret header | Per lab build |
-| `soar-responder` (K8s SA, ns `soar`) | n8n → K8s API | RoleBindings in `shop` and `ci` only: `networkpolicies` create/patch/delete; `deployments/scale` patch; `pods` get/list/delete. **No** secrets, **no** RBAC, **no** cluster scope. | Bound SA token (time-limited, re-issued) | ≤ 24 h token |
+| `soar-responder` (K8s SA, ns `soar`) | n8n → K8s API | RoleBindings in `shop` and `ci` only: `networkpolicies` CRUD; `deployments/scale`, `statefulsets/scale` update; `pods`, `pods/log` get/list (evidence). **No** pod delete, **no** secrets, **no** RBAC, **no** cluster scope. | Bound SA token (time-limited, re-issued) | ≤ 24 h token |
 | `soar-responder` (MinIO user) | n8n → MinIO admin API | Enable/disable users and service accounts only (exact admin actions pinned at build) | access/secret key | Per lab build |
 | TheHive `n8n-svc` | n8n → TheHive | Create/update alerts and cases in org `pfa-soc` | API key | Per lab build |
 | Telegram bot token | n8n | Send messages to one chat | bot token | On leak |
@@ -803,12 +803,14 @@ All playbooks are documented in NIST SP 800-61 phases in `playbooks/` (S6).
 
 | Layer / object | Tool | Repo path |
 |---|---|---|
-| Hyper-V switch, NetNat, firewall rules | PowerShell script (idempotent) | `infra/host/` |
-| VMs (bastion, web, k3s, attacker) | Vagrant (hyperv provider) | `infra/vagrant/` |
+| Hyper-V switch | Terraform (`taliesins/hyperv`) | `infra/terraform/modules/hyperv-lab-network` |
+| Host IP, NetNat, firewall rules | PowerShell script called by Terraform (`terraform_data`) | `infra/host/Set-LabHostNetwork.ps1` |
+| VMs (bastion, web, k3s, attacker) | Terraform (`taliesins/hyperv`) + cloud-init seed ISO (DEC-014) | `infra/terraform/modules/hyperv-vm`, `envs/lab` |
 | OS config, users, sshd, auditd, chrony, Wazuh agents, Suricata, k3s install + audit policy | Ansible | `infra/ansible/` |
-| K8s namespaces, RBAC, PSA labels, NetworkPolicies, workloads, Falco/Fluent Bit (Helm), CronJobs | Terraform (kubernetes, helm) | `infra/terraform/k8s/` |
-| MinIO users, policies, buckets | Terraform (minio provider) | `infra/terraform/minio/` |
-| Optional AWS | Terraform (aws) | `infra/terraform/aws/` |
+| K8s namespaces, RBAC, PSA labels, NetworkPolicies | Terraform (kubernetes) | `infra/terraform/envs/k8s-baseline` |
+| K8s workloads, Falco/Fluent Bit (Helm), CronJobs | Terraform (kubernetes, helm) | `infra/terraform/envs/` (later sprint) |
+| MinIO users, policies, buckets | Terraform (minio provider) | `infra/terraform/envs/` (later sprint) |
+| Optional AWS | Terraform (aws) | `infra/terraform/envs/aws` |
 | Wazuh, n8n, TheHive | Docker Compose (profiles `detect`, `respond`) | `infra/docker/` |
 | Rules, decoders, CDB lists, integrations | Compose mounts / Ansible | `detections/rules/wazuh/`, `config/siem/` |
 | Collector configs (agent groups, audit policy, Falco, Fluent Bit, Suricata) | Ansible / Helm values | `config/collectors/` |
@@ -844,6 +846,7 @@ All playbooks are documented in NIST SP 800-61 phases in `playbooks/` (S6).
 | SP-3 | Does the MinIO audit webhook provide API name, bucket, key, source IP, status, user agent? | SeaweedFS |
 | SP-4 | Real RAM per profile | §9 options |
 | SP-5 (new) | Can a CloudTrail record replayed through a file trigger Wazuh's built-in AWS rules (wodle-compatible envelope)? | Custom AWS rules keyed on the raw CloudTrail fields |
+| SP-6 (Sprint 3) | Does the `taliesins/hyperv` provider build the CIDATA seed ISO and Gen 2 Secure Boot VMs from the Ubuntu cloud image on this host, and is ufw present in the image? | Vagrant (DEC-004 path) or PowerShell `New-VM` scripts |
 | ~~SP-1~~ | ~~Falco on the WSL2 kernel~~ | Closed by DEC-013 (standard Ubuntu kernel) |
 
 ---

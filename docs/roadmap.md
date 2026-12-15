@@ -11,7 +11,8 @@
 | S0 | Scoping: requirements, scope, decision matrix, risks, roadmap, state of the art, cahier des charges, RoE | ✅ 2026-12-15 |
 | S1 | Architecture design: architecture, threat model, controls, log-source matrix, diagrams (DEC-013) | ✅ 2026-12-15 |
 | S2 | Repository foundation: structure, credential protection, dev dependencies, validation scripts, CI static checks, prerequisites, workflow | ✅ 2026-12-15 |
-| next | Lab as code (spikes SP-2..SP-5 first), then collection, detection, attack validation, response, finalisation (§2 below) | ⏳ on instruction |
+| S3 | Cloud infrastructure as code: Terraform roots `lab` (Hyper-V network + 4 VMs), `k8s-baseline` (RBAC, PSA, NetworkPolicies), `aws` (optional, compute-free); fmt/validate/plan done, **not applied** (DEC-014) | ✅ 2026-12-15 |
+| next | Apply (on approval) + spike SP-6, then Ansible configuration, then collection, detection, attack validation, response, finalisation (§2 below) | ⏳ on instruction |
 
 The plan in §1-§2 keeps its content and order; the sprints are numbered as they are actually run.
 
@@ -77,10 +78,10 @@ A **1-week buffer** is built in: S7 holds about one week of slack. If a gate is 
 **Tasks**
 - ✅ **S1a: Architecture design** (architecture.md, threat-model.md, security-controls.md, log-source-matrix.csv, diagrams/). Design change DEC-013: k3s moves into its own Hyper-V VM.
 - **S1b: Lab as code (starts only on the student's explicit go):**
-- Install the toolchain (D2): Terraform, Ansible (WSL2), Vagrant, Helm, kubectl; pin versions in `docs/versions.md`
+- Install the toolchain (D2): Terraform, Ansible (WSL2), Helm, kubectl; pin versions in `docs/versions.md`
 - **Spikes SP-2 (revised), SP-3, SP-4, SP-5** (day 1-2, time-boxed); apply fallbacks before building further (SP-1 closed by DEC-013)
 - PowerShell: Hyper-V switch `pfa-lab`, NetNat, firewall rules (build/run mode)
-- Vagrant: `vm-bastion`, `vm-web`, `vm-k3s`, `vm-attacker` (static IPs, architecture §4.2)
+- Terraform (`envs/lab`): `vm-bastion`, `vm-web`, `vm-k3s`, `vm-attacker` with cloud-init (static IPs, architecture §4.2): ✅ code + plan in Sprint 3
 - Ansible: k3s install with audit policy; Terraform: namespaces, RBAC, PSA, NetworkPolicies, workloads, MinIO (users, policies, buckets, audit webhook), PostgreSQL, Falco, Fluent Bit
 - Ansible: base hardening of management access + **documented intentional weaknesses** for the target
 - Network diagram + architecture dossier v1 (DEL-02 draft)
@@ -178,7 +179,7 @@ Each partner owns one half, but both write detections, so both can explain the w
 
 | | Partner A: "Platform / Blue" | Partner B: "Lab / Red" |
 |---|---|---|
-| Owns | Wazuh, collection, decoders, dashboards, n8n/TheHive/Telegram, playbooks | Terraform/Ansible/Vagrant lab, Kubernetes, MinIO, attack scenarios, CSPM, optional AWS track |
+| Owns | Wazuh, collection, decoders, dashboards, n8n/TheHive/Telegram, playbooks | Terraform/Ansible lab, Kubernetes, MinIO, attack scenarios, CSPM, optional AWS track |
 | S1 | Spike SP-4 (RAM), Wazuh install test | Lab as code, spikes SP-1/2/3 |
 | S2 | Sources → Wazuh, decoders, health dashboard | Audit logging on K8s/MinIO, Falco, Suricata |
 | S3-S4 | Implements and tests half of the rules | Writes the attack procedure for each rule, implements the other half |

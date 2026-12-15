@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) only if you need to override defaults.
+# Defaults already implement docs/architecture.md; most people need no tfvars at all.
+
+lab_mode = "build" # "run" (default) for every test and demo
+
+# admin_ssh_public_key_path = "~/.ssh/pfa_lab_ed25519.pub"
+# base_image_path           = "C:\\pfa-lab\\images\\ubuntu-24.04-20261017-base.vhdx"
+# enable_port_mirroring     = true
+
+# Example: start the attacker VM for an attack session (default "Off").
+# Override the whole map entry; see variables.tf for the full default.

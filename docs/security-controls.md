@@ -37,6 +37,12 @@
 | SC-15 | Namespace-scoped Kubernetes RBAC; no SA token automount for apps | P | PR | 6 | Lab (except V-03) | Terraform RBAC objects; `automountServiceAccountToken: false` | `kubectl auth can-i` matrix test in CI | TM-01, TM-02 | S2 |
 | SC-16 | AWS permission boundary + one region | P | PR | 6 | AWS | `PfaLabBoundary` (architecture §5.7) on every role/user | IAM policy simulator; denied `ec2:RunInstances` test | TP-15, TM-01 | S2+ |
 
+### 1.2b Infrastructure automation identities (Sprint 3)
+
+| ID | Control | Type | CSF | CIS | Applies to | Implementation | Verification | Mitigates | Sprint |
+|---|---|---|---|---|---|---|---|---|---|
+| SC-17 | Least-privilege Hyper-V automation identity on a loopback-only channel | P | PR | 5, 6, 12 | Plat | `pfa-hyperv` in *Hyper-V Administrators* + *Remote Management Users* only; WinRM listener 127.0.0.1; Basic/unencrypted off; inbound WinRM rules disabled (`infra/host/Enable-LocalWinRM.ps1`) | `winrm enumerate winrm/config/listener` shows only 127.0.0.1; connection from another device fails | TP-16, R23 | S3 |
+
 ### 1.3 Secrets
 
 | ID | Control | Type | CSF | CIS | Applies to | Implementation | Verification | Mitigates | Sprint |
@@ -63,6 +69,7 @@
 | SC-40 | Default credentials rotated; personal and read-only accounts | P | PR | 4, 5 | Plat | Wazuh/TheHive/n8n defaults changed by bootstrap; `viewer` role for demos | Login with defaults fails | TP-08, TP-12 | S2 |
 | SC-41 | Pinned versions and image digests from official sources | P | ID/PR | 2, 7 | Plat, Lab | `docs/versions.md`; `image@sha256:`; MinIO exception documented (AL-10) | CI check that no `:latest` tags exist | TP-14 | S2 |
 | SC-42 | Containers least privilege where supported | P | PR | 4 | Plat | Non-root users, read-only config mounts, no Docker socket mounts | Compose review | TP-12 | S2 |
+| SC-44 | Guest firewall default-deny per VM ("security groups" as code) | P | PR | 4, 12 | Lab | ufw rules rendered by Terraform from `vms[*].ingress`; outbound to the host limited to Wazuh ports; attacker cut off from the host | `terraform output security_groups`; `ufw status` on each VM | TM-02, TM-04, TP-01 | S3 |
 | SC-43 | Pod Security Admission levels per namespace | P | PR | 4 | Lab (except V-04) | `restricted` for `soar`; `baseline` for `shop`, `data`, `storage`, `security` | Privileged pod rejected in `shop` (test) | TM-05 | S2 |
 
 ### 1.6 Logging and monitoring integrity

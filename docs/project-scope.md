@@ -115,7 +115,7 @@ flowchart TB
 |---|------|-------|
 | M1 | Cahier des charges + state of the art (5-10 pages) | DEL-01, PH0-04 |
 | M2 | Architecture dossier (5 layers, network, data flows, justified choices) | DEL-02, OBJ-02 |
-| M3 | Reproducible lab as code: Terraform + Ansible (+ Vagrant for Hyper-V VMs), in Git | DEL-03, PH1-01, PH1-05 |
+| M3 | Reproducible lab as code: Terraform (Hyper-V VMs with cloud-init, K8s baseline, optional AWS) + Ansible, in Git | DEL-03, PH1-01, PH1-05 |
 | M4 | Lab assets: 3 VMs (incl. the k3s node), k3s cluster, object store with IAM-style users, PostgreSQL, network segmentation | ARC-01, PH1-01 |
 | M5 | Wazuh single-node (manager + indexer + dashboard), agents on all hosts | ARC-02a, ARC-03, PH2-01 |
 | M6 | Control-plane audit logs ingested (K8s audit + object-store audit; CloudTrail on the AWS track) | ARC-02b |
@@ -164,7 +164,7 @@ flowchart TB
 |----|-----------|--------|
 | C1 | **Budget: USD 0.** No paid service; free cloud credits must not be assumed. | Student (CON-07) |
 | C2 | No provisioning or cloud sign-up before approval. | Student (CON-08) |
-| C3 | **One laptop**: 16 GB RAM, i7-13650HX (14 cores / 20 threads), ~94 GB free on C:, Windows 11 Pro with Hyper-V, WSL2, Docker and kubectl present. Terraform, Ansible, Vagrant, AWS CLI and Azure CLI are not installed. | Host inspection 2026-12-15 (CON-09) |
+| C3 | **One laptop**: 16 GB RAM, i7-13650HX (14 cores / 20 threads), ~94 GB free on C:, Windows 11 Pro with WSL2, Docker and kubectl present. **Correction 2026-12-15:** the *hypervisor platform* is active (through WSL2), but the **Hyper-V role is not installed** (no `vmms` service): it must be enabled (admin + reboot) before the lab can be built (B6). Terraform, Ansible, Vagrant, AWS CLI and Azure CLI are not installed. | Host inspection 2026-12-15 (CON-09) |
 | C4 | Attacks only inside the own lab. | PFA Phase 4 |
 | C5 | No secrets in Git; budget alerts + `terraform destroy` after every cloud session. | PFA §10 |
 | C6 | Weekly supervisor meeting. | PFA §10 |

@@ -24,6 +24,8 @@
 | R14 | **Disk exhaustion** (~94 GB free) from indices, images, VM disks | Capacity | 3 | 3 | 🟠 9 | < 25 GB free | ISM retention of 7 days for alerts and 3 days for archives; `docker system prune` routine; dynamically expanding VHDX with 20 GB max | Delete old indices; move VM disks / WSL vhdx to another drive | Open |
 | R15 | **Falco cannot load a driver on the WSL2 kernel** | Technical | 3 | 3 | 🟠 9 | Falco pod CrashLoop / "no driver" | ~~Spike SP-1~~: k3s now runs in a Hyper-V VM with a standard Ubuntu kernel (DEC-013) | — | **Closed** (2026-12-15) |
 | R16 | **Team / bus factor**: binôme (confirmed); each partner may know only "their" half | Organisation | 2 | 3 | 🟢 6 | One partner cannot explain the other's component | Role split with shared ownership of detections (roadmap §6); pull-request review by the partner; everything in Git + docs | Pair-programming sessions before the defence | Open |
+| R23 | **Host-level changes for the lab** (WinRM listener, local user, firewall/NAT via elevated `local-exec`) weaken the student's laptop if misconfigured | Security | 2 | 4 | 🟠 8 | WinRM reachable from another device; stale firewall rules | Loopback-only listener + inbound WinRM rules disabled; non-admin `pfa-hyperv`; idempotent scripts with `-Remove`/destroy paths; verification commands in cloud-cost-and-teardown.md | Run `Enable-LocalWinRM.ps1 -Remove`; remove the 'PFA Lab' firewall group | Open |
+| R24 | **Community Hyper-V provider** (`taliesins/hyperv` 1.2.1: last release 2024-02, self-signed) breaks or misbehaves | Supply chain | 3 | 3 | 🟠 9 | apply errors, drift, VMs not matching the plan | Exact version pin + lock-file checksums; spike SP-6 before relying on it; small surface (local Hyper-V only) | Vagrant (DEC-004) or PowerShell `New-VM` with the same cloud-init seed | Open |
 | R21 | **Dependence on a machine we don't own** (friend's PC): may be unavailable on demo day, may not allow Hyper-V/Docker installs, mixes in personal data | Capacity | 3 | 4 | 🟠 12 | Owner needs the PC back; install refused | Get the owner's explicit agreement; everything rebuildable from Git (IaC); keep a **single-laptop profile** working as a fallback; no secrets left on that machine | Fall back to the single-laptop profiles (R01 mitigations) + backup video | Open |
 | R17 | **Supervisor rejects the local-first approach** as "not cloud enough" | Governance | 2 | 4 | 🟠 8 | Feedback at G0 | Present the local ↔ cloud mapping table + optional AWS track at G0; cite the PFA's own "Cloud privé local" option | Switch the AWS track from optional to mandatory **if** the supervisor or school provides credits/AWS Academy | Open |
 | R18 | **Windows Defender quarantines attack tools** | Technical | 4 | 2 | 🟠 8 | Tool binaries disappear | Run tooling in Linux VMs/WSL only | Scoped exclusion folder inside WSL only, documented | Open |
@@ -37,7 +39,7 @@
 | ID | Dependency | Needed by | Type | Status |
 |----|-----------|-----------|------|--------|
 | D1 | Docker Desktop + WSL2 (Ubuntu distro) working | S1 | Internal | ✅ Present |
-| D2 | Install Terraform, Ansible (in WSL2), Vagrant, Helm, kubectl | S1 | Internal | ⏳ After approval |
+| D2 | Install Terraform (✅ 1.17.2, 2026-12-15), Ansible (in WSL2), Helm, kubectl, qemu-utils (WSL) | S1 | Internal | ⏳ After approval |
 | D3 | Hyper-V internal switch + WSL2 mirrored networking | S1 | Internal | ⏳ Spike SP-2 |
 | D4 | GitHub account + private repo | S0 | External (free) | ⏳ After approval |
 | D5 | AbuseIPDB + OTX free API keys | S4 | External (free registration) | ⏳ |
@@ -45,6 +47,7 @@
 | D7 | AWS account on the Free plan (optional track) | S2+ | External | ❓ Eligibility unknown |
 | D8 | Supervisor validation of scope + stack | G0 (end of S0) | Governance | ⏳ |
 | D9 | Public CloudTrail dataset download (fallback O2) | S3 | External (free) | ⏳ |
+| D11 | Hyper-V role enabled (admin + reboot) | First lab apply | Internal | ❌ Not installed (B6) |
 | D10 | Rule-to-attack pairing: each rule (S3/S4) depends on its attack procedure being reproducible | S3-S5 | Internal | Planned |
 
 ### Critical path
@@ -59,4 +62,5 @@ Everything optional (AWS track, ML, MISP, Prometheus) sits **off** the critical 
 | B2 | Agents cannot reach the manager across Hyper-V/WSL2 (R07) | S2 | SP-2 fallback: Wazuh in a VM | End of S1 week 1 |
 | B3 | Falco does not run (R15) | Rules 9-11, scenarios "cryptominer" and "container escape" | SP-1 fallback | End of S1 |
 | B4 | Supervisor does not approve the scope (R17) | Everything | Present the mapping table; agree on the AWS track condition | G0 |
+| B6 | **Hyper-V role not installed** on the host (found 2026-12-15 when preparing the first apply; Sprint 0 had mistaken the WSL2 hypervisor platform for Hyper-V) | `envs/lab` apply, all VMs | In an elevated PowerShell: `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All`, then **reboot** | Before the first lab apply |
 | B5 | No real CloudTrail source (R03) | Optional rules A1-A6 only (not the mandatory 15) | Dataset replay | S2 |

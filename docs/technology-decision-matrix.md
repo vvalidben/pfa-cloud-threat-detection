@@ -131,7 +131,7 @@ Short comparisons; the full rationale is in the decision log.
 | Layer | Chosen | Alternatives considered | Why |
 |---|---|---|---|
 | Kubernetes | ~~k3s via k3d~~ → **k3s single node in a Hyper-V VM** (DEC-013, Sprint 1) | kind, minikube, k3s in a Hyper-V VM | Smallest footprint; k3s is the distribution named in the PFA; API-server audit logging is configurable. **Spike S1:** Falco's modern eBPF probe on the WSL2 kernel. Fallback: k3s inside a Hyper-V VM. |
-| VMs | **3 × Ubuntu Server 24.04 on Hyper-V** (+ on-demand attacker VM, DEC-013), created by **Vagrant** (hyperv provider), configured by **Ansible** | Terraform Hyper-V provider (community), Multipass, systemd containers | Hyper-V is already active (VirtualBox would conflict). Vagrant is the most reliable Hyper-V automation; Ansible satisfies the PFA's IaC wording. Fallback: systemd-enabled containers managed by Terraform. |
+| VMs | **3 × Ubuntu Server 24.04 on Hyper-V** (+ on-demand attacker VM, DEC-013), created by ~~Vagrant~~ **Terraform `taliesins/hyperv` + cloud-init** (DEC-014, Sprint 3), configured by **Ansible** | Terraform Hyper-V provider (community), Multipass, systemd containers | Hyper-V is already active (VirtualBox would conflict). Vagrant is the most reliable Hyper-V automation; Ansible satisfies the PFA's IaC wording. Fallback: systemd-enabled containers managed by Terraform. |
 | IaC | **Terraform** (docker, kubernetes, helm, aws providers) + **Ansible** (run from WSL2) | Pulumi, Ansible-only | Both are named in the PFA. Terraform owns resources; Ansible owns host configuration. |
 | Object storage + IAM-style keys | **MinIO** (pinned image built from source or the free Chainguard image) | SeaweedFS (S3 IAM identities, audit log), Garage (no bucket policies), Ceph RGW (too heavy) | MinIO has the closest S3 emulation for this project: users/access keys, policies, **anonymous/public bucket**, and a **JSON audit webhook** (API name, bucket, access key, source IP). That makes it the best local CloudTrail analogue. ⚠ The community edition has been in **maintenance mode since Dec 2025** with no official images. That is acceptable for an *internal-only deliberately vulnerable target* if documented. Fallback: SeaweedFS. |
 | Database | **PostgreSQL** (container) | MySQL | Native log formats are well known; Wazuh has decoders. |
@@ -154,7 +154,7 @@ Short comparisons; the full rationale is in the decision log.
 | Lab host | Windows 11 + Hyper-V + WSL2 (Ubuntu) + Docker |
 | Supervised infrastructure | 3 Hyper-V Ubuntu VMs (bastion, web, k3s node) + attacker VM · k3s · MinIO (S3 API + IAM-style keys) · PostgreSQL · internal networks + K8s NetworkPolicies |
 | Optional real cloud | AWS account (Free plan only): IAM + CloudTrail + one S3 bucket, no compute · fallback: public CloudTrail dataset replay |
-| IaC | Terraform + Ansible (+ Vagrant for Hyper-V VMs), all in Git |
+| IaC | Terraform (Hyper-V VMs + cloud-init, K8s, AWS) + Ansible, all in Git (DEC-014) |
 | Collection | Wazuh agent · K8s API audit log · MinIO audit webhook · Falco · Suricata · app/DB logs · Wazuh aws-s3 module (optional track) |
 | Storage / indexing | Wazuh indexer (OpenSearch-based) with an ISM retention policy |
 | Detection | Wazuh rules (XML) authored from Sigma · correlation (frequency/sequence) · AbuseIPDB + OTX enrichment · ATT&CK Navigator coverage layer |

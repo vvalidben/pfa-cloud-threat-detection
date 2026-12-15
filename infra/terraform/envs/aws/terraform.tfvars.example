@@ -1,0 +1,10 @@
+# Optional AWS track. Prefer environment variables over a tfvars file:
+#   TF_VAR_account_id            (from AWS_LAB_ACCOUNT_ID in .env)
+#   TF_VAR_budget_alert_emails   '["you@example.invalid"]'
+#   AWS_PROFILE                  short-lived session (SSO or assume-role with MFA)
+# A real terraform.tfvars is git-ignored.
+
+region           = "eu-west-3"
+budget_limit_usd = "1"
+operator_names   = ["operator-a", "operator-b"]
+# deliberate_weaknesses = false   # hardened comparison run

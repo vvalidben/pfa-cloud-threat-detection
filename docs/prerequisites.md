@@ -26,19 +26,18 @@ wsl --install -d Ubuntu-24.04
 | Git | Version control | `winget install Git.Git` |
 | Python 3.12 | Validation scripts, pre-commit | `winget install Python.Python.3.12` |
 | Docker Desktop (WSL2 backend) | Wazuh, n8n, TheHive | `winget install Docker.DockerDesktop` |
-| Vagrant | Creates the Hyper-V VMs | `winget install Hashicorp.Vagrant` |
-| Terraform | K8s / MinIO / AWS objects | `winget install Hashicorp.Terraform` |
+| Terraform 1.17.2 | Hyper-V network + VMs, K8s baseline, optional AWS | `winget install Hashicorp.Terraform --version 1.17.2` |
 | kubectl, Helm | Kubernetes access | `winget install Kubernetes.kubectl Helm.Helm` |
 | VS Code (optional) | Editor; `.editorconfig` is honoured | `winget install Microsoft.VisualStudioCode` |
 
-Vagrant's Hyper-V provider needs an **elevated** terminal.
+`terraform apply`/`destroy` of `envs/lab` needs an **elevated** terminal (host network script). One-time host preparation (WinRM loopback identity, base image): [cloud-infrastructure.md §10](cloud-infrastructure.md#10-dependencies).
 
 ## 3. WSL2 (Ubuntu 24.04) software
 
 Ansible has no Windows control node, so it runs from WSL:
 
 ```bash
-sudo apt update && sudo apt install -y python3-venv git openssh-client
+sudo apt update && sudo apt install -y python3-venv git openssh-client qemu-utils
 cd /mnt/c/<path-to-repo>
 python3 -m venv .venv-wsl && . .venv-wsl/bin/activate
 pip install -r requirements-ansible.txt
@@ -78,7 +77,7 @@ Then fill in the empty values in `.env` (API keys) when the matching sprint star
 ## 6. Verify
 
 ```powershell
-git --version; python --version; docker version; vagrant --version; terraform version; kubectl version --client; helm version
+git --version; python --version; docker version; terraform version; kubectl version --client; helm version
 Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V | Select-Object State
 wsl -l -v
 ```

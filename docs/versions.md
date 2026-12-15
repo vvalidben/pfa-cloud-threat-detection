@@ -19,7 +19,11 @@
 | pre-commit-hooks | v6.0.0 ✅ | .pre-commit-config.yaml |
 | gitleaks | v8.30.1 ✅ | .pre-commit-config.yaml, CI (checksum verified) |
 | actionlint | 1.7.12 ✅ | CI |
-| Terraform | 1.17.2 ✅ | CI (1.17.3 too recent: skipped); local install should match |
+| Terraform | 1.17.2 ✅ | CI + local (winget, 2026-12-15); `required_version >= 1.17.0, < 2.0.0` |
+| Provider taliesins/hyperv | 1.2.1 ✅ (exact) | envs/lab; community provider, last release 2024-02 (R24) |
+| Provider hashicorp/archive | ~> 2.8.1 ✅ (lock 2.8.1) | envs/lab |
+| Provider hashicorp/kubernetes | ~> 3.6.0 ✅ (lock 3.6.0) | envs/k8s-baseline |
+| Provider hashicorp/aws | ~> 6.74.0 ✅ (lock 6.74.0; 6.75.0 too recent) | envs/aws |
 | actions/checkout | v7.0.1 @ `3d3c42e5` ✅ | CI (pinned by commit SHA) |
 | actions/setup-python | v7.1.0 @ `6d4fd22b` ✅ | CI |
 | hashicorp/setup-terraform | v4.0.1 @ `dfe3c3f8` ✅ | CI |
@@ -28,7 +32,7 @@
 
 | Component | Target | Notes |
 |---|---|---|
-| Ubuntu Server (VMs) | 24.04 LTS 🎯 | Vagrant box pinned by version |
+| Ubuntu Server cloud image (VMs) | 24.04 LTS, release **20261017** ✅ | `infra/host/prepare-base-image.sh` (SHA-256 `04e8f246…5b6c94` pinned) |
 | k3s | current stable 1.3x 🎯 | pin `INSTALL_K3S_VERSION` |
 | Wazuh (manager, indexer, dashboard, agents) | 4.14.x 🎯 | agents ≤ manager version; confirm from official release notes |
 | Falco (Helm chart) | current stable 🎯 | modern eBPF probe |
@@ -38,6 +42,5 @@
 | PostgreSQL | 16 or 17 🎯 | |
 | n8n | 1.x 🎯 | |
 | TheHive | 5.x 🎯 | licence terms to check (R08); DFIR-IRIS fallback |
-| Vagrant | current 2.4.x 🎯 | |
 | kubectl / Helm | matching k3s minor / 3.x 🎯 | |
 | Stratus Red Team, Atomic Red Team | current release 🎯 | attack sprint |

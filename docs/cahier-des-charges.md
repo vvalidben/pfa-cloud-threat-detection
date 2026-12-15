@@ -92,7 +92,7 @@ Voir la priorisation MoSCoW complète dans `project-scope.md` §5 et la matrice 
 | ID | Besoin | Priorité |
 |---|---|---|
 | BF-01 | Le laboratoire comprend un réseau segmenté, 3 VM (dont le nœud Kubernetes), un cluster Kubernetes, un stockage objet, une base de données et des identités (utilisateurs/clés/rôles) | Obligatoire |
-| BF-02 | Le laboratoire est créé et détruit uniquement par code (Terraform, Ansible, Vagrant) versionné dans Git | Obligatoire |
+| BF-02 | Le laboratoire est créé et détruit uniquement par code (Terraform, Ansible) versionné dans Git | Obligatoire |
 | BF-03 | Des faiblesses volontaires sont introduites et documentées (comptes faibles, bucket publiable, RBAC permissif, conteneur privilégié possible) | Obligatoire |
 
 ### 4.2 Collecte (couche 2)
@@ -169,7 +169,7 @@ Voir la priorisation MoSCoW complète dans `project-scope.md` §5 et la matrice 
 | Couche | Technologie retenue |
 |---|---|
 | Infrastructure supervisée | Hyper-V (3 VM Ubuntu dont un nœud k3s, + VM attaquant), MinIO, PostgreSQL ; AWS IAM/CloudTrail/S3 en option |
-| Infrastructure as Code | Terraform, Ansible, Vagrant, Git (GitHub privé) |
+| Infrastructure as Code | Terraform (Hyper-V, Kubernetes, AWS), cloud-init, Ansible, Git (GitHub privé) |
 | Collecte | Agent Wazuh, audit Kubernetes, audit MinIO, Falco, Suricata |
 | Stockage / indexation | Indexeur Wazuh (OpenSearch) |
 | Analyse / détection | Règles Wazuh issues de Sigma, corrélation, AbuseIPDB / OTX, Prowler |

@@ -9,7 +9,7 @@
 | DEC-001 | Lab platform: hybrid local-first + optional AWS control-plane track (AWS deferred to S2-S3) | **Accepted** (student); supervisor validation pending | 2026-12-15 |
 | DEC-002 | SIEM/XDR: Wazuh single node | **Accepted** (student) | 2026-12-15 |
 | DEC-003 | Kubernetes: k3s via k3d | **Superseded by DEC-013** | 2026-12-15 |
-| DEC-004 | IaC: Terraform + Ansible (+ Vagrant for Hyper-V VMs) | **Accepted** (student) | 2026-12-15 |
+| DEC-004 | IaC: Terraform + Ansible (+ Vagrant for Hyper-V VMs) | **Accepted**; VM part **amended by DEC-014** | 2026-12-15 |
 | DEC-005 | Object storage and IAM emulation: MinIO (fallback SeaweedFS) | **Accepted** (student), subject to spike SP-3 | 2026-12-15 |
 | DEC-006 | Detection-as-code: Sigma source + Wazuh XML implementation | **Accepted** (student) | 2026-12-15 |
 | DEC-007 | Response: n8n + TheHive + Telegram + Wazuh active response | **Accepted** (student) | 2026-12-15 |
@@ -19,6 +19,8 @@
 | DEC-011 | Attack tooling and rules of engagement | **Accepted** (student) | 2026-12-15 |
 | DEC-012 | Second machine policy: the project must run on the student's laptop alone | **Accepted** (student) | 2026-12-15 |
 | DEC-013 | Untrusted lab entirely on Hyper-V (k3s in its own VM, attacker VM); Docker Desktop hosts only the trusted platform | **Accepted** (student); supervisor validation pending | 2026-12-15 |
+
+| DEC-014 | Hyper-V VMs created by Terraform (`taliesins/hyperv`) with cloud-init instead of Vagrant | **Accepted** (student, 2026-12-15); supervisor validation pending | 2026-12-15 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 
@@ -55,7 +57,7 @@
 
 ## DEC-004: Infrastructure as Code
 - **Decision (proposed):** Terraform for resources (docker, kubernetes, helm, aws providers); Ansible from WSL2 for host configuration and agent deployment; Vagrant (hyperv provider) only to create the 2 Hyper-V VMs.
-- **Rationale:** Terraform and Ansible are required by DEL-03. Hyper-V is already active (VirtualBox would conflict), and Vagrant is the most reliable Hyper-V automation available.
+- **Rationale:** Terraform and Ansible are required by DEL-03. Hyper-V is already active (VirtualBox would conflict), and Vagrant is the most reliable Hyper-V automation available. *Correction 2026-12-15: only the hypervisor platform used by WSL2 is active; the Hyper-V role itself must still be enabled (risk register B6). The choice of Hyper-V is unchanged.*
 - **Consequences:** Three tools to learn, but with a clean separation of roles. State files are local and git-ignored (no remote state needed for a single-person lab; for a team, Terraform Cloud's free tier or a shared backend can be decided in S1).
 - **Fallback:** If SP-2 fails, "VMs" become systemd containers managed by Terraform (loses the VM-isolation demonstration).
 - **Traces:** DEL-03, PH1-05, CON-02.
@@ -103,6 +105,14 @@
 - **Consequences:** (+) real hypervisor boundary between untrusted and trusted zones; correct source IPs; standard kernel for Falco; the host agent reads the K8s audit log outside Kubernetes (better resistance to logging manipulation). (−) One more VM to build (Vagrant/Ansible); the full E2E demo needs ~15.9 GB (architecture §9), so the two-machine variant or stopping vm-web is needed for that demo.
 - **Supersedes:** DEC-003. **Amends:** DEC-005 (MinIO now a StatefulSet in k3s), DEC-004 (Terraform manages K8s/MinIO objects; Vagrant creates 4 VMs).
 - **Traces:** ARC-01, PH1-01, CON-09, R01, R07, R15.
+
+## DEC-014: Hyper-V VMs created by Terraform with cloud-init (amends DEC-004)
+- **Context:** Sprint 3 requires Terraform for the infrastructure, including the VMs. DEC-004 had planned Vagrant for the Hyper-V VMs.
+- **Decision (accepted by the student 2026-12-15):** the community provider `taliesins/hyperv` 1.2.1 creates the switch, differencing disks, cloud-init seed ISOs and Gen 2 VMs. cloud-init (NoCloud) applies a secure baseline (key-only `ops`, sshd hardening, ufw default-deny). The Hyper-V API is reached over WinRM on **127.0.0.1 only** as a dedicated non-admin user in *Hyper-V Administrators* (`infra/host/Enable-LocalWinRM.ps1`). Host IP, NAT and firewall are applied by `Set-LabHostNetwork.ps1` through `terraform_data`.
+- **Rationale:** a single IaC tool and state for the whole infrastructure layer (plan/apply/destroy, like a real cloud); cloud-init avoids Vagrant's shared default credentials; security groups become reviewable Terraform data; port mirroring for Suricata comes for free.
+- **Consequences:** (+) `terraform plan` shows every VM, rule and IP before anything exists. (−) Community provider, last released 2024-02 and self-signed (R24); WinRM becomes a (loopback-only) management interface (TP-16, SC-17); `envs/lab` apply needs an elevated terminal.
+- **Fallback:** if spike SP-6 fails, Vagrant (original DEC-004) or PowerShell `New-VM` scripts, keeping the same cloud-init seed.
+- **Traces:** DEL-03, PH1-01, PH1-05, CON-09, R23, R24.
 
 ## DEC-012: Second machine policy
 - **Context:** The student is in a binôme and a friend's machine may be available (A6, R21).

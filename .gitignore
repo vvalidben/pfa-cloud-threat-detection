@@ -46,6 +46,8 @@ authd.pass
 !*.tfvars.example
 crash.log
 crash.*.log
+# per-VM cloud-init seed archives generated at apply time
+infra/terraform/**/.build/
 override.tf
 override.tf.json
 *_override.tf
