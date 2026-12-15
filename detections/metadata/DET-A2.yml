@@ -1,0 +1,31 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-A2
+name: IAM user or access key created for another user
+status: optional
+priority: COULD
+track: aws
+threats: [TM-01]
+attack:
+  techniques: [T1136.003, T1098.001]
+  tactics: [Persistence]
+log_sources:
+  ids: [LS-14]
+  names: [AWS CloudTrail]
+collection:
+  producer: AWS CloudTrail
+  path: S3 trail bucket
+  transport: Wazuh aws-s3 wodle
+  format: JSON
+key_fields: [aws.eventName, requestParameters.userName, userIdentity.arn]
+logic: eventName in (CreateUser, CreateAccessKey, CreateLoginProfile, UpdateLoginProfile) where the target user
+  differs from the caller
+decoder: built-in AWS + custom
+wazuh:
+  rule_id: 100202
+  level: 12
+lab_precondition: /lab/dev-bob
+test_procedure: Stratus Red Team aws.persistence.iam-backdoor-user and aws.persistence.iam-create-user-login-profile
+false_positives: Terraform by PfaLabAdmin (excluded)
+playbook: PB-01

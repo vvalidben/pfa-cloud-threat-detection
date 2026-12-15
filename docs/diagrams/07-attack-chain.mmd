@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph LOCAL["Reference attack chain · local lab"]
+    direction LR
+    A1["1 · Recon<br/>scan lab<br/>T1046<br/>DET-17"]
+    A2["2 · Initial access<br/>SSH brute force devops@vm-bastion<br/>T1110.001 · T1078<br/>DET-01 · DET-02"]
+    A3["3 · Persistence<br/>add SSH key · sudo abuse<br/>T1098.004 · T1136.001<br/>DET-03 · DET-04"]
+    A4["4 · Credential access<br/>kubeconfig in home dir<br/>T1552.001<br/>DET-04 FIM"]
+    A5["5 · Discovery<br/>K8s API enumeration<br/>T1613 · T1069<br/>DET-19"]
+    A6["6 · Credential access<br/>read secrets · ConfigMap with MinIO key<br/>T1552.007<br/>DET-08"]
+    A7["7 · Privilege escalation<br/>cluster-admin binding · privileged pod<br/>T1098.006 · T1610 · T1611<br/>DET-07 · DET-06 · DET-11"]
+    A8["8 · Defense evasion<br/>delete Falco · Fluent Bit · stop agent<br/>T1562.001<br/>DET-16 · DET-21"]
+    A9["9 · Impact<br/>cryptominer pod<br/>T1496.001 · T1059.004<br/>DET-10 · DET-09"]
+    A10["10 · Collection and exfiltration<br/>bucket public · mass download · new key<br/>T1530 · T1078.004 · T1098.001<br/>DET-12 · DET-13 · DET-14 · DET-15"]
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9
+    A6 --> A10
+  end
+
+  subgraph AWSC["Parallel chain · optional AWS track"]
+    direction LR
+    B1["Stolen access key<br/>T1078.004"]
+    B2["Enumeration burst<br/>T1087.004 · T1580<br/>DET-A5"]
+    B3["Create user or key<br/>T1136.003 · T1098.001<br/>DET-A2"]
+    B4["Attach admin policy<br/>T1098.003<br/>DET-A3"]
+    B5["Stop CloudTrail<br/>T1562.008<br/>DET-A1"]
+    B6["Public bucket policy<br/>T1530<br/>DET-A4"]
+    B7["Bulk SSM SecureString read<br/>T1555.006<br/>DET-A6"]
+    B1 --> B2 --> B3 --> B4 --> B5 --> B6
+    B4 --> B7
+  end

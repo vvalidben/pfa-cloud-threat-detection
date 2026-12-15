@@ -1,0 +1,31 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-14
+name: Access key used from an unexpected source IP
+status: planned
+priority: MUST
+track: local
+threats: [TM-02, TM-04, TM-06]
+attack:
+  techniques: [T1078.004]
+  tactics: [Initial Access, Persistence]
+log_sources:
+  ids: [LS-10]
+  names: [MinIO audit log]
+collection:
+  producer: MinIO audit webhook
+  path: /var/log/pfa/minio-audit.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [accessKey, remotehost]
+logic: 'accessKey present in CDB list expected-sources and remotehost not in its allowed CIDRs (svc-shop-api: pod
+  CIDR; dev-alice: vm-bastion)'
+decoder: JSON + custom decoder + CDB list
+wazuh:
+  rule_id: 100114
+  level: 12
+lab_precondition: V-05
+test_procedure: Use dev-alice's key with mc from vm-attacker (10.10.10.66)
+false_positives: New legitimate client not yet in the list (list maintained as code)
+playbook: PB-01

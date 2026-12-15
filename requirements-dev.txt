@@ -1,0 +1,13 @@
+# Development and validation tooling (Windows host or WSL, Python 3.12+).
+#   python -m venv .venv && .venv/Scripts/activate   (Windows)
+#   python3 -m venv .venv && . .venv/bin/activate     (WSL/Linux)
+#   pip install -r requirements-dev.txt
+#
+# Pinned to releases at least two weeks old at pin time (2026-12-15).
+# Ansible tooling lives in requirements-ansible.txt (WSL/Linux only).
+pre-commit==4.7.0
+yamllint==1.38.0
+PyYAML==6.0.4
+jsonschema==4.26.0
+pytest==9.2.0
+sigma-cli==4.1.0

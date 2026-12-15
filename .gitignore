@@ -1,0 +1,95 @@
+# ==============================================================
+# Never commit: credentials, Terraform state, sensitive logs.
+# Enforced by: this file + scripts/validate.py (hygiene check)
+#              + gitleaks (pre-commit and CI).
+# ==============================================================
+
+# --- Secrets and credentials ----------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*.jks
+id_rsa*
+id_ed25519*
+*.kubeconfig
+kubeconfig*
+.kube/
+credentials
+credentials.*
+.aws/
+.azure/
+*.ovpn
+.vault_pass*
+vault-password*
+secrets/
+# Wazuh: agent keys, enrollment password, generated certificates
+client.keys
+authd.pass
+**/wazuh-certificates/
+**/certs/
+# n8n / TheHive exports that can embed credentials
+*credentials*.json
+*.n8n-credentials.json
+
+# --- Terraform -------------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# .terraform.lock.hcl IS committed (pins provider versions)
+
+# --- Ansible / Vagrant / VMs -----------------------------------
+*.retry
+infra/ansible/inventory/local*
+.vagrant/
+*.box
+*.vhd
+*.vhdx
+*.vmdk
+*.iso
+*.qcow2
+
+# --- Logs, captures, raw data (may contain sensitive data) -----
+*.log
+*.jsonl
+*.pcap
+*.pcapng
+*.evtx
+data/
+datasets/
+reports/raw/
+# Synthetic, reviewed test fixtures are the only logs allowed:
+!tests/**/*.log
+!tests/**/*.jsonl
+
+# --- Python / tooling ------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+node_modules/
+
+# --- OS / editors ----------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json

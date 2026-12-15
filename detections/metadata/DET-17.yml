@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-17
+name: Network scan against lab hosts
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-04]
+attack:
+  techniques: [T1046]
+  tactics: [Discovery]
+log_sources:
+  ids: [LS-05]
+  names: [Suricata EVE alerts]
+collection:
+  producer: Suricata on vm-web (ET Open SCAN rules)
+  path: /var/log/suricata/eve.json
+  transport: Wazuh agent on vm-web -> 1514/tcp
+  format: JSON
+key_fields: [alert.signature, alert.category, src_ip, dest_port]
+logic: Suricata alerts in category or signature class SCAN from a source outside HOME_NET, aggregated per src_ip
+decoder: built-in Suricata JSON
+wazuh:
+  rule_id: 100117
+  level: 8
+lab_precondition: —
+test_procedure: nmap -sS -sV 10.10.10.20 from vm-attacker
+false_positives: Vulnerability scans by the operator (none planned)
+playbook: — (triage)

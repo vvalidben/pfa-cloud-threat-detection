@@ -1,0 +1,35 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-15
+name: New access key or service account created
+status: planned
+priority: MUST
+track: local
+threats: [TM-01]
+attack:
+  techniques: [T1098.001, T1136.003]
+  tactics: [Persistence]
+log_sources:
+  ids: [LS-10, LS-06]
+  names: [MinIO audit log, Kubernetes API audit log]
+collection:
+  producer: MinIO admin API; kube-apiserver
+  path: /var/log/pfa/minio-audit.json; audit.log
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields:
+- api.name (AddServiceAccount / AddUser)
+- accessKey
+- objectRef.resource=serviceaccounts/token
+- user.username
+logic: MinIO admin user/service-account creation by a non-operator key, or a K8s token request for a SA by a different
+  identity
+decoder: JSON + custom decoder
+wazuh:
+  rule_id: 100115
+  level: 10
+lab_precondition: V-06; V-03
+test_procedure: mc admin user svcacct add lab dev-alice; Stratus k8s.persistence.create-token
+false_positives: Terraform-managed identities (operator excluded)
+playbook: PB-01

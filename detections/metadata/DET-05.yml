@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-05
+name: kubectl exec or attach into a pod by a non-admin identity
+status: planned
+priority: MUST
+track: local
+threats: [TM-04]
+attack:
+  techniques: [T1609]
+  tactics: [Execution]
+log_sources:
+  ids: [LS-06]
+  names: [Kubernetes API audit log]
+collection:
+  producer: kube-apiserver (k3s)
+  path: /var/lib/rancher/k3s/server/logs/audit.log
+  transport: Wazuh agent on vm-k3s (host, outside K8s) -> 1514/tcp
+  format: JSON
+key_fields: [verb, objectRef.resource, objectRef.subresource, objectRef.namespace, user.username, sourceIPs]
+logic: objectRef.subresource in (exec, attach) and user.username not in break-glass admin list
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100105
+  level: 10
+lab_precondition: V-03 (after escalation)
+test_procedure: kubectl --token <stolen> exec -it deploy/shop-api -n shop -- sh
+false_positives: Operator debugging with the break-glass kubeconfig (excluded identity)
+playbook: PB-03

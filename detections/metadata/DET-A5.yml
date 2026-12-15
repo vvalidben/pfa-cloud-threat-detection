@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-A5
+name: Enumeration burst (AccessDenied)
+status: optional
+priority: COULD
+track: aws
+threats: [TM-04]
+attack:
+  techniques: [T1087.004, T1580]
+  tactics: [Discovery]
+log_sources:
+  ids: [LS-14]
+  names: [AWS CloudTrail]
+collection:
+  producer: AWS CloudTrail
+  path: S3 trail bucket
+  transport: Wazuh aws-s3 wodle
+  format: JSON
+key_fields: [aws.errorCode, aws.userIdentity.arn, aws.eventName]
+logic: At least 20 events with errorCode AccessDenied for the same identity within 60 s
+decoder: built-in AWS + custom
+wazuh:
+  rule_id: 100205
+  level: 10
+lab_precondition: low-privilege /lab user
+test_procedure: Scripted List*/Get*/Describe* calls with a low-privilege key (no compute-creating technique)
+false_positives: Misconfigured tooling
+playbook: PB-01

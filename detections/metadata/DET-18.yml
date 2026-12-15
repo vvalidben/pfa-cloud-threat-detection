@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-18
+name: Connection from an IP on a threat-intelligence list
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-04]
+attack:
+  techniques: [T1071]
+  tactics: [Command and Control]
+log_sources:
+  ids: [LS-01, LS-04, LS-05, LS-16]
+  names: [auth log, Nginx, Suricata, TI enrichment]
+collection:
+  producer: sshd; Nginx; Suricata; AbuseIPDB integration
+  path: various
+  transport: Wazuh agent / manager integration
+  format: syslog; JSON
+key_fields: [srcip, abuseipdb.score, otx list match]
+logic: srcip in CDB list otx-ip OR AbuseIPDB confidence score >= 50 (public IPs only)
+decoder: built-in + custom integration
+wazuh:
+  rule_id: 100118
+  level: 12
+lab_precondition: 'AL-02: no public IPs in the lab'
+test_procedure: Inject test events containing a listed public IP via the test harness (clearly labelled)
+false_positives: Shared hosting / CDN IPs on lists (score threshold)
+playbook: PB-02

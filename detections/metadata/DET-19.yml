@@ -1,0 +1,31 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-19
+name: Enumeration burst (forbidden API calls)
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-04]
+attack:
+  techniques: [T1613, T1069, T1087]
+  tactics: [Discovery]
+log_sources:
+  ids: [LS-06, LS-10]
+  names: [Kubernetes API audit log, MinIO audit log]
+collection:
+  producer: kube-apiserver; MinIO
+  path: audit.log; minio-audit.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [responseStatus.code = 403, user.username, api.statusCode = 403, accessKey]
+logic: At least 10 HTTP 403 responses for the same identity within 60 s
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100119
+  level: 10
+lab_precondition: V-03
+test_procedure: kubectl auth can-i --list and get across all namespaces with a low-privilege token; mc ls with an
+  unauthorised key
+false_positives: Misconfigured new client (short burst; threshold)
+playbook: PB-01 if tied to a key

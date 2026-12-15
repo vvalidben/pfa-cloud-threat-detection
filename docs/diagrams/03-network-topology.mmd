@@ -1,0 +1,61 @@
+flowchart TB
+  subgraph Z5["Z5 · External services · Internet"]
+    direction LR
+    TIAPI["AbuseIPDB · OTX"]
+    TGAPI["Telegram Bot API"]
+    GH["GitHub"]
+    REG["Image and package registries"]
+    AWSAPI["AWS APIs · optional"]
+  end
+
+  subgraph HOST["Windows 11 host · Defender Firewall · nothing exposed on Wi-Fi or LAN"]
+    direction TB
+    subgraph Z0["Z0 · Management · trusted"]
+      direction LR
+      OPS["WSL2 ops distro<br/>Terraform · Ansible · kubectl · helm · Vagrant"]
+      BRW["Operator browser<br/>127.0.0.1 only"]
+    end
+    subgraph DD["Docker Desktop · trusted platform only"]
+      direction LR
+      subgraph Z2["Z2 · Monitoring · net-siem 172.30.20.0/24"]
+        MGR["wazuh.manager .10<br/>1514 · 1515 · 55000"]
+        IDX["wazuh.indexer .11<br/>9200 internal"]
+        DSH["wazuh.dashboard .12<br/>127.0.0.1:8443"]
+      end
+      subgraph Z3["Z3 · Response · net-soar 172.30.30.0/24"]
+        N8N["n8n .10 · also on net-siem<br/>127.0.0.1:5678"]
+        HIVE["thehive .11<br/>127.0.0.1:9000"]
+        CAS["cassandra .12"]
+        HES["thehive-es .13"]
+      end
+    end
+    VSW["vEthernet pfa-lab 10.10.10.1<br/>Wazuh 1514/1515 published here<br/>firewall allows only .10 · .20 · .30<br/>NetNat ON in build mode only"]
+  end
+
+  subgraph SW["Hyper-V internal switch pfa-lab · 10.10.10.0/24"]
+    direction LR
+    subgraph Z1["Z1 · Lab targets · untrusted"]
+      BAS["vm-bastion .10<br/>22"]
+      WEB["vm-web .20<br/>22 · 80"]
+      K3S["vm-k3s .30<br/>22 · 6443 · 30900 · 30432<br/>pods 10.42/16 · svc 10.43/16"]
+    end
+    subgraph Z4["Z4 · Adversary"]
+      ATT["vm-attacker .66<br/>on demand"]
+    end
+  end
+
+  MGR --- IDX --- DSH
+  N8N --- HIVE
+  HIVE --- CAS
+  HIVE --- HES
+
+  Z1 -- "TB3 · agent events 1514/1515 tcp" --> VSW
+  VSW --> MGR
+  Z4 -- "TB7 · attack traffic · allow-listed targets" --> Z1
+  Z4 -- "blocked by host firewall" --x VSW
+  Z2 <-- "TB4 · webhook 5678 · Wazuh API 55000" --> Z3
+  Z3 -- "TB5 · containment · K8s API 6443 · MinIO admin 30900" --> Z1
+  Z0 -- "TB2 · SSH · kubectl · Ansible" --> Z1
+  BRW -- "127.0.0.1 only" --> DD
+  DD -- "TB6 · HTTPS 443 outbound" --> Z5
+  Z1 -. "TB1 · build mode only · NetNat" .-> REG

@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-13
+name: Mass object download
+status: planned
+priority: MUST
+track: local
+threats: [TM-06]
+attack:
+  techniques: [T1530]
+  tactics: [Collection, Exfiltration]
+log_sources:
+  ids: [LS-10]
+  names: [MinIO audit log]
+collection:
+  producer: MinIO audit webhook
+  path: /var/log/pfa/minio-audit.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [api.name, accessKey (or anonymous), remotehost, api.bucket]
+logic: At least 50 GetObject from the same accessKey or anonymous principal within 60 s
+decoder: JSON + custom decoder
+wazuh:
+  rule_id: 100113
+  level: 12
+lab_precondition: V-05; V-06
+test_procedure: mc mirror lab/shop-invoices ./loot from vm-attacker
+false_positives: Backup or reporting jobs (svc-backup is write-only; thresholds tuned on baseline)
+playbook: PB-01

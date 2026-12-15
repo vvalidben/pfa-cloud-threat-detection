@@ -1,0 +1,41 @@
+# Local hooks, run on every commit.
+#   pip install -r requirements-dev.txt && pre-commit install
+# Run on everything: pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: check-json
+      - id: check-toml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        exclude: '\.(ps1|bat|cmd)$'
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: local
+    hooks:
+      - id: repo-validate-fast
+        name: repo validation (hygiene, CSVs, diagrams, detections, allow-list)
+        entry: python scripts/validate.py --fast
+        language: python
+        additional_dependencies: ["PyYAML==6.0.4", "jsonschema==4.26.0"]
+        pass_filenames: false
+        always_run: true

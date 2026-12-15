@@ -1,0 +1,20 @@
+# Normalise line endings: shell scripts, Ansible, Terraform and Wazuh
+# configs must keep LF even when edited on Windows.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary files
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.mp4  binary
+*.pptx binary
+*.docx binary
+*.xlsx binary
+*.drawio.png binary

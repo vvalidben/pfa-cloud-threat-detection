@@ -1,0 +1,450 @@
+"""Local and CI validation for the repository.
+
+Usage:
+    python scripts/validate.py              # all checks; skips tools that are not installed
+    python scripts/validate.py --fast       # dependency-light checks only (pre-commit)
+    python scripts/validate.py --strict     # missing tools are failures (CI)
+    python scripts/validate.py --only hygiene,detections
+    python scripts/validate.py --skip terraform,ansible
+
+Checks:
+  fast:  hygiene, secrets, env, csv, diagrams, matrix, detections, allowlist
+  tools: yamllint, sigma, terraform, ansible
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib.util
+import ipaddress
+import json
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+ROOT = Path(__file__).resolve().parent.parent
+MAX_FILE_BYTES = 1024 * 1024
+
+# --------------------------------------------------------------------------- #
+# Result plumbing
+# --------------------------------------------------------------------------- #
+
+
+@dataclass
+class Result:
+    status: str  # PASS | FAIL | SKIP
+    detail: str = ""
+
+
+class MissingTool(Exception):
+    pass
+
+
+def have_module(name: str) -> bool:
+    return importlib.util.find_spec(name) is not None
+
+
+def need_module(name: str) -> None:
+    if not have_module(name):
+        raise MissingTool(f"python module '{name}' not installed (pip install -r requirements-dev.txt)")
+
+
+def run(cmd: list[str], cwd: Path = ROOT) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
+
+
+def candidate_files() -> list[str]:
+    """Files that are tracked or would be added (untracked and not ignored)."""
+    out = run(["git", "ls-files", "--cached", "--others", "--exclude-standard"])
+    if out.returncode != 0:
+        raise RuntimeError("not a git repository or git not available")
+    return sorted({line for line in out.stdout.splitlines() if line and (ROOT / line).exists()})
+
+
+# --------------------------------------------------------------------------- #
+# Fast checks (stdlib + PyYAML/jsonschema)
+# --------------------------------------------------------------------------- #
+
+FORBIDDEN = [
+    (r"(^|/)\.env$", ".env file"),
+    (r"(^|/)\.env\.(?!example$)[^/]+$", ".env variant"),
+    (r"\.tfstate(\.|$)", "Terraform state"),
+    (r"(^|/)\.terraform/", "Terraform working dir"),
+    (r"\.tfvars$", "Terraform variables (use *.tfvars.example)"),
+    (r"\.tfplan$", "Terraform plan"),
+    (r"\.(pem|key|p12|pfx|jks|csr)$", "key or certificate material"),
+    (r"(^|/)id_(rsa|ed25519|ecdsa)", "SSH private key"),
+    (r"(^|/)[^/]*kubeconfig[^/]*$", "kubeconfig"),
+    (r"(^|/)client\.keys$", "Wazuh agent keys"),
+    (r"(^|/)authd\.pass$", "Wazuh enrollment password"),
+    (r"\.(pcap|pcapng|evtx)$", "packet capture / event log"),
+    (r"(^|/)\.vagrant/", "Vagrant state"),
+    (r"\.(vhdx?|vmdk|iso|qcow2|box)$", "VM disk image"),
+    (r"(^|/)reports/raw/", "raw report output"),
+]
+LOG_PATTERN = re.compile(r"\.(log|jsonl)$")
+REQUIRED_IGNORES = [".env", "*.tfstate", ".terraform/", "*.tfvars", "*.log", "*.pem", "client.keys", ".vagrant/"]
+
+
+def hygiene_violations(paths: list[str], sizes: dict[str, int] | None = None) -> list[str]:
+    """Return human-readable violations for a list of repo-relative paths."""
+    problems = []
+    for p in paths:
+        for pattern, what in FORBIDDEN:
+            if re.search(pattern, p):
+                problems.append(f"{p}: {what} must never be committed")
+        if LOG_PATTERN.search(p) and not p.startswith("tests/"):
+            problems.append(f"{p}: logs are only allowed as synthetic fixtures under tests/")
+        if sizes and sizes.get(p, 0) > MAX_FILE_BYTES:
+            problems.append(f"{p}: larger than 1 MB")
+    return problems
+
+
+def check_hygiene() -> Result:
+    files = candidate_files()
+    sizes = {f: (ROOT / f).stat().st_size for f in files}
+    problems = hygiene_violations(files, sizes)
+    ignore_text = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    for pattern in REQUIRED_IGNORES:
+        if pattern not in ignore_text:
+            problems.append(f".gitignore is missing required pattern '{pattern}'")
+    if (ROOT / ".env").exists() and run(["git", "check-ignore", "-q", ".env"]).returncode != 0:
+        problems.append(".env exists and is NOT git-ignored")
+    if problems:
+        return Result("FAIL", "; ".join(problems))
+    return Result("PASS", f"{len(files)} committable files clean")
+
+
+SECRET_PATTERNS = [
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "AWS access key id"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private key"),
+    (re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"), "Telegram bot token"),
+    (re.compile(r"ghp_[A-Za-z0-9]{36}"), "GitHub token"),
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "Slack token"),
+]
+SECRET_ALLOW = ("AKIAIOSFODNN7EXAMPLE",)
+SECRET_SCAN_SKIP = ("scripts/validate.py", "tests/tooling/")
+
+
+def secret_findings(path: str, text: str) -> list[str]:
+    findings = []
+    for regex, what in SECRET_PATTERNS:
+        for match in regex.finditer(text):
+            if match.group(0) not in SECRET_ALLOW:
+                findings.append(f"{path}: possible {what}")
+    return findings
+
+
+def check_secrets() -> Result:
+    findings = []
+    for f in candidate_files():
+        if f.startswith(SECRET_SCAN_SKIP):
+            continue
+        try:
+            text = (ROOT / f).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        findings += secret_findings(f, text)
+    if findings:
+        return Result("FAIL", "; ".join(findings) + " (full scan: gitleaks in pre-commit/CI)")
+    return Result("PASS", "no high-signal secrets (gitleaks runs in pre-commit and CI)")
+
+
+SECRET_KEY_NAMES = re.compile(r"(PASSWORD|SECRET|TOKEN|API_KEY|ENCRYPTION_KEY|SECRET_KEY)$")
+
+
+def check_env() -> Result:
+    problems, seen = [], set()
+    for n, line in enumerate((ROOT / ".env.example").read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if "=" not in line:
+            problems.append(f"line {n}: not KEY=VALUE")
+            continue
+        key, value = (s.strip() for s in line.split("=", 1))
+        if key in seen:
+            problems.append(f"duplicate key {key}")
+        seen.add(key)
+        if SECRET_KEY_NAMES.search(key) and value not in ("", "CHANGE_ME"):
+            problems.append(f"{key} must be CHANGE_ME or empty in .env.example")
+    if problems:
+        return Result("FAIL", "; ".join(problems))
+    return Result("PASS", f"{len(seen)} keys, secrets are placeholders")
+
+
+def _csv_check(path: Path) -> str | None:
+    rows = list(csv.reader(path.open(encoding="utf-8")))
+    header, body = rows[0], rows[1:]
+    bad = [r[0] for r in body if len(r) != len(header)]
+    ids = [r[0] for r in body]
+    dups = sorted({i for i in ids if ids.count(i) > 1})
+    if bad or dups:
+        return f"{path.name}: bad rows {bad}, duplicate ids {dups}"
+    return None
+
+
+def check_csv() -> Result:
+    paths = [ROOT / "docs/requirements-traceability.csv", ROOT / "docs/log-source-matrix.csv"]
+    errors = [e for e in (_csv_check(p) for p in paths) if e]
+    return Result("FAIL", "; ".join(errors)) if errors else Result("PASS", f"{len(paths)} CSV files well-formed")
+
+
+def _script_check(script: str) -> Result:
+    out = run([sys.executable, f"scripts/{script}", "--check"])
+    detail = (out.stdout + out.stderr).strip().splitlines()
+    return Result("PASS" if out.returncode == 0 else "FAIL", detail[-1] if detail else "")
+
+
+def check_diagrams() -> Result:
+    return _script_check("sync_diagrams.py")
+
+
+def check_matrix() -> Result:
+    need_module("yaml")
+    return _script_check("build_matrix.py")
+
+
+def _ids_from_doc(doc: str, pattern: str) -> set[str]:
+    text = (ROOT / "docs" / doc).read_text(encoding="utf-8")
+    return set(re.findall(rf"^\| ({pattern}) \|", text, re.M))
+
+
+def check_detections() -> Result:
+    need_module("yaml")
+    need_module("jsonschema")
+    import jsonschema
+    import yaml
+
+    schema = json.loads((ROOT / "detections/metadata/schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    threats = _ids_from_doc("threat-model.md", r"TM-\d\d")
+    sources = _ids_from_doc("architecture.md", r"LS-\d\d")
+    problems, rule_ids, metas = [], {}, {}
+
+    for path in sorted((ROOT / "detections/metadata").glob("DET-*.yml")):
+        meta = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for err in validator.iter_errors(meta):
+            problems.append(f"{path.name}: {'/'.join(map(str, err.path)) or '<root>'}: {err.message}")
+        det = meta.get("id")
+        if det != path.stem:
+            problems.append(f"{path.name}: id '{det}' does not match file name")
+        metas[det] = meta
+        rid = (meta.get("wazuh") or {}).get("rule_id")
+        if rid is not None:
+            if rid in rule_ids:
+                problems.append(f"{det}: Wazuh rule id {rid} already used by {rule_ids[rid]}")
+            rule_ids[rid] = det
+        problems += [f"{det}: unknown threat {t}" for t in meta.get("threats", []) if t not in threats]
+        problems += [f"{det}: unknown log source {s}"
+                     for s in (meta.get("log_sources") or {}).get("ids", []) if s not in sources]
+        if meta.get("status") in ("implemented", "validated"):
+            problems += _implemented_files(det, meta, yaml)
+
+    for folder, suffix in (("detections/rules/sigma", ".yml"), ("detections/rules/wazuh", ".xml")):
+        for f in (ROOT / folder).glob(f"*{suffix}") if (ROOT / folder).exists() else []:
+            if f.stem not in metas:
+                problems.append(f"{folder}/{f.name}: no matching metadata file")
+
+    if problems:
+        return Result("FAIL", "; ".join(problems[:15]) + (" …" if len(problems) > 15 else ""))
+    implemented = sum(m["status"] in ("implemented", "validated") for m in metas.values())
+    return Result("PASS", f"{len(metas)} detections ({implemented} implemented), rule ids unique")
+
+
+def _implemented_files(det: str, meta: dict, yaml) -> list[str]:
+    problems = []
+    sigma = ROOT / "detections/rules/sigma" / f"{det}.yml"
+    wazuh = ROOT / "detections/rules/wazuh" / f"{det}.xml"
+    tests = ROOT / "tests/detections" / det
+    if not sigma.exists():
+        problems.append(f"{det}: missing {sigma.relative_to(ROOT).as_posix()}")
+    else:
+        rule = yaml.safe_load(sigma.read_text(encoding="utf-8")) or {}
+        for key in ("title", "logsource", "detection"):
+            if key not in rule:
+                problems.append(f"{det}: Sigma rule lacks '{key}'")
+        tags = {t.lower() for t in rule.get("tags", [])}
+        for tech in meta["attack"]["techniques"]:
+            if f"attack.{tech.lower()}" not in tags:
+                problems.append(f"{det}: Sigma tags miss attack.{tech.lower()}")
+    if not wazuh.exists():
+        problems.append(f"{det}: missing {wazuh.relative_to(ROOT).as_posix()}")
+    else:
+        xml_text = wazuh.read_text(encoding="utf-8")
+        if re.search(r"<!(DOCTYPE|ENTITY)", xml_text, re.I):
+            # Wazuh rules never need DTDs; refusing them blocks XXE / entity-expansion attacks.
+            return problems + [f"{det}: Wazuh XML must not contain DOCTYPE/ENTITY declarations"]
+        try:
+            tree = ET.fromstring(f"<root>{xml_text}</root>")
+            ids = {int(r.get("id")) for r in tree.iter("rule") if r.get("id")}
+            if meta["wazuh"]["rule_id"] not in ids:
+                problems.append(f"{det}: Wazuh XML has no rule id {meta['wazuh']['rule_id']}")
+        except ET.ParseError as exc:
+            problems.append(f"{det}: Wazuh XML not well-formed ({exc})")
+    for kind in ("positive", "negative"):
+        if not list(tests.glob(f"{kind}.*")):
+            problems.append(f"{det}: missing tests/detections/{det}/{kind}.*")
+    return problems
+
+
+def allowlist_violations(data: dict) -> list[str]:
+    problems = []
+    lab = ipaddress.ip_network(data["lab_cidr"])
+    # ipaddress.is_private also accepts documentation/reserved ranges; require RFC 1918.
+    rfc1918 = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+    if not any(lab.subnet_of(net) for net in rfc1918):
+        problems.append(f"lab_cidr {lab} is not a private range (RFC 1918)")
+    never = {ipaddress.ip_address(ip) for ip in data.get("never_target", [])}
+    for required in ("10.10.10.1", "10.10.10.66"):
+        if ipaddress.ip_address(required) not in never:
+            problems.append(f"never_target must include {required}")
+    allowed = set()
+    for host in data.get("hosts", []):
+        ip = ipaddress.ip_address(host["ip"])
+        if ip not in lab:
+            problems.append(f"{host['name']} {ip} is outside {lab}")
+        if ip in never:
+            problems.append(f"{host['name']} {ip} is in never_target")
+        allowed.add(str(ip))
+    for section, key in (("kubernetes", "api"), ("minio", "endpoint")):
+        url = (data.get(section) or {}).get(key, "")
+        host = re.sub(r"^\w+://", "", url).split(":")[0].split("/")[0]
+        if host and host not in allowed:
+            problems.append(f"{section}.{key} host {host} is not an allow-listed host")
+    k8s = data.get("kubernetes") or {}
+    overlap = set(k8s.get("namespaces", [])) & set(k8s.get("forbidden_namespaces", []))
+    if overlap:
+        problems.append(f"namespaces both allowed and forbidden: {sorted(overlap)}")
+    aws = data.get("aws") or {}
+    if "account_id" in aws:
+        problems.append("aws.account_id must not be committed (use account_id_env)")
+    return problems
+
+
+def check_allowlist() -> Result:
+    need_module("yaml")
+    import yaml
+
+    data = yaml.safe_load((ROOT / "tests/attack-scenarios/allowlist.yml").read_text(encoding="utf-8"))
+    problems = allowlist_violations(data)
+    if problems:
+        return Result("FAIL", "; ".join(problems))
+    return Result("PASS", f"{len(data['hosts'])} hosts, all inside {data['lab_cidr']}")
+
+
+# --------------------------------------------------------------------------- #
+# Tool checks
+# --------------------------------------------------------------------------- #
+
+
+def _tool(name: str) -> str:
+    path = shutil.which(name)
+    if not path:
+        raise MissingTool(f"'{name}' not installed")
+    return path
+
+
+def _tool_result(out: subprocess.CompletedProcess, ok: str) -> Result:
+    if out.returncode == 0:
+        return Result("PASS", ok)
+    lines = (out.stdout + out.stderr).strip().splitlines()
+    return Result("FAIL", " | ".join(lines[:6]))
+
+
+def check_yamllint() -> Result:
+    need_module("yamllint")
+    out = run([sys.executable, "-m", "yamllint", "-c", ".yamllint.yml", "--no-warnings", "."])
+    return _tool_result(out, "no YAML errors")
+
+
+def check_sigma() -> Result:
+    rules = list((ROOT / "detections/rules/sigma").glob("*.yml")) if (ROOT / "detections/rules/sigma").exists() else []
+    if not rules:
+        return Result("PASS", "no Sigma rules yet")
+    _tool("sigma")
+    return _tool_result(run(["sigma", "check", "detections/rules/sigma"]), f"{len(rules)} Sigma rules valid")
+
+
+def check_terraform() -> Result:
+    roots = sorted({p.parent for p in (ROOT / "infra/terraform").rglob("*.tf") if ".terraform" not in p.parts})
+    if not roots:
+        return Result("PASS", "no Terraform code yet")
+    tf = _tool("terraform")
+    out = run([tf, "fmt", "-check", "-recursive", "infra/terraform"])
+    if out.returncode != 0:
+        return Result("FAIL", "terraform fmt: " + " ".join(out.stdout.split()))
+    for r in roots:
+        rel = r.relative_to(ROOT).as_posix()
+        init = run([tf, f"-chdir={rel}", "init", "-backend=false", "-input=false", "-no-color"])
+        if init.returncode != 0:
+            return _tool_result(init, "")
+        val = run([tf, f"-chdir={rel}", "validate", "-no-color"])
+        if val.returncode != 0:
+            return _tool_result(val, "")
+    return Result("PASS", f"fmt + validate on {len(roots)} root module(s)")
+
+
+def check_ansible() -> Result:
+    files = [p for p in (ROOT / "infra/ansible").rglob("*.yml")]
+    if not files:
+        return Result("PASS", "no Ansible code yet")
+    if sys.platform == "win32":
+        raise MissingTool("ansible-lint runs in WSL/Linux only")
+    lint = _tool("ansible-lint")
+    return _tool_result(run([lint, "infra/ansible"]), f"{len(files)} Ansible files lint-clean")
+
+
+CHECKS: dict[str, tuple[Callable[[], Result], bool]] = {
+    # name: (function, is_fast)
+    "hygiene": (check_hygiene, True),
+    "secrets": (check_secrets, True),
+    "env": (check_env, True),
+    "csv": (check_csv, True),
+    "diagrams": (check_diagrams, True),
+    "matrix": (check_matrix, True),
+    "detections": (check_detections, True),
+    "allowlist": (check_allowlist, True),
+    "yamllint": (check_yamllint, False),
+    "sigma": (check_sigma, False),
+    "terraform": (check_terraform, False),
+    "ansible": (check_ansible, False),
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--fast", action="store_true", help="only dependency-light checks")
+    parser.add_argument("--strict", action="store_true", help="treat missing tools as failures")
+    parser.add_argument("--only", default="", help="comma-separated checks to run")
+    parser.add_argument("--skip", default="", help="comma-separated checks to skip")
+    args = parser.parse_args(argv)
+
+    only = {c for c in args.only.split(",") if c}
+    skip = {c for c in args.skip.split(",") if c}
+    unknown = (only | skip) - set(CHECKS)
+    if unknown:
+        parser.error(f"unknown checks: {', '.join(sorted(unknown))}")
+
+    failed = False
+    for name, (func, fast) in CHECKS.items():
+        if (only and name not in only) or name in skip or (args.fast and not fast):
+            continue
+        try:
+            result = func()
+        except MissingTool as exc:
+            result = Result("FAIL" if args.strict else "SKIP", str(exc))
+        except Exception as exc:  # noqa: BLE001 - report any crash as a failure
+            result = Result("FAIL", f"{type(exc).__name__}: {exc}")
+        failed |= result.status == "FAIL"
+        print(f"{result.status:4}  {name:11} {result.detail}")
+    print("validation FAILED" if failed else "validation passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

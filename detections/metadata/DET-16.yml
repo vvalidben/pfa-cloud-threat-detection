@@ -1,0 +1,34 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-16
+name: Logging or monitoring disabled
+status: planned
+priority: MUST
+track: local
+threats: [TM-07]
+attack:
+  techniques: [T1562.001, T1562.008]
+  tactics: [Defense Evasion]
+log_sources:
+  ids: [LS-06, LS-10, LS-12]
+  names: [Kubernetes API audit log, MinIO audit log, Wazuh agent status]
+collection:
+  producer: kube-apiserver; MinIO admin API; Wazuh manager
+  path: audit.log; minio-audit.json; manager internal
+  transport: Wazuh agent / manager
+  format: JSON; Wazuh
+key_fields:
+- objectRef (daemonsets in ns monitoring) verb delete/patch
+- MinIO admin config set audit_webhook
+- agent disconnected/stopped events
+logic: Delete/patch of monitoring DaemonSets OR MinIO audit config change OR agent disconnected (built-in 504/506)
+  outside maintenance windows
+decoder: JSON + custom + built-in
+wazuh:
+  rule_id: 100116
+  level: 13
+lab_precondition: V-08
+test_procedure: kubectl delete ds falco -n monitoring (as escalated identity); systemctl stop wazuh-agent on vm-bastion
+false_positives: Planned upgrades (maintenance flag in n8n)
+playbook: PB-04 (optional) / manual

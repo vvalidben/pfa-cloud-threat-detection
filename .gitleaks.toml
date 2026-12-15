@@ -1,0 +1,14 @@
+# gitleaks configuration: default ruleset + a narrow allow-list for
+# documented dummy values. Do NOT allow-list whole files or paths.
+title = "pfa-cloud-threat-detection"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholder values and AWS documentation example keys used in synthetic test fixtures"
+regexes = [
+  '''CHANGE_ME[A-Z0-9_]*''',
+  '''AKIAIOSFODNN7EXAMPLE''',
+  '''wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY''',
+]

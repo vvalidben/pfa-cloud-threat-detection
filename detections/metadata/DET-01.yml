@@ -1,0 +1,31 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-01
+name: SSH brute force
+status: planned
+priority: MUST
+track: local
+threats: [TM-02]
+attack:
+  techniques: [T1110.001]
+  tactics: [Credential Access]
+log_sources:
+  ids: [LS-01]
+  names: [Linux auth log]
+collection:
+  producer: sshd on vm-bastion / vm-web / vm-k3s
+  path: journald or /var/log/auth.log
+  transport: Wazuh agent -> 1514/tcp
+  format: syslog
+key_fields: [srcip, dstuser, program_name]
+logic: At least 8 sshd authentication failures from the same srcip within 120 s (frequency rule over built-in sshd
+  failure rules)
+decoder: built-in sshd
+wazuh:
+  rule_id: 100101
+  level: 10
+lab_precondition: V-01
+test_procedure: 'From vm-attacker: hydra -l devops -P small-wordlist ssh://10.10.10.10'
+false_positives: Operator typos (ops uses keys only); threshold tuned on the 24 h baseline
+playbook: PB-02

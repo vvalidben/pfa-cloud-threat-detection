@@ -1,0 +1,34 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-20
+name: PostgreSQL brute force or unexpected role login
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-02, TM-06]
+attack:
+  techniques: [T1110, T1078]
+  tactics: [Credential Access, Initial Access]
+log_sources:
+  ids: [LS-11]
+  names: [PostgreSQL log]
+collection:
+  producer: PostgreSQL
+  path: /var/log/pfa/containers.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields:
+- user
+- remote host
+- message (password authentication failed / connection authorized)
+logic: At least 5 auth failures in 60 s from the same host, OR successful login of role readonly or postgres from
+  a host outside the pod CIDR
+decoder: JSON + custom decoder
+wazuh:
+  rule_id: 100120
+  level: 10
+lab_precondition: V-07
+test_procedure: hydra -l readonly -P small-wordlist postgres://10.10.10.30:30432 from vm-attacker
+false_positives: Application restarts (shop_app from the pod CIDR excluded)
+playbook: PB-02 (adapted)

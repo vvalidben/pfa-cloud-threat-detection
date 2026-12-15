@@ -1,0 +1,32 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-10
+name: Crypto-miner behaviour
+status: planned
+priority: MUST
+track: local
+threats: [TM-05]
+attack:
+  techniques: [T1496.001]
+  tactics: [Impact]
+log_sources:
+  ids: [LS-07, LS-08, LS-05]
+  names: [Falco events, CoreDNS query log, Suricata DNS events]
+collection:
+  producer: Falco; CoreDNS; Suricata
+  path: /var/log/pfa/falco.json; /var/log/pfa/containers.json; /var/log/suricata/eve.json
+  transport: Wazuh agent -> 1514/tcp
+  format: JSON
+key_fields: [proc.name, proc.cmdline, dns query name, k8s.pod.name]
+logic: Custom Falco rule on known miner process names or stratum arguments OR DNS query for a domain in the CDB
+  list mining-pools
+decoder: JSON + custom rules + CDB list
+wazuh:
+  rule_id: 100110
+  level: 13
+lab_precondition: V-04
+test_procedure: Deploy the in-repo miner simulator pod (xmrig-named process, bounded CPU, pool-domain lookup; no
+  egress in run mode)
+false_positives: None expected in the lab
+playbook: PB-03

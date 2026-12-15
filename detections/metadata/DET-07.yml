@@ -1,0 +1,32 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-07
+name: Binding to cluster-admin or a wildcard role
+status: planned
+priority: MUST
+track: local
+threats: [TM-01]
+attack:
+  techniques: [T1098.006]
+  tactics: [Persistence, Privilege Escalation]
+log_sources:
+  ids: [LS-06]
+  names: [Kubernetes API audit log]
+collection:
+  producer: kube-apiserver (k3s)
+  path: /var/lib/rancher/k3s/server/logs/audit.log
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [objectRef.resource, verb, requestObject.roleRef.name, requestObject.subjects, user.username]
+logic: create/update/patch of a RoleBinding or ClusterRoleBinding whose roleRef is cluster-admin or a role listed
+  as wildcard
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100107
+  level: 13
+lab_precondition: V-03
+test_procedure: Stratus Red Team k8s.persistence.create-admin-clusterrole; kubectl create clusterrolebinding with
+  --clusterrole=cluster-admin using the ci-runner token
+false_positives: Terraform applies by the operator identity (excluded)
+playbook: PB-03 (+ manual RBAC rollback)

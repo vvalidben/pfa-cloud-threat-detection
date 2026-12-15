@@ -1,0 +1,48 @@
+flowchart TB
+  subgraph L1["L1 · Cloud Infrastructure"]
+    BAS["vm-bastion<br/>SSH jump host"]
+    WEB["vm-web<br/>Nginx legacy site"]
+    K3S["vm-k3s · k3s<br/>shop apps · ci-runner<br/>MinIO · PostgreSQL"]
+    AWS[("Optional AWS account<br/>IAM · CloudTrail · S3<br/>no compute")]
+  end
+
+  subgraph L2["L2 · Log Collection"]
+    AGT["Wazuh agents<br/>logs · FIM · auditd · SCA"]
+    KAUD["K8s API audit log"]
+    FAL["Falco runtime sensor"]
+    FB["Fluent Bit<br/>MinIO audit · container logs"]
+    SUR["Suricata network IDS"]
+    WOD["Wazuh aws-s3 module<br/>optional"]
+  end
+
+  subgraph L3["L3 · SIEM and Processing"]
+    MGR["Wazuh manager<br/>remoted · decoders · analysisd"]
+    IDX[("Wazuh indexer<br/>OpenSearch · ISM retention")]
+    DSH["Wazuh dashboard<br/>health · SOC · ATT&CK views"]
+  end
+
+  subgraph L4["L4 · Detection and Analysis"]
+    RULES["Detection library<br/>DET-01..21 · DET-A1..A6<br/>Sigma → Wazuh XML"]
+    COR["Correlation rules"]
+    TI["Threat intelligence<br/>OTX CDB list · AbuseIPDB"]
+    CSPM["CSPM<br/>Prowler · kube-bench"]
+    NAV["ATT&CK Navigator<br/>coverage layer"]
+  end
+
+  subgraph L5["L5 · Incident Response"]
+    N8N["n8n SOAR<br/>PB-01 · PB-02 · PB-03"]
+    HIVE["TheHive cases"]
+    TG["Telegram"]
+    AR["Wazuh active response"]
+    BACK["Containment back to L1:<br/>block IP · disable key<br/>quarantine pod · scale to 0"]
+  end
+
+  L1 -- "logs · audit · syscalls<br/>packets · CloudTrail" --> L2
+  L2 -- "1514/tcp encrypted<br/>S3 pull" --> L3
+  L3 -- "decoded events<br/>rules run in analysisd" --> L4
+  L4 -- "alerts level ≥ 10<br/>integratord · active response" --> L5
+  MGR --> IDX --> DSH
+  N8N --> HIVE
+  N8N --> TG
+  N8N --> BACK
+  AR --> BACK

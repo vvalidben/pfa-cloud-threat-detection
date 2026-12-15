@@ -1,0 +1,61 @@
+flowchart LR
+  subgraph SRC["Log sources"]
+    S1["LS-01 auth.log · syslog<br/>all VMs"]
+    S2["LS-02 auditd<br/>all VMs"]
+    S3["LS-03 FIM · SCA · inventory<br/>Wazuh syscheck"]
+    S4["LS-04 Nginx access · error<br/>vm-web"]
+    S5["LS-05 Suricata eve.json<br/>vm-web"]
+    S6["LS-06 kube-apiserver audit.log<br/>vm-k3s"]
+    S7["LS-07 Falco events"]
+    S8["LS-10 MinIO audit webhook"]
+    S9["LS-08 CoreDNS · LS-09 apps<br/>LS-11 PostgreSQL · container stdout"]
+    S10["LS-13 Prowler · kube-bench JSON"]
+    S12["LS-15 CloudTrail dataset replay<br/>fallback"]
+    S11["LS-14 CloudTrail in S3<br/>optional AWS track"]
+  end
+
+  subgraph COL["Normalisation on vm-k3s · hostPath /var/log/pfa"]
+    FB["Fluent Bit<br/>http input :8888 · tail CRI · JSON out"]
+    F1["minio-audit.json"]
+    F2["containers.json"]
+    F3["falco.json"]
+    F4["cspm.json"]
+    F5["cloudtrail-replay.json"]
+  end
+
+  AGT["Wazuh agents<br/>logcollector · syscheck · audit"]
+
+  subgraph MGRB["Wazuh manager"]
+    RM["remoted :1514<br/>AES-encrypted agent channel"]
+    WOD["aws-s3 wodle · optional"]
+    ANA["analysisd<br/>pre-decoding → decoders → rules"]
+    S13["LS-12 agent status<br/>manager self-monitoring"]
+    INT["integratord"]
+    ARX["active response"]
+    FBT["Filebeat · bundled"]
+  end
+
+  subgraph IDXB["Wazuh indexer"]
+    IA[("wazuh-alerts-*<br/>ISM delete after 7 days")]
+    IR[("wazuh-archives-*<br/>optional · 3 days")]
+  end
+
+  DSH["Wazuh dashboard<br/>health · SOC · ATT&CK"]
+
+  S8 --> FB --> F1
+  S9 --> FB
+  FB --> F2
+  S7 --> F3
+  S10 --> F4
+  S12 --> F5
+  S1 & S2 & S3 & S4 & S5 & S6 --> AGT
+  F1 & F2 & F3 & F4 & F5 --> AGT
+  AGT --> RM --> ANA
+  S11 --> WOD --> ANA
+  S13 --> ANA
+  ANA --> INT
+  INT -- "LS-16 TI enrichment event" --> ANA
+  ANA --> ARX
+  ANA -- "alerts.json" --> FBT --> IA
+  ANA -. "archives.json" .-> FBT -.-> IR
+  IA --> DSH

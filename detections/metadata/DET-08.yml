@@ -1,0 +1,36 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-08
+name: Secrets or ConfigMaps read cross-namespace by a ServiceAccount
+status: planned
+priority: MUST
+track: local
+threats: [TM-02]
+attack:
+  techniques: [T1552.007]
+  tactics: [Credential Access]
+log_sources:
+  ids: [LS-06]
+  names: [Kubernetes API audit log]
+collection:
+  producer: kube-apiserver (k3s)
+  path: /var/lib/rancher/k3s/server/logs/audit.log
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields:
+- user.username (system:serviceaccount:<ns>:<sa>)
+- verb
+- objectRef.resource
+- objectRef.namespace
+logic: user is a ServiceAccount and verb in (get, list, watch) on secrets or configmaps where objectRef.namespace
+  differs from the SA namespace or is cluster-wide
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100108
+  level: 12
+lab_precondition: V-03; V-05
+test_procedure: Stratus Red Team k8s.credential-access.dump-secrets; kubectl --token <ci-runner> get cm shop-legacy-config
+  -n shop -o yaml
+false_positives: Controllers and system SAs in kube-system (excluded allow-list)
+playbook: PB-01 (if a key was exposed)

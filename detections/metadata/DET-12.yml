@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-12
+name: Private bucket made public
+status: planned
+priority: MUST
+track: local
+threats: [TM-03, TM-06]
+attack:
+  techniques: [T1530]
+  tactics: [Collection]
+log_sources:
+  ids: [LS-10]
+  names: [MinIO audit log]
+collection:
+  producer: MinIO audit webhook
+  path: Fluent Bit http :8888 -> /var/log/pfa/minio-audit.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [api.name, api.bucket, accessKey, remotehost, api.statusCode]
+logic: api.name = PutBucketPolicy (or anonymous policy set) on a bucket not in the public allow-list (shop-public-assets)
+decoder: JSON + custom decoder
+wazuh:
+  rule_id: 100112
+  level: 12
+lab_precondition: V-06
+test_procedure: mc anonymous set download lab/shop-invoices using dev-alice's key
+false_positives: Policy changes by Terraform (operator key excluded)
+playbook: PB-01 (revert policy + disable key)

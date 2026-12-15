@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-03
+name: New local user or privileged group change
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-01]
+attack:
+  techniques: [T1136.001, T1098]
+  tactics: [Persistence, Privilege Escalation]
+log_sources:
+  ids: [LS-01, LS-02]
+  names: [auth log, auditd]
+collection:
+  producer: useradd / usermod / gpasswd; Linux audit
+  path: /var/log/auth.log; /var/log/audit/audit.log
+  transport: Wazuh agent -> 1514/tcp
+  format: syslog; audit
+key_fields: [user.name, group, auid, exe]
+logic: useradd, or usermod/gpasswd adding to sudo/adm, by any auid other than the ops account during build mode
+decoder: built-in adduser + audit
+wazuh:
+  rule_id: 100103
+  level: 10
+lab_precondition: V-02
+test_procedure: 'On vm-bastion as devops: sudo useradd -m -G sudo backup2'
+false_positives: Ansible runs (exclude ops auid; build mode only)
+playbook: PB-02

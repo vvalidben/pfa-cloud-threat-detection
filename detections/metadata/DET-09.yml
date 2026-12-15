@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-09
+name: Interactive shell spawned in a container
+status: planned
+priority: MUST
+track: local
+threats: [TM-05]
+attack:
+  techniques: [T1059.004, T1609]
+  tactics: [Execution]
+log_sources:
+  ids: [LS-07]
+  names: [Falco events]
+collection:
+  producer: Falco (modern eBPF) on vm-k3s
+  path: /var/log/pfa/falco.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [rule, priority, output_fields.container.id, k8s.ns.name, k8s.pod.name, proc.cmdline, user.name]
+logic: Falco rule 'Terminal shell in container' (default ruleset) mapped to a Wazuh rule
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100109
+  level: 10
+lab_precondition: —
+test_procedure: kubectl exec -it into any shop pod and run sh
+false_positives: Operator debugging (correlate with DET-05 identity)
+playbook: PB-03

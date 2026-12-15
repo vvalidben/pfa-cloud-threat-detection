@@ -1,0 +1,6 @@
+# Ansible control-node tooling. WSL2/Linux ONLY: Ansible does not run
+# natively on Windows. Ubuntu 24.04 ships Python 3.12; ansible-core
+# 2.22+ needs 3.13, so 2.21.x is the newest compatible line.
+#   pip install -r requirements-ansible.txt
+ansible-core==2.21.6
+ansible-lint==26.11.1

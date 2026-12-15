@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  participant ATT as Attacker vm-attacker
+  participant TGT as Lab target
+  participant SEN as Agent or sensor
+  participant WZ as Wazuh manager
+  participant N8 as n8n SOAR
+  participant TI as AbuseIPDB · OTX
+  participant TH as TheHive
+  participant TG as Telegram analyst
+  participant CT as Containment target
+
+  ATT->>TGT: Attack step, e.g. stolen key then mass download
+  TGT->>SEN: Log, audit or syscall event
+  SEN->>WZ: Event over 1514/tcp
+  WZ->>WZ: Decode, match rule, correlate, level
+  opt PB-02 SSH brute force: native active response
+    WZ->>SEN: firewall-drop source IP for 600 s
+  end
+  WZ->>N8: integratord webhook, level 10 or more, shared secret
+  N8->>WZ: Fetch context via Wazuh API
+  N8->>TI: Reputation of public IPs only, cached
+  TI-->>N8: Score and tags
+  N8->>TH: Create alert and case with TTPs and observables
+  N8->>TG: Notify with summary and case link
+  alt Critical and playbook allows auto-containment
+    N8->>CT: Contain: disable key, quarantine pod or scale to 0
+    CT-->>N8: Result
+  else High: analyst approval required
+    TG->>N8: Analyst approves
+    N8->>CT: Contain
+    CT-->>N8: Result
+  end
+  N8->>TH: Add actions and evidence to case
+  N8->>TG: Confirm containment
+  Note over TH,TG: Analyst handles eradication, recovery and lessons learned (NIST SP 800-61)

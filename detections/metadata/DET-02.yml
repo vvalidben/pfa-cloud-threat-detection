@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-02
+name: Successful SSH login after brute force (correlation)
+status: planned
+priority: MUST
+track: local
+threats: [TM-01, TM-02]
+attack:
+  techniques: [T1078, T1110.001]
+  tactics: [Initial Access, Credential Access]
+log_sources:
+  ids: [LS-01]
+  names: [Linux auth log]
+collection:
+  producer: sshd
+  path: journald or /var/log/auth.log
+  transport: Wazuh agent -> 1514/tcp
+  format: syslog
+key_fields: [srcip, dstuser]
+logic: sshd 'Accepted password' from a srcip that fired DET-01 in the previous 10 min (if_matched_sid 100101 + same_srcip)
+decoder: built-in sshd
+wazuh:
+  rule_id: 100102
+  level: 13
+lab_precondition: V-01
+test_procedure: Hydra run whose wordlist contains the real devops password
+false_positives: A user who mistyped many times then succeeded from a known IP
+playbook: PB-02

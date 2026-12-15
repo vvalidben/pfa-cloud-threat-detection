@@ -1,0 +1,41 @@
+# Attack target allow-list: Rules of Engagement §2 (docs/rules-of-engagement.md).
+# Every attack script MUST load this file and refuse any target not listed.
+# scripts/validate.py checks that nothing here points outside the lab.
+version: 1
+
+lab_cidr: 10.10.10.0/24
+
+# Never valid as targets, even though they are inside lab_cidr.
+never_target:
+  - 10.10.10.1    # Windows host / platform gateway (Wazuh ports published here)
+  - 10.10.10.66   # vm-attacker itself
+
+hosts:
+  - name: vm-bastion
+    ip: 10.10.10.10
+    ports: [22]
+  - name: vm-web
+    ip: 10.10.10.20
+    ports: [22, 80]
+  - name: vm-k3s
+    ip: 10.10.10.30
+    ports: [22, 6443, 30432, 30900]
+
+kubernetes:
+  api: https://10.10.10.30:6443
+  namespaces: [shop, ci, data, storage]
+  # Only for the logging-manipulation scenario (TM-07), with an explicit flag in the script.
+  restricted_namespaces: [monitoring]
+  # Never targeted: holds the containment identity.
+  forbidden_namespaces: [soar, kube-system]
+
+minio:
+  endpoint: http://10.10.10.30:30900
+  buckets: [shop-invoices, shop-public-assets, backups]
+
+aws:
+  enabled: false
+  # The account ID is NOT committed: scripts read AWS_LAB_ACCOUNT_ID from .env
+  # and refuse to run if the caller identity is a different account.
+  account_id_env: AWS_LAB_ACCOUNT_ID
+  region: eu-west-3

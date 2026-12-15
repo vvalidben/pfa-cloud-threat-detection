@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-04
+name: Credential or persistence file accessed or modified
+status: planned
+priority: MUST
+track: local
+threats: [TM-01, TM-02]
+attack:
+  techniques: [T1098.004, T1552.001]
+  tactics: [Persistence, Credential Access]
+log_sources:
+  ids: [LS-03, LS-02]
+  names: [Wazuh FIM (realtime), auditd file watch]
+collection:
+  producer: Wazuh syscheck; Linux audit
+  path: '*/.ssh/authorized_keys; /etc/sudoers*; /home/devops/.kube/config (audit -p r)'
+  transport: Wazuh agent -> 1514/tcp
+  format: Wazuh FIM; audit
+key_fields: [file path, changed attributes, auid, exe]
+logic: FIM modification of authorized_keys or sudoers; audit read of a watched kubeconfig by a non-ops process
+decoder: built-in syscheck + audit
+wazuh:
+  rule_id: 100104
+  level: 10
+lab_precondition: V-02; V-03
+test_procedure: echo '<key>' >> ~/.ssh/authorized_keys; cat ~/.kube/config on vm-bastion
+false_positives: Key rotation by ops via Ansible (exclude ops auid)
+playbook: PB-02

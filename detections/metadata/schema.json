@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pfa.local/schemas/detection-metadata.json",
+  "title": "Detection metadata",
+  "description": "One file per detection (detections/metadata/DET-xx.yml). Source of truth for docs/log-source-matrix.csv.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "priority", "track", "threats", "attack", "log_sources",
+               "collection", "key_fields", "logic", "decoder", "wazuh", "lab_precondition",
+               "test_procedure", "false_positives", "playbook"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^DET-(A[0-9]|[0-9]{2})$"},
+    "name": {"type": "string", "minLength": 5},
+    "status": {"enum": ["planned", "implemented", "validated", "deprecated", "optional"],
+               "description": "planned/optional: designed only. implemented: Sigma + Wazuh rule + tests exist. validated: also proven by a purple-team detonation."},
+    "priority": {"enum": ["MUST", "SHOULD", "COULD"]},
+    "track": {"enum": ["local", "aws"]},
+    "threats": {"type": "array", "minItems": 1, "uniqueItems": true,
+                "items": {"type": "string", "pattern": "^TM-[0-9]{2}$"}},
+    "attack": {
+      "type": "object", "additionalProperties": false, "required": ["techniques", "tactics"],
+      "properties": {
+        "techniques": {"type": "array", "minItems": 1, "uniqueItems": true,
+                       "items": {"type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"}},
+        "tactics": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "log_sources": {
+      "type": "object", "additionalProperties": false, "required": ["ids", "names"],
+      "properties": {
+        "ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^LS-[0-9]{2}$"}},
+        "names": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "collection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["producer", "path", "transport", "format"],
+      "properties": {
+        "producer": {"type": "string"}, "path": {"type": "string"},
+        "transport": {"type": "string"}, "format": {"type": "string"}
+      }
+    },
+    "key_fields": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "logic": {"type": "string", "minLength": 10},
+    "decoder": {"type": "string"},
+    "wazuh": {
+      "type": "object", "additionalProperties": false, "required": ["rule_id", "level"],
+      "properties": {
+        "rule_id": {"type": ["integer", "null"], "minimum": 100100, "maximum": 100399},
+        "level": {"type": "integer", "minimum": 0, "maximum": 15}
+      }
+    },
+    "lab_precondition": {"type": "string"},
+    "test_procedure": {"type": "string"},
+    "false_positives": {"type": "string"},
+    "playbook": {"type": "string"}
+  }
+}

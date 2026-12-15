@@ -1,0 +1,31 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-11
+name: Container escape primitive
+status: planned
+priority: MUST
+track: local
+threats: [TM-05]
+attack:
+  techniques: [T1611]
+  tactics: [Privilege Escalation]
+log_sources:
+  ids: [LS-07]
+  names: [Falco events]
+collection:
+  producer: Falco on vm-k3s
+  path: /var/log/pfa/falco.json
+  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
+key_fields: [rule, proc.cmdline, container.privileged, fd.name]
+logic: 'Custom Falco rule: nsenter, chroot to host mount, mount of host devices or access to /proc/1/root from inside
+  a container'
+decoder: JSON + custom rules
+wazuh:
+  rule_id: 100111
+  level: 13
+lab_precondition: V-04
+test_procedure: 'In a privileged pod: nsenter -t 1 -m -u -i -n sh'
+false_positives: None expected outside ns monitoring
+playbook: PB-03

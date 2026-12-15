@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-A6
+name: Bulk SSM SecureString retrieval
+status: optional
+priority: COULD
+track: aws
+threats: [TM-02]
+attack:
+  techniques: [T1555.006]
+  tactics: [Credential Access]
+log_sources:
+  ids: [LS-14]
+  names: [AWS CloudTrail]
+collection:
+  producer: AWS CloudTrail
+  path: S3 trail bucket
+  transport: Wazuh aws-s3 wodle
+  format: JSON
+key_fields: [aws.eventName, requestParameters.withDecryption, userIdentity.arn]
+logic: At least 5 GetParameter(s) with withDecryption = true for the same identity within 60 s
+decoder: built-in AWS + custom
+wazuh:
+  rule_id: 100206
+  level: 12
+lab_precondition: SSM standard parameters
+test_procedure: Stratus Red Team aws.credential-access.ssm-retrieve-securestring-parameters
+false_positives: Application start-up reading config (none in the lab)
+playbook: PB-01

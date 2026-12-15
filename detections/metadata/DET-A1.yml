@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-A1
+name: CloudTrail logging stopped or modified
+status: optional
+priority: COULD
+track: aws
+threats: [TM-07]
+attack:
+  techniques: [T1562.008]
+  tactics: [Defense Evasion]
+log_sources:
+  ids: [LS-14]
+  names: [AWS CloudTrail]
+collection:
+  producer: AWS CloudTrail
+  path: S3 trail bucket
+  transport: Wazuh aws-s3 wodle (pull 5 min)
+  format: JSON
+key_fields: [aws.eventName, aws.userIdentity.arn, aws.sourceIPAddress]
+logic: eventName in (StopLogging, DeleteTrail, UpdateTrail, PutEventSelectors)
+decoder: built-in AWS
+wazuh:
+  rule_id: 100201
+  level: 13
+lab_precondition: PfaAttackSim role
+test_procedure: Stratus Red Team aws.defense-evasion.cloudtrail-stop
+false_positives: Operator trail maintenance (PfaLabAdmin excluded)
+playbook: PB-04 (optional)

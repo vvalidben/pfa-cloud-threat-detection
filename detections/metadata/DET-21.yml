@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-21
+name: Log source silence
+status: planned
+priority: SHOULD
+track: local
+threats: [TM-07]
+attack:
+  techniques: [T1562.001]
+  tactics: [Defense Evasion]
+log_sources:
+  ids: [LS-17]
+  names: [Source heartbeat]
+collection:
+  producer: n8n scheduled check on the indexer
+  path: Wazuh indexer query (last event per source)
+  transport: n8n -> TheHive + Telegram (and Wazuh if an event-ingest API is available; to verify)
+  format: JSON
+key_fields: [source id, last_seen, gap]
+logic: No event from a critical source (LS-06, LS-07, LS-10, any agent) for 10 min while the lab is in run mode
+decoder: n/a (n8n workflow)
+wazuh:
+  rule_id: null
+  level: 13
+lab_precondition: V-08
+test_procedure: Delete the Fluent Bit DaemonSet and wait 10 min
+false_positives: Lab intentionally stopped (maintenance flag)
+playbook: PB-04 (optional)

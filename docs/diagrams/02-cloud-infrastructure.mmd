@@ -1,0 +1,68 @@
+flowchart LR
+  subgraph HV["Hyper-V internal switch pfa-lab · 10.10.10.0/24"]
+    subgraph BAS["vm-bastion · 10.10.10.10 · Ubuntu 24.04 · 0.75 GB"]
+      BAS1["sshd · password auth ON (V-01)"]
+      BAS2["users: ops (key) · devops (weak password, NOPASSWD sudo: V-01, V-02)"]
+      BAS3["kubeconfig for ns ci left in /home/devops (V-03)"]
+    end
+    subgraph WEB["vm-web · 10.10.10.20 · Ubuntu 24.04 · 1 GB"]
+      WEB1["Nginx legacy site"]
+      WEB2["Suricata IDS · AF_PACKET"]
+    end
+    subgraph K3S["vm-k3s · 10.10.10.30 · Ubuntu 24.04 · k3s single node · 2.5 GB"]
+      subgraph NSSHOP["ns shop · PSA baseline"]
+        FE["shop-frontend"]
+        API["shop-api<br/>SA shop-api · no token automount"]
+        CFG["ConfigMap shop-legacy-config<br/>contains dev-alice MinIO key (V-05)"]
+      end
+      subgraph NSCI["ns ci · PSA privileged (V-04)"]
+        CIR["ci-runner<br/>SA ci-runner · over-privileged (V-03)"]
+      end
+      subgraph NSDATA["ns data"]
+        PG[("PostgreSQL · NodePort 30432<br/>role readonly weak password (V-07)")]
+      end
+      subgraph NSSTOR["ns storage"]
+        MINIO[("MinIO · NodePort 30900<br/>audit webhook → Fluent Bit")]
+      end
+      subgraph NSMON["ns monitoring · PSA privileged"]
+        FAL["Falco DaemonSet<br/>modern eBPF"]
+        FB["Fluent Bit DaemonSet"]
+      end
+      subgraph NSSEC["ns security"]
+        PROW["CronJob: Prowler · kube-bench"]
+      end
+      subgraph NSSOAR["ns soar"]
+        SOARSA["SA soar-responder<br/>scoped containment RBAC"]
+      end
+    end
+    ATT["vm-attacker · 10.10.10.66<br/>on demand · attack tooling"]
+  end
+
+  subgraph BUCKETS["MinIO buckets"]
+    B1[("shop-invoices · private · sensitive")]
+    B2[("shop-public-assets · anonymous read · intended")]
+    B3[("backups · private")]
+  end
+
+  subgraph MUSERS["MinIO identities"]
+    U1["svc-shop-api · rw invoices + assets"]
+    U2["svc-backup · write-only backups"]
+    U3["dev-alice · s3:* + PutBucketPolicy + CreateServiceAccount (V-06)"]
+    U4["soar-responder · enable/disable users only"]
+  end
+
+  FE --> API
+  API --> PG
+  API --> MINIO
+  MINIO --- B1 & B2 & B3
+  MINIO --- MUSERS
+
+  subgraph AWSO["Optional AWS account · no compute · budget alarm USD 1"]
+    IAMU["IAM users /lab/* · permission boundary PfaLabBoundary"]
+    ROLES["Roles: PfaLabAdmin · PfaAttackSim"]
+    CT["CloudTrail trail · management events"]
+    S3T[("S3 trail bucket")]
+    S3L[("S3 lab-data bucket")]
+    SSM["SSM SecureString parameters · standard tier"]
+  end
+  CT --> S3T

@@ -1,0 +1,38 @@
+flowchart TD
+  subgraph RT["Runtime detection path · Wazuh manager"]
+    E["Event received"] --> D{"Decoder matches?"}
+    D -- "no" --> ARC["Archived only · no alert"]
+    D -- "yes" --> R["Atomic rule evaluation<br/>fields · regex · CDB lists"]
+    R --> C{"Correlation rule?<br/>frequency · timeframe<br/>if_matched_sid · same_srcip"}
+    C -- "threshold reached" --> CA["Correlated alert"]
+    C -- "single event" --> AA["Atomic alert"]
+    CA & AA --> TI1{"IOC in OTX CDB list?"}
+    TI1 -- "yes" --> UP1["Raise level · tag TI"]
+    TI1 -- "no" --> LV
+    UP1 --> LV{"Alert level"}
+    LV -- "0-6 low" --> IDX[("Indexed · dashboards only")]
+    LV -- "7-9 medium" --> PUB{"Public source IP?"}
+    PUB -- "yes" --> ABU["AbuseIPDB lookup<br/>custom integration · cached"]
+    ABU --> ENR["Enrichment event → rule<br/>may raise level"]
+    ENR --> LV
+    PUB -- "no" --> IDX
+    LV -- "10-12 high" --> HI["integratord → n8n<br/>case + notification"]
+    LV -- "13-15 critical" --> CR["integratord → n8n<br/>playbook with containment"]
+    HI --> IDX
+    CR --> IDX
+    R -- "DET-01 · DET-02 · DET-18" --> AR["Active response<br/>firewall-drop 600 s · host whitelisted"]
+  end
+
+  subgraph ENG["Detection engineering lifecycle · detection-as-code"]
+    T1["Threat model entry · ATT&CK technique"] --> T2["Sigma rule<br/>rule.sigma.yml"]
+    T2 --> T3["Wazuh XML rule + decoder"]
+    T3 --> T4["Positive and negative test logs"]
+    T4 --> T5["CI: sigma check · XML lint · wazuh-logtest"]
+    T5 --> T6["Deploy to manager"]
+    T6 --> T7["Purple-team detonation<br/>Stratus · Atomic · scripts"]
+    T7 --> T8{"Alert fired<br/>with acceptable FP?"}
+    T8 -- "no" --> T3
+    T8 -- "yes" --> T9["Document · ATT&CK layer · DET status = validated"]
+  end
+
+  T6 -. "ruleset" .-> R

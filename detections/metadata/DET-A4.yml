@@ -1,0 +1,30 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Schema: detections/metadata/schema.json
+id: DET-A4
+name: Bucket made public or shared with another account
+status: optional
+priority: COULD
+track: aws
+threats: [TM-03, TM-06]
+attack:
+  techniques: [T1530, T1537]
+  tactics: [Collection, Exfiltration]
+log_sources:
+  ids: [LS-14]
+  names: [AWS CloudTrail]
+collection:
+  producer: AWS CloudTrail
+  path: S3 trail bucket
+  transport: Wazuh aws-s3 wodle
+  format: JSON
+key_fields: [aws.eventName, requestParameters.bucketName, requestParameters.policy]
+logic: PutBucketPolicy, PutBucketAcl or DeletePublicAccessBlock on lab-data
+decoder: built-in AWS + custom
+wazuh:
+  rule_id: 100204
+  level: 12
+lab_precondition: /lab/dev-bob
+test_procedure: Stratus Red Team aws.exfiltration.s3-backdoor-bucket-policy
+false_positives: Terraform by PfaLabAdmin (excluded)
+playbook: PB-01
