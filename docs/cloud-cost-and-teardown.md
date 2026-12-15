@@ -21,7 +21,7 @@
 | Resource | Consumption | Control |
 |---|---|---|
 | RAM | ~5.5 GB for the 4 VMs at startup (attacker off by default); dynamic memory can grow to 6.6 GB | `vms[*].memory_mb`, attacker `state = "Off"`; architecture §9 profiles |
-| Disk | Base image ~1 GB (virtual 20 GB) + differencing disks, typically 2-6 GB each → **~10-25 GB** in `C:\pfa-lab` | Differencing disks share the read-only base; deleting a VM frees its disk |
+| Disk | Base image **2.1 GB** measured (virtual 20 GB) + differencing disks, typically 2-6 GB each → **~10-25 GB** in `C:\pfa-lab` | Differencing disks share the read-only base; deleting a VM frees its disk |
 | Network | Downloads in build mode only (packages, images) | `lab_mode = "run"` removes the NAT |
 | Electricity / laptop wear | VMs running continuously | Stop VMs between sessions (§4.1) |
 
