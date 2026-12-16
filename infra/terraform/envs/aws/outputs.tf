@@ -16,8 +16,10 @@ output "lab_users" {
 
 output "cloudtrail" {
   value = {
-    trail_arn = module.audit_trail.trail_arn
-    bucket    = module.audit_trail.bucket_name
+    trail_arn           = module.audit_trail.trail_arn
+    bucket              = module.audit_trail.bucket_name
+    data_events_enabled = module.audit_trail.data_events_enabled
+    access_logs_prefix  = "s3-access-logs/lab-data/"
   }
 }
 

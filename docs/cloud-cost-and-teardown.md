@@ -113,8 +113,8 @@ Verify:
 Then remove the host preparation (only when the project is finished):
 
 ```powershell
-powershell -File infra/host/Enable-LocalWinRM.ps1 -Remove   # deletes pfa-hyperv, removes the loopback listener
-Remove-Item -Recurse C:\pfa-lab                              # base image, disks, seed ISOs
+Remove-Item -Recurse C:\pfa-lab      # base image, VM disks, seed disks, bootstrap logs
+Remove-Item $env:USERPROFILE\.wslconfig   # only if mirrored WSL networking is no longer wanted; then: wsl --shutdown
 ```
 
 ### 4.3 End of every AWS session

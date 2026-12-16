@@ -1,0 +1,110 @@
+---
+# Binary install with checksum verification: no 'curl | sh' installer.
+- name: Download the pinned k3s binary and verify its SHA-256
+  ansible.builtin.get_url:
+    url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s"
+    dest: /usr/local/bin/k3s
+    checksum: "sha256:{{ k3s_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart k3s
+
+- name: Create k3s configuration and audit log directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /etc/rancher/k3s
+    - "{{ k3s_audit_log | dirname }}"
+
+- name: Deploy the Kubernetes API audit policy (LS-06)
+  ansible.builtin.copy:
+    src: "{{ k3s_config_root }}/policy.yaml"
+    dest: /etc/rancher/k3s/audit-policy.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Deploy the k3s server configuration (audit flags, secrets encryption)
+  ansible.builtin.copy:
+    src: "{{ k3s_config_root }}/k3s-config.yaml"
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Install the k3s systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/k3s.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Lightweight Kubernetes (PFA lab, pinned {{ k3s_version }})
+      Documentation=https://k3s.io
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      Type=notify
+      ExecStartPre=-/sbin/modprobe br_netfilter
+      ExecStartPre=-/sbin/modprobe overlay
+      ExecStart=/usr/local/bin/k3s server
+      KillMode=process
+      Delegate=yes
+      LimitNOFILE=1048576
+      LimitNPROC=infinity
+      LimitCORE=infinity
+      TasksMax=infinity
+      TimeoutStartSec=0
+      Restart=always
+      RestartSec=5s
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Restart k3s
+
+- name: Enable and start k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Flush handlers so audit settings are active before continuing
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until the API audit log exists (audit logging active)
+  ansible.builtin.wait_for:
+    path: "{{ k3s_audit_log }}"
+    timeout: 300
+
+- name: Read the admin kubeconfig
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/k3s.yaml
+  register: k3s_admin_kubeconfig
+  no_log: true
+
+- name: Create the kubeconfig directory on the control node (private)
+  ansible.builtin.file:
+    path: "{{ k3s_kubeconfig_local_path | dirname }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Store the break-glass admin kubeconfig on the control node only (Z0)
+  ansible.builtin.copy:
+    dest: "{{ k3s_kubeconfig_local_path }}"
+    content: "{{ k3s_admin_kubeconfig.content | b64decode | replace('127.0.0.1', k3s_node_ip) }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  no_log: true

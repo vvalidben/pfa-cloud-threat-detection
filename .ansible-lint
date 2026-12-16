@@ -1,0 +1,11 @@
+---
+profile: production
+exclude_paths:
+  - .venv/
+  - .github/
+  - docs/
+  - detections/
+  - tests/
+  - config/
+  - infra/terraform/
+  - reports/

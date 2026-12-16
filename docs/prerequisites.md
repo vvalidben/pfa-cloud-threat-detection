@@ -30,7 +30,7 @@ wsl --install -d Ubuntu-24.04
 | kubectl, Helm | Kubernetes access | `winget install Kubernetes.kubectl Helm.Helm` |
 | VS Code (optional) | Editor; `.editorconfig` is honoured | `winget install Microsoft.VisualStudioCode` |
 
-`terraform apply`/`destroy` of `envs/lab` needs an **elevated** terminal (host network script). One-time host preparation (WinRM loopback identity, base image): [cloud-infrastructure.md §10](cloud-infrastructure.md#10-dependencies).
+`terraform apply`/`destroy` of `envs/lab` needs an **elevated** terminal (host network script). One-time host preparation (`Bootstrap-Lab.ps1`, base image): [cloud-infrastructure.md §10](cloud-infrastructure.md#10-dependencies).
 
 ## 3. WSL2 (Ubuntu 24.04) software
 

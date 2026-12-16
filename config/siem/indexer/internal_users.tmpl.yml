@@ -1,0 +1,33 @@
+# Indexer internal users. TEMPLATE: scripts/siem.py replaces each {{HASH:<ENV_VAR>}}
+# with a bcrypt hash of that .env password and writes .runtime/internal_users.yml
+# (git-ignored). The demo users of the image (kibanaro, logstash, readall,
+# snapshotrestore) are deliberately NOT created.
+---
+_meta:
+  type: "internalusers"
+  config_version: 2
+
+# Break-glass administrator. Also used by the manager's bundled Filebeat to write
+# wazuh-alerts-* (wazuh-docker default; see docs/siem-deployment.md "residual risks").
+admin:
+  hash: "{{HASH:WAZUH_INDEXER_PASSWORD}}"
+  reserved: true
+  backend_roles:
+    - "admin"
+  description: "PFA break-glass administrator (password in .env)"
+
+# Service account of the Wazuh dashboard.
+kibanaserver:
+  hash: "{{HASH:WAZUH_DASHBOARD_PASSWORD}}"
+  reserved: true
+  description: "Wazuh dashboard service account"
+
+# Read-only analyst / verifier: reads alerts (readall), can log in to the dashboard
+# (kibanauser), cannot write, delete or change security settings.
+pfa-viewer:
+  hash: "{{HASH:WAZUH_VIEWER_PASSWORD}}"
+  reserved: false
+  backend_roles:
+    - "readall"
+    - "kibanauser"
+  description: "PFA read-only analyst and ingestion verifier"

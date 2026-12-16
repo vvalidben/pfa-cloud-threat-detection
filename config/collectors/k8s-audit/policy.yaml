@@ -1,0 +1,60 @@
+# Kubernetes API audit policy (LS-06): the cluster's "CloudTrail".
+# Deployed to /etc/rancher/k3s/audit-policy.yaml by infra/ansible/roles/k3s.
+# Rules are evaluated in order; the FIRST match wins.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - RequestReceived
+rules:
+  # 1. Secret material is NEVER logged with a body (SC-22). Who/what/when only.
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps", "serviceaccounts/token"]
+
+  # 2. Interactive access to workloads (DET-05, DET-09 context).
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward", "pods/proxy", "nodes/proxy"]
+
+  # 3. RBAC changes with full request AND response (DET-07, TM-01).
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+        resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+
+  # 4. Workload and policy changes with the request body (privileged pods, hostPath,
+  #    deleted monitoring DaemonSets: DET-06, DET-11, DET-16).
+  - level: Request
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: ""
+        resources: ["pods", "serviceaccounts", "namespaces"]
+      - group: "apps"
+        resources: ["deployments", "daemonsets", "statefulsets", "replicasets"]
+      - group: "batch"
+        resources: ["jobs", "cronjobs"]
+      - group: "networking.k8s.io"
+        resources: ["networkpolicies"]
+
+  # 5. Noise reduction: health probes, leases, events, control-plane reads.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/readyz*", "/livez*", "/version", "/metrics", "/openapi*"]
+  - level: None
+    resources:
+      - group: "coordination.k8s.io"
+        resources: ["leases"]
+      - group: ""
+        resources: ["events"]
+  - level: None
+    users: ["system:kube-proxy", "system:kube-scheduler", "system:kube-controller-manager", "system:apiserver"]
+    verbs: ["get", "list", "watch"]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get", "list", "watch"]
+
+  # 6. Everything else at Metadata: keeps read activity and 403s for
+  #    enumeration detection (DET-19) and cross-namespace reads (DET-08).
+  - level: Metadata

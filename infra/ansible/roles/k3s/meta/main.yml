@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: pfa-binome
+  description: Pinned, checksum-verified k3s single node with API audit logging and secrets encryption
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

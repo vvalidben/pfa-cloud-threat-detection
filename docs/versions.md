@@ -20,8 +20,7 @@
 | gitleaks | v8.30.1 ✅ | .pre-commit-config.yaml, CI (checksum verified) |
 | actionlint | 1.7.12 ✅ | CI |
 | Terraform | 1.17.2 ✅ | CI + local (winget, 2026-12-15); `required_version >= 1.17.0, < 2.0.0` |
-| Provider taliesins/hyperv | 1.2.1 ✅ (exact) | envs/lab; community provider, last release 2024-02 (R24) |
-| Provider hashicorp/archive | ~> 2.8.1 ✅ (lock 2.8.1) | envs/lab |
+| Provider hashicorp/local | ~> 2.9.1 ✅ (lock 2.9.1) | envs/lab (cloud-init seed files). `taliesins/hyperv` and `hashicorp/archive` removed (DEC-015) |
 | Provider hashicorp/kubernetes | ~> 3.6.0 ✅ (lock 3.6.0) | envs/k8s-baseline |
 | Provider hashicorp/aws | ~> 6.74.0 ✅ (lock 6.74.0; 6.75.0 too recent) | envs/aws |
 | actions/checkout | v7.0.1 @ `3d3c42e5` ✅ | CI (pinned by commit SHA) |
@@ -33,8 +32,12 @@
 | Component | Target | Notes |
 |---|---|---|
 | Ubuntu Server cloud image (VMs) | 24.04 LTS, release **20261017** ✅ | `infra/host/prepare-base-image.sh` (SHA-256 `04e8f246…5b6c94` pinned) |
-| k3s | current stable 1.3x 🎯 | pin `INSTALL_K3S_VERSION` |
-| Wazuh (manager, indexer, dashboard, agents) | 4.14.x 🎯 | agents ≤ manager version; confirm from official release notes |
+| k3s | **v1.36.6+k3s1** ✅ (one minor behind latest; 2026-11-03) | `infra/ansible/roles/k3s/defaults` with binary SHA-256 `66ceb8e6…98c15` |
+| Wazuh manager / indexer / dashboard | **4.14.11** ✅ (images `wazuh/wazuh-*:4.14.11`, release 2026-11-25) | config/siem/docker-compose.yml |
+| Wazuh agent | **4.14.11-1** ✅ (`.deb`, SHA-256 `af1dd6e8…e8e89d` = apt index; `dpkg hold`) | infra/ansible/roles/wazuh_agent/defaults/main.yml |
+| wazuh-certs-generator | 0.0.5 ✅ | scripts/siem.py (`CERT_IMAGE`), config/siem/certs.yml |
+| bcrypt (Python) | 5.0.0 ✅ | requirements-dev.txt (indexer password hashes) |
+| Docker Desktop engine | 29.7.2 (installed) | host; WSL 2 backend, mirrored networking (DEC-016) |
 | Falco (Helm chart) | current stable 🎯 | modern eBPF probe |
 | Fluent Bit (Helm chart) | current stable 🎯 | |
 | Suricata | 7.x 🎯 | Ubuntu PPA / distro package |

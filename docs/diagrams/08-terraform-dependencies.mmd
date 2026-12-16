@@ -1,23 +1,23 @@
 flowchart LR
   subgraph PREP["One-time host preparation · elevated · approval needed"]
-    P1["Enable-LocalWinRM.ps1<br/>user pfa-hyperv · WinRM 127.0.0.1"]
+    P1["Bootstrap-Lab.ps1 · self-elevating<br/>Hyper-V role · no remote channel (DEC-015)"]
     P2["prepare-base-image.sh · WSL<br/>Ubuntu 24.04 · SHA-256 pinned"]
     P3["scripts/init_env.py + Import-DotEnv.ps1<br/>secrets in .env · env vars"]
   end
 
-  subgraph LAB["envs/lab · Terraform · 18 resources"]
+  subgraph LAB["envs/lab · Terraform · 22 resources · applied"]
     N["module hyperv-lab-network<br/>switch pfa-lab · host IP · NAT · firewall"]
-    V["module hyperv-vm × 4<br/>cloud-init seed ISO · differencing disk · VM"]
+    V["module hyperv-vm × 4<br/>cloud-init seed VHDX · differencing disk · VM<br/>local PowerShell via terraform_data"]
     N --> V
   end
 
-  ANS["Ansible · next sprint<br/>k3s + audit policy · agents · V-01/V-02"]
+  ANS["Ansible · Sprint 4<br/>auditd · journald · Suricata · k3s + audit policy"]
 
-  subgraph K8S["envs/k8s-baseline · 30 resources"]
+  subgraph K8S["envs/k8s-baseline · 34 resources"]
     K["module k8s-baseline<br/>namespaces + PSA · RBAC · NetworkPolicies"]
   end
 
-  subgraph AWS["envs/aws · optional · 39 resources"]
+  subgraph AWS["envs/aws · optional · 42 resources"]
     G["aws-account-guardrails<br/>budget · S3 BPA · password policy"]
     T["aws-audit-trail<br/>CloudTrail multi-region → S3"]
     D["aws-lab-data<br/>S3 synthetic · SSM decoys"]

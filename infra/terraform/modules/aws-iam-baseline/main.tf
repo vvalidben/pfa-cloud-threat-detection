@@ -200,6 +200,15 @@ data "aws_iam_policy_document" "lab_admin" {
     resources = ["*"]
   }
   statement {
+    sid = "ReadLoggingConfiguration" # used by scripts/verify-cloud-logging.py
+    actions = [
+      "s3:GetEncryptionConfiguration", "s3:GetBucketPublicAccessBlock", "s3:GetBucketPolicy",
+      "s3:GetLifecycleConfiguration", "s3:GetBucketOwnershipControls", "s3:GetBucketLogging",
+      "s3:GetAccountPublicAccessBlock", "s3:ListAllMyBuckets",
+    ]
+    resources = ["*"]
+  }
+  statement {
     sid       = "ManageLabParameters"
     actions   = ["ssm:GetParameter*", "ssm:PutParameter", "ssm:DeleteParameter*", "ssm:DescribeParameters"]
     resources = [local.ssm_arn]
@@ -285,13 +294,13 @@ data "aws_iam_policy_document" "wazuh_reader" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["AWSLogs/${local.acct}/*", "AWSLogs/${local.acct}"]
+      values   = ["AWSLogs/${local.acct}/*", "AWSLogs/${local.acct}", "s3-access-logs/*"]
     }
   }
   statement {
     sid       = "ReadTrailObjects"
     actions   = ["s3:GetObject"]
-    resources = ["${var.trail_bucket_arn}/AWSLogs/${local.acct}/*"]
+    resources = ["${var.trail_bucket_arn}/AWSLogs/${local.acct}/*", "${var.trail_bucket_arn}/s3-access-logs/*"]
   }
 }
 
@@ -359,6 +368,47 @@ resource "aws_iam_user_policy" "dev_bob" {
   policy = data.aws_iam_policy_document.dev_bob.json
 }
 
+# ---------------------------------------------------------------------------
+# Logging probe: dedicated LOW-privilege identity that generates benign, known
+# events for scripts/verify-cloud-logging.py (Sprint 4). Everything it is not
+# explicitly allowed to do produces an AccessDenied event, which is also useful.
+# ---------------------------------------------------------------------------
+resource "aws_iam_user" "logging_probe" {
+  name                 = "logging-probe"
+  path                 = "/lab/probes/"
+  permissions_boundary = aws_iam_policy.boundary.arn
+  force_destroy        = true
+}
+
+data "aws_iam_policy_document" "logging_probe" {
+  statement {
+    sid       = "Self"
+    actions   = ["iam:GetUser"]
+    resources = ["arn:aws:iam::${local.acct}:user/lab/probes/logging-probe"]
+  }
+  statement {
+    sid       = "Identity"
+    actions   = ["sts:GetCallerIdentity"]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "BucketLevel"
+    actions   = ["s3:GetBucketLocation", "s3:ListBucket"]
+    resources = [var.lab_data_bucket_arn]
+  }
+  statement {
+    sid       = "CanaryObjectsOnly"
+    actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+    resources = ["${var.lab_data_bucket_arn}/canary/*"]
+  }
+}
+
+resource "aws_iam_user_policy" "logging_probe" {
+  name   = "logging-probe"
+  user   = aws_iam_user.logging_probe.name
+  policy = data.aws_iam_policy_document.logging_probe.json
+}
+
 output "boundary_arn" {
   value = aws_iam_policy.boundary.arn
 }
@@ -375,5 +425,6 @@ output "lab_users" {
     wazuh_reader   = aws_iam_user.wazuh_reader.arn
     soar_responder = aws_iam_user.soar_responder.arn
     dev_bob        = aws_iam_user.dev_bob.arn
+    logging_probe  = aws_iam_user.logging_probe.arn
   }
 }

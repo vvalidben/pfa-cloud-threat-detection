@@ -1,0 +1,24 @@
+# Wazuh dashboard. TLS on 5601 inside the container; published on 127.0.0.1:8443 only.
+server.host: 0.0.0.0
+server.port: 5601
+server.ssl.enabled: true
+server.ssl.key: "/usr/share/wazuh-dashboard/certs/wazuh-dashboard-key.pem"
+server.ssl.certificate: "/usr/share/wazuh-dashboard/certs/wazuh-dashboard.pem"
+server.ssl.supportedProtocols: ["TLSv1.2", "TLSv1.3"]
+
+opensearch.hosts: https://wazuh.indexer:9200
+opensearch.ssl.verificationMode: full
+opensearch.ssl.certificateAuthorities: ["/usr/share/wazuh-dashboard/certs/root-ca.pem"]
+opensearch.requestHeadersWhitelist: ["securitytenant", "Authorization"]
+
+opensearch_security.multitenancy.enabled: false
+opensearch_security.readonly_mode.roles: ["kibana_read_only"]
+# Sessions: 15 minutes, refreshed while active.
+opensearch_security.cookie.ttl: 900000
+opensearch_security.session.ttl: 900000
+opensearch_security.session.keepalive: true
+opensearch_security.cookie.secure: true
+
+uiSettings.overrides.defaultRoute: /app/wz-home
+# Display every timestamp in UTC, like the stored data (docs/log-schema.md).
+uiSettings.overrides.dateFormat:tz: UTC

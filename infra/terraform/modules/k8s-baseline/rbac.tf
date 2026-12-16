@@ -137,6 +137,63 @@ resource "kubernetes_cluster_role_binding_v1" "cspm_reader" {
 }
 
 # ---------------------------------------------------------------------------
+# Logging probe (Sprint 4): low-privilege identity for benign audit test events.
+# Allowed: read ONE canary ConfigMap. Anything else (e.g. secrets) → 403 in the
+# audit log, which the verification script also expects to find.
+# ---------------------------------------------------------------------------
+resource "kubernetes_service_account_v1" "logging_probe" {
+  metadata {
+    name      = "logging-probe"
+    namespace = kubernetes_namespace_v1.ns["security"].metadata[0].name
+    labels    = var.labels
+  }
+  automount_service_account_token = false
+}
+
+resource "kubernetes_config_map_v1" "audit_canary" {
+  metadata {
+    name      = "audit-canary"
+    namespace = kubernetes_namespace_v1.ns["security"].metadata[0].name
+    labels    = var.labels
+  }
+  data = {
+    purpose = "Benign object read by the logging probe to verify Kubernetes audit logging."
+  }
+}
+
+resource "kubernetes_role_v1" "logging_probe" {
+  metadata {
+    name      = "logging-probe"
+    namespace = kubernetes_namespace_v1.ns["security"].metadata[0].name
+    labels    = var.labels
+  }
+  rule {
+    api_groups     = [""]
+    resources      = ["configmaps"]
+    resource_names = [kubernetes_config_map_v1.audit_canary.metadata[0].name]
+    verbs          = ["get"]
+  }
+}
+
+resource "kubernetes_role_binding_v1" "logging_probe" {
+  metadata {
+    name      = "logging-probe"
+    namespace = kubernetes_namespace_v1.ns["security"].metadata[0].name
+    labels    = var.labels
+  }
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "Role"
+    name      = kubernetes_role_v1.logging_probe.metadata[0].name
+  }
+  subject {
+    kind      = "ServiceAccount"
+    name      = kubernetes_service_account_v1.logging_probe.metadata[0].name
+    namespace = kubernetes_service_account_v1.logging_probe.metadata[0].namespace
+  }
+}
+
+# ---------------------------------------------------------------------------
 # DELIBERATE WEAKNESS V-03: over-privileged CI identity (only when enabled)
 # Enables TM-01/TM-02 scenarios: cross-namespace secret theft, privileged pods,
 # and escalation through 'bind' on clusterroles (DET-05/06/07/08/19).

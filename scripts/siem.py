@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""Deploy, bootstrap and health-check the PFA SIEM (Wazuh 4.14.11 single node, DEC-002).
+
+    python scripts/siem.py prepare     # render config/siem/.runtime/ (certs, hashes, secrets), git-ignored
+    python scripts/siem.py up          # docker compose up -d (Docker Desktop)
+    python scripts/siem.py bootstrap   # wait for health, ISM retention, agent groups, checks
+    python scripts/siem.py health      # ingestion health: containers, indexer, manager, agents, per-source freshness
+    python scripts/siem.py down        # stop (volumes kept; data survives)
+
+Secrets come from the repository .env (scripts/init_env.py). Nothing secret is printed.
+Exit codes: 0 OK, 1 failure, 2 degraded / not verifiable.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import datetime as dt
+import http.client as httpc
+import json
+import re
+import socket
+import ssl
+import subprocess
+import sys
+import time
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SIEM = ROOT / "config" / "siem"
+RUNTIME = SIEM / ".runtime"
+CERTS = RUNTIME / "certs"
+COMPOSE = ["docker", "compose", "--env-file", str(ROOT / ".env"), "-f", str(SIEM / "docker-compose.yml")]
+CERT_IMAGE = "wazuh/wazuh-certs-generator:0.0.5"
+INDEXER = "https://127.0.0.1:9200"
+MANAGER_API = "https://127.0.0.1:55000"
+# Name in each server certificate (issued by the deployment CA): verified on every call.
+TLS_NAMES = {INDEXER: "wazuh.indexer", MANAGER_API: "wazuh.manager"}
+MANAGER = "wazuh.manager"
+AGENT_GROUPS = ("lab-linux", "web-sensor", "k3s-node")
+REQUIRED = ("WAZUH_INDEXER_PASSWORD", "WAZUH_DASHBOARD_PASSWORD", "WAZUH_API_PASSWORD",
+            "WAZUH_ENROLLMENT_PASSWORD", "WAZUH_VIEWER_PASSWORD")
+API_POLICY_KEYS = ("WAZUH_API_PASSWORD", "WAZUH_N8N_API_PASSWORD")
+# Source -> rule group set by config/siem/wazuh/rules/pfa_ingestion_rules.xml, and the
+# freshness expected without any test traffic (None = only present when tested).
+SOURCES = {
+    "LS-01 auth/syslog": ("pfa_ls01", None),
+    "LS-02 auditd": ("pfa_ls02", None),
+    "LS-05 Suricata": ("pfa_ls05", None),
+    "LS-06 K8s API audit": ("pfa_ls06", None),
+    "LS-19 ufw blocks": ("pfa_ls19", None),
+}
+
+
+# --------------------------------------------------------------------------- helpers
+def load_env() -> dict[str, str]:
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        sys.exit("missing .env: run python scripts/init_env.py first")
+    env: dict[str, str] = {}
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            env[key.strip()] = value.strip()
+    return env
+
+
+def api_password_ok(value: str) -> bool:
+    """Wazuh API password policy: 8-64 chars, upper, lower, digit and symbol."""
+    return (8 <= len(value) <= 64 and bool(re.search("[A-Z]", value)) and bool(re.search("[a-z]", value))
+            and bool(re.search("[0-9]", value)) and bool(re.search(r"[^A-Za-z0-9]", value)))
+
+
+def render(template: str, env: dict[str, str], hasher=None) -> str:
+    """Replace {{ENV:KEY}} with the value and {{HASH:KEY}} with hasher(value)."""
+    def sub(match: re.Match) -> str:
+        kind, key = match.group(1), match.group(2)
+        if key not in env:
+            raise KeyError(f"{key} missing from .env")
+        return env[key] if kind == "ENV" else hasher(env[key])
+    return re.sub(r"\{\{(ENV|HASH):([A-Z0-9_]+)\}\}", sub, template)
+
+
+def bcrypt_hash(password: str) -> str:
+    import bcrypt  # noqa: PLC0415 - dev dependency (requirements-dev.txt)
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12)).decode()
+
+
+def run(cmd: list[str], check: bool = True, quiet: bool = False) -> subprocess.CompletedProcess:
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if check and res.returncode != 0:
+        tail = (res.stderr or res.stdout).strip()[-800:]
+        raise RuntimeError(f"command failed ({res.returncode}): {' '.join(cmd[:4])} ...\n{tail}")
+    if not quiet and res.stdout.strip():
+        print(res.stdout.strip())
+    return res
+
+
+def tls_context() -> ssl.SSLContext:
+    """Full verification (chain + hostname) against the deployment's private CA only."""
+    ctx = ssl.create_default_context(cafile=str(CERTS / "root-ca.pem"))
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    return ctx
+
+
+class _NamedHTTPS(httpc.HTTPSConnection):
+    """Connect to a loopback address but verify the certificate against the service's
+    real name (wazuh.indexer / wazuh.manager), sent as SNI and checked as hostname."""
+
+    def __init__(self, host: str, port: int, tls_name: str, timeout: float):
+        super().__init__(host, port, timeout=timeout, context=tls_context())
+        self._tls_name = tls_name
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self.host, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self._tls_name)
+
+
+def http(method: str, url: str, user: str, password: str, body: dict | None = None,
+         token: str | None = None, timeout: float = 15) -> tuple[int, dict | str]:
+    base = next(b for b in TLS_NAMES if url.startswith(b))
+    parts = urllib.parse.urlsplit(url)
+    headers = {"Authorization": f"Bearer {token}" if token else
+               "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()}
+    data = json.dumps(body).encode() if body is not None else None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    conn = _NamedHTTPS(parts.hostname, parts.port, TLS_NAMES[base], timeout)
+    try:
+        conn.request(method, parts.path + (f"?{parts.query}" if parts.query else ""), body=data, headers=headers)
+        resp = conn.getresponse()
+        raw, status = resp.read().decode(errors="replace"), resp.status
+    finally:
+        conn.close()
+    try:
+        return status, json.loads(raw)
+    except json.JSONDecodeError:
+        return status, raw
+
+
+def manager_token(env: dict[str, str]) -> str | None:
+    status, body = http("POST", f"{MANAGER_API}/security/user/authenticate?raw=true",
+                        "wazuh-wui", env["WAZUH_API_PASSWORD"])
+    return body.strip() if status == 200 and isinstance(body, str) else None
+
+
+def wait_for(what: str, probe, timeout: int = 600, interval: int = 10) -> bool:
+    start = time.time()
+    while time.time() - start < timeout:
+        try:
+            if probe():
+                print(f"  ready: {what} ({int(time.time() - start)} s)")
+                return True
+        except (OSError, ssl.SSLError, httpc.HTTPException):
+            pass
+        time.sleep(interval)
+    print(f"  TIMEOUT: {what} not ready after {timeout} s")
+    return False
+
+
+# --------------------------------------------------------------------------- commands
+def cmd_prepare(_: argparse.Namespace) -> int:
+    env = load_env()
+    bad = [k for k in REQUIRED if env.get(k, "CHANGE_ME") in ("", "CHANGE_ME")]
+    if bad:
+        print("missing secrets in .env:", ", ".join(bad))
+        return 1
+    weak = [k for k in API_POLICY_KEYS if k in env and not api_password_ok(env[k])]
+    if weak:
+        print("Wazuh API password policy not met (8-64, upper, lower, digit, symbol):", ", ".join(weak))
+        return 1
+    RUNTIME.mkdir(exist_ok=True)
+    (RUNTIME / "internal_users.yml").write_text(
+        render((SIEM / "indexer" / "internal_users.tmpl.yml").read_text(encoding="utf-8"), env, bcrypt_hash),
+        encoding="utf-8", newline="\n")
+    (RUNTIME / "authd.pass").write_text(env["WAZUH_ENROLLMENT_PASSWORD"] + "\n", encoding="utf-8", newline="\n")
+    print("rendered .runtime/internal_users.yml (bcrypt hashes) and .runtime/authd.pass")
+    if (CERTS / "root-ca.pem").exists():
+        print("certificates already present (delete .runtime/certs to rotate the whole PKI)")
+    else:
+        CERTS.mkdir(parents=True, exist_ok=True)
+        run(["docker", "run", "--rm", "-e", "CERT_TOOL_VERSION=4.14",
+             "-v", f"{CERTS}:/certificates/", "-v", f"{SIEM / 'certs.yml'}:/config/certs.yml:ro", CERT_IMAGE], quiet=True)
+        produced = sorted(p.name for p in CERTS.glob("*.pem"))
+        print(f"generated private CA + {len(produced)} PEM files in .runtime/certs/")
+    ignored = run(["git", "-C", str(ROOT), "check-ignore", "-q", str(RUNTIME / "authd.pass")], check=False, quiet=True)
+    if ignored.returncode != 0:
+        print("ERROR: config/siem/.runtime/ is NOT git-ignored")
+        return 1
+    return 0
+
+
+def cmd_up(_: argparse.Namespace) -> int:
+    if not (RUNTIME / "internal_users.yml").exists():
+        print("run: python scripts/siem.py prepare")
+        return 1
+    run(COMPOSE + ["up", "-d"])
+    run(COMPOSE + ["ps", "--format", "table {{.Service}}\t{{.State}}\t{{.Ports}}"])
+    # The image re-copies the mounted config at every start: always re-run bootstrap.
+    return cmd_bootstrap(_)
+
+
+def cmd_down(_: argparse.Namespace) -> int:
+    run(COMPOSE + ["down"])
+    return 0
+
+
+def cmd_bootstrap(_: argparse.Namespace) -> int:
+    env = load_env()
+    admin = ("admin", env["WAZUH_INDEXER_PASSWORD"])
+
+    def indexer_up() -> bool:
+        body = http("GET", f"{INDEXER}/_cluster/health", *admin)[1]
+        return isinstance(body, dict) and body.get("status") in ("green", "yellow")
+
+    ok = wait_for("indexer (green/yellow)", indexer_up)
+    ok &= wait_for("manager API", lambda: manager_token(env) is not None)
+    if not ok:
+        return 1
+
+    # Retention (ISM): create or update both policies, then attach to existing indices.
+    policies = json.loads((SIEM / "indexer" / "ism" / "pfa-retention.json").read_text(encoding="utf-8"))["policies"]
+    for name, policy in policies.items():
+        status, current = http("GET", f"{INDEXER}/_plugins/_ism/policies/{name}", *admin)
+        if status == 200 and isinstance(current, dict):
+            url = (f"{INDEXER}/_plugins/_ism/policies/{name}?if_seq_no={current['_seq_no']}"
+                   f"&if_primary_term={current['_primary_term']}")
+        else:
+            url = f"{INDEXER}/_plugins/_ism/policies/{name}"
+        status, _ = http("PUT", url, *admin, body=policy)
+        print(f"  ISM policy {name}: HTTP {status}")
+        for pattern in policy["policy"]["ism_template"][0]["index_patterns"]:
+            http("POST", f"{INDEXER}/_plugins/_ism/add/{pattern}", *admin, body={"policy_id": name})
+
+    # Single node: a replica can never be allocated, so any index created with one keeps
+    # the cluster yellow. Set the cluster-wide default (and the ISM history setting) to 0,
+    # then fix indices created before. System/plugin indices are protected: only the admin
+    # CLIENT CERTIFICATE (mounted in the indexer container) may change them.
+    certs = "/usr/share/wazuh-indexer/config/certs"
+
+    def admin_cert_put(path: str, payload: str) -> str:
+        return run(COMPOSE + ["exec", "-T", "wazuh.indexer", "curl", "-s", "--cacert", f"{certs}/root-ca.pem",
+                              "--cert", f"{certs}/admin.pem", "--key", f"{certs}/admin-key.pem",
+                              "--resolve", "wazuh.indexer:9200:127.0.0.1", "-XPUT",
+                              "-H", "Content-Type: application/json",
+                              f"https://wazuh.indexer:9200/{path}", "-d", payload], check=False, quiet=True).stdout
+
+    out = admin_cert_put("_cluster/settings", '{"persistent":{"cluster.default_number_of_replicas":0,'
+                                              '"plugins.index_state_management.history.number_of_replicas":0}}')
+    print(f"  cluster default replicas = 0: {'acknowledged' if 'acknowledged' in out else 'FAILED ' + out[:120]}")
+    admin_cert_put("_all/_settings?expand_wildcards=all", '{"index":{"number_of_replicas":0}}')
+
+    # pfa-viewer: read-only, plus cluster monitoring for the health checks (built-in
+    # static role readall_and_monitor = cluster_monitor + read on all indices).
+    status, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/rolesmapping/readall_and_monitor", *admin,
+                     body={"users": ["pfa-viewer"], "backend_roles": [], "hosts": []})
+    print(f"  role mapping readall_and_monitor -> pfa-viewer: HTTP {status}")
+
+    # Agent groups: the shared agent.conf files are mounted; the groups must exist.
+    existing = run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/agent_groups", "-l"], quiet=True).stdout
+    for group in AGENT_GROUPS:
+        if re.search(rf"^\s*{re.escape(group)}\b", existing, re.M):
+            print(f"  agent group {group}: present")
+        else:
+            run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/agent_groups", "-a", "-g", group, "-q"], quiet=True)
+            print(f"  agent group {group}: created")
+    # Sync the mounted configuration into /var/ossec. The image copies /wazuh-config-mount
+    # only when the container is CREATED (a restart keeps stale copies) and leaves group
+    # directories root:root 755, which stops wazuh-remoted from writing merged.mg.
+    # Owner/mode per file; the manager restarts only if something changed.
+    files = [("etc/ossec.conf", "root:wazuh", "660"),
+             ("etc/local_internal_options.conf", "root:wazuh", "640"),
+             ("etc/rules/pfa_ingestion_rules.xml", "wazuh:wazuh", "660"),
+             ("etc/authd.pass", "root:wazuh", "640")]
+    files += [(f"etc/shared/{g}/agent.conf", "wazuh:wazuh", "660") for g in AGENT_GROUPS]
+    script = "c=0; "
+    for rel, owner, mode in files:
+        src, dst = f"/wazuh-config-mount/{rel}", f"/var/ossec/{rel}"
+        script += (f"d=$(dirname {dst}); [ -d $d ] || mkdir -p $d; "
+                   f"cmp -s {src} {dst} || {{ cp {src} {dst}; c=1; }}; chown {owner} {dst}; chmod {mode} {dst}; ")
+    script += ("for g in " + " ".join(AGENT_GROUPS) + "; do d=/var/ossec/etc/shared/$g; "
+               '[ "$(stat -c %U $d)" = wazuh ] || c=1; chown wazuh:wazuh $d; chmod 770 $d; done; echo $c')
+    changed = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", script], quiet=True).stdout.strip()
+    if changed.endswith("1"):
+        run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/wazuh-control", "restart"], quiet=True)
+        print("  manager configuration: synced from config/siem + config/agents, manager restarted")
+    else:
+        print("  manager configuration: in sync")
+    # Enrollment password file: must be readable by wazuh-authd only.
+    run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c",
+         "chown root:wazuh /var/ossec/etc/authd.pass && chmod 640 /var/ossec/etc/authd.pass"], quiet=True)
+    perms = run(COMPOSE + ["exec", "-T", MANAGER, "stat", "-c", "%a %U:%G", "/var/ossec/etc/authd.pass"], quiet=True).stdout.strip()
+    print(f"  authd.pass: {perms}")
+    # Manager-side retention: alerts/archives files older than 7 days (the indexer keeps
+    # its own copy under ISM). Wazuh rotates them daily but never deletes them.
+    pruned = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c",
+                            "find /var/ossec/logs/alerts /var/ossec/logs/archives -type f -name '*.gz' -mtime +7 "
+                            "-print -delete 2>/dev/null | wc -l"], check=False, quiet=True).stdout.strip()
+    print(f"  manager alert/archive files older than 7 days pruned: {pruned or 0}")
+    # Ingestion rules loaded?
+    rules = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c",
+                 "grep -c 'id=\"1001' /var/ossec/etc/rules/pfa_ingestion_rules.xml"], check=False, quiet=True).stdout.strip()
+    print(f"  ingestion rules file: {rules or 0} rules")
+    return 0
+
+
+def check(results: list, name: str, state: str, detail: str = "") -> None:
+    results.append((state, name, detail))
+
+
+def cmd_health(args: argparse.Namespace) -> int:
+    env = load_env()
+    viewer = ("pfa-viewer", env["WAZUH_VIEWER_PASSWORD"])
+    results: list[tuple[str, str, str]] = []
+
+    ps = run(COMPOSE + ["ps", "--format", "json"], check=False, quiet=True).stdout
+    states = {}
+    for line in ps.splitlines():
+        line = line.strip()
+        if line:
+            item = json.loads(line)
+            states[item["Service"]] = item["State"]
+    for svc in ("wazuh.manager", "wazuh.indexer", "wazuh.dashboard"):
+        check(results, f"container {svc}", "PASS" if states.get(svc) == "running" else "FAIL", states.get(svc, "absent"))
+
+    try:
+        status, body = http("GET", f"{INDEXER}/_cluster/health", *viewer)
+        color = body.get("status") if isinstance(body, dict) else None
+        check(results, "indexer cluster health", "PASS" if color == "green" else ("WARN" if color == "yellow" else "FAIL"),
+              f"HTTP {status} {color}")
+        status, body = http("GET", f"{INDEXER}/_cat/allocation?format=json", *viewer)
+        if status == 200 and body:
+            check(results, "indexer disk", "PASS" if int(body[0].get("disk.percent") or 0) < 85 else "WARN",
+                  f"{body[0].get('disk.used')} used, {body[0].get('disk.percent')} % of the Docker disk")
+    except (OSError, ssl.SSLError) as exc:
+        check(results, "indexer reachable", "FAIL", str(exc)[:120])
+
+    token = None
+    try:
+        token = manager_token(env)
+    except (OSError, ssl.SSLError):
+        pass
+    check(results, "manager API (TLS, wazuh-wui)", "PASS" if token else "FAIL")
+    if token:
+        status, body = http("GET", f"{MANAGER_API}/agents?select=name,status,group,lastKeepAlive,version&limit=50", "", "", token=token)
+        agents = [a for a in body.get("data", {}).get("affected_items", []) if a.get("name") != "wazuh.manager"] if isinstance(body, dict) else []
+        for agent in agents:
+            check(results, f"agent {agent['name']}", "PASS" if agent.get("status") == "active" else "FAIL",
+                  f"{agent.get('status')} groups={','.join(agent.get('group') or [])} v={agent.get('version')} keepalive={agent.get('lastKeepAlive')}")
+        if not agents:
+            check(results, "agents enrolled", "FAIL", "no agent registered")
+        status, body = http("GET", f"{MANAGER_API}/manager/daemons/stats?daemons_list=wazuh-remoted,wazuh-analysisd", "", "", token=token)
+        if isinstance(body, dict):
+            for item in body.get("data", {}).get("affected_items", []):
+                metrics = item.get("metrics", {})
+                if item.get("name") == "wazuh-analysisd":
+                    dropped = metrics.get("events", {}).get("dropped", {})
+                    total_dropped = sum(v for v in dropped.values() if isinstance(v, int)) if isinstance(dropped, dict) else 0
+                    check(results, "analysisd dropped events", "PASS" if total_dropped == 0 else "WARN", f"dropped={total_dropped}")
+                if item.get("name") == "wazuh-remoted":
+                    discarded = metrics.get("messages", {}).get("received_breakdown", {}).get("discarded", 0)
+                    check(results, "remoted discarded messages", "PASS" if not discarded else "WARN", f"discarded={discarded}")
+
+    # Per-source freshness: last indexed event per pfa_lsNN group.
+    since_h = args.window_hours
+    for label, (group, _) in SOURCES.items():
+        query = {"size": 1, "sort": [{"timestamp": "desc"}], "_source": ["timestamp", "agent.name", "rule.id"],
+                 "query": {"bool": {"filter": [{"term": {"rule.groups": group}},
+                                                {"range": {"timestamp": {"gte": f"now-{since_h}h"}}}]}}}
+        try:
+            status, body = http("POST", f"{INDEXER}/wazuh-alerts-*/_search", *viewer, body=query)
+            hits = body.get("hits", {}).get("hits", []) if isinstance(body, dict) else []
+        except (OSError, ssl.SSLError):
+            hits, status = [], 0
+        if hits:
+            src = hits[0]["_source"]
+            check(results, f"freshness {label}", "PASS", f"last {src['timestamp']} from {src['agent']['name']} (rule {src['rule']['id']})")
+        else:
+            check(results, f"freshness {label}", "WARN", f"no event in the last {since_h} h (run the verifier to generate one)")
+
+    width = max(len(n) for _, n, _ in results)
+    for state, name, detail in results:
+        print(f"{state:5} {name:<{width}}  {detail}")
+    worst = "FAIL" if any(s == "FAIL" for s, _, _ in results) else ("WARN" if any(s == "WARN" for s, _, _ in results) else "PASS")
+    print(f"HEALTH: {worst}  ({dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})")
+    return {"PASS": 0, "WARN": 2, "FAIL": 1}[worst]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("prepare")
+    sub.add_parser("up")
+    sub.add_parser("down")
+    sub.add_parser("bootstrap")
+    health = sub.add_parser("health")
+    health.add_argument("--window-hours", type=int, default=24)
+    args = ap.parse_args()
+    return {"prepare": cmd_prepare, "up": cmd_up, "down": cmd_down, "bootstrap": cmd_bootstrap, "health": cmd_health}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -22,6 +22,12 @@ variable "ssm_prefix" {
   default = "/pfa-lab"
 }
 
+variable "access_log_bucket" {
+  description = "Bucket receiving S3 server access logs (the private trail bucket). null = disabled."
+  type        = string
+  default     = null
+}
+
 locals {
   bucket = "${var.name}-${var.account_id}"
   # Synthetic, obviously fake content only (TM-03/TM-06 targets).
@@ -61,6 +67,14 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
       sse_algorithm = "AES256"
     }
   }
+}
+
+# Storage access logging (free apart from storage; delivered best-effort, typically within hours).
+resource "aws_s3_bucket_logging" "data" {
+  count         = var.access_log_bucket == null ? 0 : 1
+  bucket        = aws_s3_bucket.data.id
+  target_bucket = var.access_log_bucket
+  target_prefix = "s3-access-logs/lab-data/"
 }
 
 resource "aws_s3_object" "synthetic" {

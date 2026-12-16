@@ -1,0 +1,46 @@
+## PFA lab Linux audit rules (LS-02). Deployed by infra/ansible/roles/audit_logging.
+## The -k keys are referenced by detections and by scripts/verify-cloud-logging.py.
+-b 8192
+-f 1
+
+## Identity and privilege changes (DET-03, TM-01)
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k privilege
+-w /etc/sudoers.d/ -p wa -k privilege
+-w /usr/sbin/useradd -p x -k identity_tools
+-w /usr/sbin/usermod -p x -k identity_tools
+-w /usr/sbin/groupmod -p x -k identity_tools
+-w /usr/bin/gpasswd -p x -k identity_tools
+
+## SSH configuration and keys (DET-04, TM-01)
+-w /etc/ssh/sshd_config -p wa -k sshd_config
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
+-w /root/.ssh/ -p wa -k ssh_keys
+## (only targets whose parent directory exists: one missing parent would abort the whole load)
+{% for user in audit_logging_ssh_users if ('/home/' ~ user ~ '/.ssh') in audit_logging_watch_targets %}
+-w /home/{{ user }}/.ssh/ -p wa -k ssh_keys
+{% endfor %}
+
+## Credential files read by anyone (DET-04, T1552.001)
+{% for path in audit_logging_credential_files if path in audit_logging_watch_targets %}
+-w {{ path }} -p r -k credential_read
+{% endfor %}
+
+## Benign canary read by the logging probe (scripts/verify-cloud-logging.py)
+-w /etc/pfa/audit-canary -p r -k pfa_canary
+
+## Logging and audit tampering (DET-16, T1070.002, T1562.001)
+-w /etc/audit/ -p wa -k audit_config
+-w /etc/rsyslog.conf -p wa -k logging_config
+-w /etc/rsyslog.d/ -p wa -k logging_config
+-w /etc/systemd/journald.conf.d/ -p wa -k logging_config
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,truncate,ftruncate -F dir=/var/log -F auid>=1000 -F auid!=unset -k log_tamper
+
+## Commands run as root by a real (logged-in) user: forensic trail
+-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k root_cmd
+
+## Kernel modules (container-escape context, DET-11)
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules

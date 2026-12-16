@@ -21,6 +21,8 @@
 | DEC-013 | Untrusted lab entirely on Hyper-V (k3s in its own VM, attacker VM); Docker Desktop hosts only the trusted platform | **Accepted** (student); supervisor validation pending | 2026-12-15 |
 
 | DEC-014 | Hyper-V VMs created by Terraform (`taliesins/hyperv`) with cloud-init instead of Vagrant | **Accepted** (student, 2026-12-15); supervisor validation pending | 2026-12-15 |
+| DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
+| DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 
@@ -113,6 +115,26 @@
 - **Consequences:** (+) `terraform plan` shows every VM, rule and IP before anything exists. (−) Community provider, last released 2024-02 and self-signed (R24); WinRM becomes a (loopback-only) management interface (TP-16, SC-17); `envs/lab` apply needs an elevated terminal.
 - **Fallback:** if spike SP-6 fails, Vagrant (original DEC-004) or PowerShell `New-VM` scripts, keeping the same cloud-init seed.
 - **Traces:** DEL-03, PH1-01, PH1-05, CON-09, R23, R24.
+- **Status:** superseded in part by DEC-015 (no Hyper-V provider, no WinRM).
+
+## DEC-015: Hyper-V VMs created by local PowerShell from Terraform (supersedes the provider part of DEC-014)
+- **Context:** Spike SP-6 failed. Over the WinRM loopback, the non-admin `pfa-hyperv` user (a member of *Hyper-V Administrators*) was denied the Hyper-V cmdlets ("Command has already been closed"). The Go WinRM client also cannot do NTLM message encryption over HTTP. Keeping the provider would have needed an administrator account exposed over WinRM.
+- **Decision (accepted by the student 2026-12-16, "Local PowerShell"):** Terraform keeps the plan, state and lifecycle. Each Hyper-V object is a `terraform_data` resource with a `local-exec` that runs `infra/host/Set-LabVm.ps1` or `Set-LabHostNetwork.ps1` in the elevated terminal running `terraform apply`. The cloud-init NoCloud seed is now a FAT32 `CIDATA` VHDX instead of an ISO. The only provider in `envs/lab` is `hashicorp/local`. `Bootstrap-Lab.ps1` removes the WinRM listener, its certificate, the `pfa-hyperv` user and its ACE; `Enable-LocalWinRM.ps1` is deleted.
+- **Rationale:** no remote management interface at all (closes TP-16), no community or self-signed provider (closes R24), and the plan, state and destroy semantics are unchanged.
+- **Consequences:** (+) applied successfully on 2026-12-16: 22 resources, with bastion, web and k3s running and the attacker VM off. (−) Drift is not detected inside Hyper-V objects, only through the trigger inputs. Applies need an elevated terminal (UAC), as before.
+- **Traces:** DEL-03, PH1-01, PH1-05, CON-09, R23, R24, TP-16, SC-17.
+
+## DEC-016: SIEM network path, layout and verification method (Sprint 5)
+- **Context:** Wazuh runs on Docker Desktop (DEC-002, DEC-013). WSL uses `networkingMode=mirrored`, so that Ansible can reach the lab (Sprint 4). In that mode the listener for `-p 10.10.10.1:1514` lives inside the WSL VM, whose Hyper-V firewall blocks inbound traffic by default. The first agent connectivity test failed, which risk R07 / blocker B2 had anticipated.
+- **Decision:**
+  1. **Network path.** Allow exactly flow F1 through the WSL VM's Hyper-V firewall: TCP 1514/1515 from .10/.20/.30 only. It is one rule, created and removed by `Set-LabHostNetwork.ps1` through Terraform (`wsl_mirrored_platform`), next to the existing Windows rule. Applied with the student's approval on 2026-12-16 (1 replaced, VMs untouched).
+  2. **Layout.** The Compose file lives in `config/siem/` with the manager, indexer and dashboard config (the Sprint 5 brief), not in `infra/docker/`. Agent group configs live in `config/agents/`.
+  3. **Verification method.** The verifier proves ingestion with **ingestion rules**: level-3 rules that match only its own benign events, plus per-source groups. Archives (`logall_json`) stay off as designed (§6.2), which keeps the disk and indexer load low.
+- **Rationale:** it keeps the one-laptop design (no Wazuh VM, saves about 1 GB of RAM) and keeps the firewall scope at "3 IPs × 2 ports" in both layers. The new rule is versioned and appears in `terraform plan`.
+- **Consequences:**
+  - (+) Agents connect; nothing else is reachable from the lab (tested).
+  - (−) The platform depends on WSL mirrored mode and Docker Desktop. Fallback SP-2: Wazuh in a VM.
+- **Traces:** ARC-02a, ARC-03, PH2-01, R07, B2, SC-32, F1.
 
 ## DEC-012: Second machine policy
 - **Context:** The student is in a binôme and a friend's machine may be available (A6, R21).

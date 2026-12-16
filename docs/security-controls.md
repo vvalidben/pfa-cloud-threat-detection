@@ -41,7 +41,7 @@
 
 | ID | Control | Type | CSF | CIS | Applies to | Implementation | Verification | Mitigates | Sprint |
 |---|---|---|---|---|---|---|---|---|---|
-| SC-17 | Least-privilege Hyper-V automation identity on a loopback-only channel | P | PR | 5, 6, 12 | Plat | `pfa-hyperv` in *Hyper-V Administrators* + *Remote Management Users* only; WinRM listener 127.0.0.1; Basic/unencrypted off; inbound WinRM rules disabled (`infra/host/Enable-LocalWinRM.ps1`) | `winrm enumerate winrm/config/listener` shows only 127.0.0.1; connection from another device fails | TP-16, R23 | S3 |
+| SC-17 | No remote Hyper-V management channel: Terraform drives Hyper-V only from the operator's elevated terminal (DEC-015) | P | PR | 5, 6, 12 | Plat | `terraform_data` + `local-exec` → `Set-LabVm.ps1` / `Set-LabHostNetwork.ps1`; legacy WinRM listener, certificate and `pfa-hyperv` user removed by `Bootstrap-Lab.ps1` | `winrm enumerate winrm/config/listener` lists no listener; `Get-LocalUser pfa-hyperv` fails; WinRM service Manual/Stopped | TP-16, R23 | S3 |
 
 ### 1.3 Secrets
 
@@ -57,16 +57,16 @@
 |---|---|---|---|---|---|---|---|---|---|
 | SC-30 | Hypervisor separation: untrusted on Hyper-V, trusted on Docker Desktop | P | PR | 12 | Plat, Lab | DEC-013; no lab workload in Docker | Inventory review | TP-02, TP-13, TM-05 | S1 ✔ (design) |
 | SC-31 | UIs bound to loopback only | P | PR | 12 | Plat | Compose `127.0.0.1:` publishing for 8443/5678/9000 | `netstat` + scan from another LAN device (no open ports) | TP-08 | S2 |
-| SC-32 | Host firewall scopes agent ports to agent IPs | P | PR | 4, 12 | Plat | Windows Firewall rules: 1514/1515 inbound only from .10/.20/.30 on vEthernet pfa-lab | Connection test from vm-attacker fails (F11) | TP-01, TP-11 | S2 |
+| SC-32 | Host firewall scopes agent ports to agent IPs | P | PR | 4, 12 | Plat | Windows Firewall rules: 1514/1515 inbound only from .10/.20/.30 on vEthernet pfa-lab **+ the same scope on the WSL VM's Hyper-V firewall** (`PFA-Lab-WSL-agents`, DEC-016); UI/APIs on 127.0.0.1 only | ✅ 2026-12-16: from vm-bastion only 1514/1515 open, 9200/8443/55000 closed; attacker test when vm-attacker runs (F11) | TP-01, TP-11 | S5 ✅ |
 | SC-33 | No Internet egress from the lab in run mode | P | PR | 12, 13 | Lab | NetNat removed in run mode; `make run-mode` / `make build-mode` scripts | `curl` from a lab VM fails in run mode | R05, R06, TM-06 | S2 |
 | SC-34 | Kubernetes NetworkPolicies | P | PR | 12 | Lab | Default-deny egress in `shop`; Fluent Bit 8888 reachable from MinIO only; K8s API exposure limited to the lab segment | Policy tests (netshoot pod) | TM-02, TM-06, TP-04 | S2 |
-| SC-35 | Encryption in transit between platform components | P | PR | 3 | Plat | Wazuh internal TLS (generated certs, not committed); agent channel AES | `openssl s_client` checks; cert files git-ignored | TP-01, TP-07 | S2 |
+| SC-35 | Encryption in transit between platform components | P | PR | 3 | Plat | Private deployment CA (`config/siem/.runtime/certs`, git-ignored); TLS 1.2+ AEAD on the indexer; dashboard → indexer `full` verification; manager API serves the CA certificate; scripts verify chain **and hostname**; agent channel AES | ✅ 2026-12-16: TLS 1.1 refused, wrong hostname refused, `openssl verify` OK | TP-01, TP-07 | S5 ✅ |
 
 ### 1.5 Platform hardening and supply chain
 
 | ID | Control | Type | CSF | CIS | Applies to | Implementation | Verification | Mitigates | Sprint |
 |---|---|---|---|---|---|---|---|---|---|
-| SC-40 | Default credentials rotated; personal and read-only accounts | P | PR | 4, 5 | Plat | Wazuh/TheHive/n8n defaults changed by bootstrap; `viewer` role for demos | Login with defaults fails | TP-08, TP-12 | S2 |
+| SC-40 | Default credentials rotated; personal and read-only accounts | P | PR | 4, 5 | Plat | Wazuh: every default password replaced from `.env` (bcrypt hashes), demo users not created, read-only `pfa-viewer` (`readall_and_monitor`); TheHive/n8n in the response sprint | ✅ 2026-12-16 (Wazuh): defaults and demo users → 401, viewer write → 403 | TP-08, TP-12 | S5 ✅ (Wazuh) |
 | SC-41 | Pinned versions and image digests from official sources | P | ID/PR | 2, 7 | Plat, Lab | `docs/versions.md`; `image@sha256:`; MinIO exception documented (AL-10) | CI check that no `:latest` tags exist | TP-14 | S2 |
 | SC-42 | Containers least privilege where supported | P | PR | 4 | Plat | Non-root users, read-only config mounts, no Docker socket mounts | Compose review | TP-12 | S2 |
 | SC-44 | Guest firewall default-deny per VM ("security groups" as code) | P | PR | 4, 12 | Lab | ufw rules rendered by Terraform from `vms[*].ingress`; outbound to the host limited to Wazuh ports; attacker cut off from the host | `terraform output security_groups`; `ufw status` on each VM | TM-02, TM-04, TP-01 | S3 |
@@ -76,12 +76,12 @@
 
 | ID | Control | Type | CSF | CIS | Applies to | Implementation | Verification | Mitigates | Sprint |
 |---|---|---|---|---|---|---|---|---|---|
-| SC-50 | Authenticated, encrypted agent channel with enrollment password | P | PR/DE | 8 | Plat, Lab | Wazuh authd password; per-agent keys | Enrollment without password fails | TP-01, TP-04 | S2 |
+| SC-50 | Authenticated, encrypted agent channel with enrollment password | P | PR/DE | 8 | Plat, Lab | Wazuh authd `use_password yes` (`authd.pass` 640 root:wazuh, from `.env`); per-agent keys; agent channel AES | ✅ 3 agents enrolled with the password; enrollment without password: to test with the attacker VM | TP-01, TP-04 | S5 ✅ |
 | SC-51 | Control-plane audit collected outside the monitored platform | P/D | DE | 8 | Lab | K8s audit log read by the **host** agent on vm-k3s, not by in-cluster tooling | Delete Fluent Bit → audit events still arrive | TP-03, TM-07 | S2 |
-| SC-52 | Source heartbeat and agent-disconnect alerting | D | DE | 8 | Plat | DET-21 (n8n), built-in agent disconnect rules (DET-16) | Stop a source → alert within 10 min | TP-03, TM-07 | S4 |
+| SC-52 | Source heartbeat and agent-disconnect alerting | D | DE | 8 | Plat | DET-21 (n8n, response sprint); built-in rules 504/506 with `agents_disconnection_time` 2 min; `scripts/siem.py health` (agents, drops, per-source freshness) | ✅ 2026-12-16: agent stopped → rule 506 in 13 s; agent silenced → rule 504 in 166 s | TP-03, TM-07 | S5 ✅ (n8n part later) |
 | SC-53 | FIM on monitoring configuration | D | DE | 8 | Lab | syscheck on `/var/ossec/etc`, Falco and Fluent Bit config, K8s audit policy, `/var/log/pfa` permissions | Edit a config → alert | TP-03, TP-05 | S3 |
-| SC-54 | Retention and disk-space management | P/D | PR | 8 | Plat | ISM 7 days; archives only during campaigns; disk alert < 25 GB free | Index list + disk check | TP-10, R14 | S2 |
-| SC-55 | Time synchronisation in UTC | P | PR | 8 | Plat, Lab | chrony + Hyper-V time sync; UTC everywhere | Clock skew < 1 s between agents and manager | Evidence quality, MTTD | S2 |
+| SC-54 | Retention and disk-space management | P/D | PR | 8 | Plat | ISM `pfa-retention-7d` (alerts, monitoring, indexer audit) and `-3d` (archives); manager files pruned at 7 d; disk watermarks 90/95/97 %; `health` warns at 85 % | ✅ ISM attached to every index (explain API) | TP-10, R14 | S5 ✅ |
+| SC-55 | Time synchronisation in UTC | P | PR | 8 | Plat, Lab | NTP (systemd-timesyncd) + Hyper-V time sync; `Etc/UTC` on VMs, `TZ=UTC` in containers, UTC in the dashboard ([log-schema.md](log-schema.md)) | ✅ 2026-12-16: VMs and host agree to the second; source → SIEM ≤ 2 s | Evidence quality, MTTD | S5 ✅ |
 
 ### 1.7 Detection and response
 

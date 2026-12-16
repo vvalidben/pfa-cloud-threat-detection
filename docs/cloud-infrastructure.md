@@ -12,12 +12,12 @@ The approved design is a **local private cloud** on Hyper-V, plus an **optional,
 
 | Sprint task | Implementation | Where |
 |---|---|---|
-| 1. Terraform providers | `taliesins/hyperv` 1.2.1, `hashicorp/archive` ~> 2.8.1, `hashicorp/kubernetes` ~> 3.6.0, `hashicorp/aws` ~> 6.74.0; Terraform >= 1.17, < 2.0; lock files for windows_amd64 + linux_amd64 | `envs/*/versions.tf`, `.terraform.lock.hcl` |
+| 1. Terraform providers | `hashicorp/local` ~> 2.9.1 (lab; Hyper-V objects via `terraform_data` + local PowerShell, DEC-015), `hashicorp/kubernetes` ~> 3.6.0, `hashicorp/aws` ~> 6.74.0; Terraform >= 1.17, < 2.0; lock files for windows_amd64 + linux_amd64 | `envs/*/versions.tf`, `.terraform.lock.hcl` |
 | 2-3. Network, "VPC" and subnets | Internal Hyper-V switch `pfa-lab` = lab VPC, subnet 10.10.10.0/24 (RFC 1918 enforced), host gateway .1, NAT only in build mode; k3s pod/service networks 10.42/16, 10.43/16 | `modules/hyperv-lab-network`, `infra/host/Set-LabHostNetwork.ps1` |
 | 4. Security groups and firewall | Three layers: **host** Windows Firewall, **guest** ufw default-deny per VM (each VM's "security group" as a typed variable), **Kubernetes** NetworkPolicies default-deny. On AWS: account-wide S3 Block Public Access and TLS-only bucket policies (no VPC on AWS by design) | `envs/lab/variables.tf` (`vms[*].ingress`), `modules/k8s-baseline/network-policies.tf`, `modules/aws-*` |
 | 5. Virtual machines | 4 Hyper-V Gen 2 VMs, Secure Boot, dynamic memory, cloud-init, differencing disks on a verified Ubuntu 24.04 image | `modules/hyperv-vm` |
-| 6-7. IAM roles, policies, least privilege | Hyper-V automation identity (not an admin); Linux `ops` key-only; Kubernetes RBAC (scoped SOAR and CSPM roles); AWS permission boundary, MFA roles, `/lab/` identities | §5 |
-| 8. Secure administrative access | SSH keys only, WinRM on loopback only, kubeconfig kept in Z0, AWS MFA + 1 h sessions; **no admin interface listens on a non-loopback host interface** | §6 |
+| 6-7. IAM roles, policies, least privilege | Hyper-V changes only from the operator's elevated terminal (UAC), no remote channel; Linux `ops` key-only; Kubernetes RBAC (scoped SOAR and CSPM roles); AWS permission boundary, MFA roles, `/lab/` identities | §5 |
+| 8. Secure administrative access | SSH keys only, no WinRM or other remote Hyper-V channel (DEC-015), kubeconfig kept in Z0, AWS MFA + 1 h sessions; **no admin interface listens on a non-loopback host interface** | §6 |
 | 9. Parameterisation | Typed, validated variables; secrets only from environment variables | §7 |
 | 10. Tagging | Common tag map on every resource type that supports it | §8 |
 | 11. Outputs | IPs, SSH commands, effective security groups, Ansible inventory, role ARNs, token commands | §9 |
@@ -35,40 +35,41 @@ infra/terraform/
     aws/                        OPTIONAL: IAM, CloudTrail, S3, SSM, budget (39 resources)
   modules/
     hyperv-lab-network/         switch + host IP/NAT/firewall (via infra/host script)
-    hyperv-vm/                  cloud-init seed ISO, differencing disk, VM
+    hyperv-vm/                  cloud-init seed (FAT CIDATA VHDX), differencing disk, VM (via infra/host script)
     k8s-baseline/               namespaces.tf, rbac.tf, network-policies.tf
     aws-account-guardrails/     budget, account S3 BPA, password policy
     aws-audit-trail/            multi-region CloudTrail → private encrypted S3
     aws-lab-data/               private bucket with synthetic objects, SSM decoys
     aws-iam-baseline/           permission boundary, operators, MFA roles, /lab/ users
 infra/host/
-  Enable-LocalWinRM.ps1         one-time: least-privilege Hyper-V identity, WinRM on 127.0.0.1
+  Bootstrap-Lab.ps1             one-time, self-elevating: Hyper-V role, legacy WinRM cleanup, first lab apply
   prepare-base-image.sh         one-time (WSL): pinned + SHA-256-verified Ubuntu image → VHDX
-  Set-LabHostNetwork.ps1        called by Terraform: host IP, NAT (build mode), firewall
+  Set-LabHostNetwork.ps1        called by Terraform: switch, host IP, NAT (build mode), firewall
+  Set-LabVm.ps1                 called by Terraform: VM create/power/remove, seed disk, Secure Boot, mirroring
 ```
 
 <!-- diagram: 08-terraform-dependencies -->
 ```mermaid
 flowchart LR
   subgraph PREP["One-time host preparation · elevated · approval needed"]
-    P1["Enable-LocalWinRM.ps1<br/>user pfa-hyperv · WinRM 127.0.0.1"]
+    P1["Bootstrap-Lab.ps1 · self-elevating<br/>Hyper-V role · no remote channel (DEC-015)"]
     P2["prepare-base-image.sh · WSL<br/>Ubuntu 24.04 · SHA-256 pinned"]
     P3["scripts/init_env.py + Import-DotEnv.ps1<br/>secrets in .env · env vars"]
   end
 
-  subgraph LAB["envs/lab · Terraform · 18 resources"]
+  subgraph LAB["envs/lab · Terraform · 22 resources · applied"]
     N["module hyperv-lab-network<br/>switch pfa-lab · host IP · NAT · firewall"]
-    V["module hyperv-vm × 4<br/>cloud-init seed ISO · differencing disk · VM"]
+    V["module hyperv-vm × 4<br/>cloud-init seed VHDX · differencing disk · VM<br/>local PowerShell via terraform_data"]
     N --> V
   end
 
-  ANS["Ansible · next sprint<br/>k3s + audit policy · agents · V-01/V-02"]
+  ANS["Ansible · Sprint 4<br/>auditd · journald · Suricata · k3s + audit policy"]
 
-  subgraph K8S["envs/k8s-baseline · 30 resources"]
+  subgraph K8S["envs/k8s-baseline · 34 resources"]
     K["module k8s-baseline<br/>namespaces + PSA · RBAC · NetworkPolicies"]
   end
 
-  subgraph AWS["envs/aws · optional · 39 resources"]
+  subgraph AWS["envs/aws · optional · 42 resources"]
     G["aws-account-guardrails<br/>budget · S3 BPA · password policy"]
     T["aws-audit-trail<br/>CloudTrail multi-region → S3"]
     D["aws-lab-data<br/>S3 synthetic · SSM decoys"]
@@ -154,7 +155,7 @@ There is **no VPC**: the track creates no compute, so there is no network to pro
 Common to all VMs:
 - **Hardware:** Generation 2, Secure Boot (`MicrosoftUEFICertificateAuthority`), MAC spoofing off, DHCP/router guard on.
 - **Disk:** a differencing disk on the read-only base image `ubuntu-24.04-20261017-base.vhdx` (SHA-256 pinned in `prepare-base-image.sh`).
-- **cloud-init (NoCloud seed ISO `CIDATA`):**
+- **cloud-init (NoCloud seed: 64 MB FAT32 VHDX labelled `CIDATA`, DEC-015):**
   - hostname, UTC, static IP;
   - user `ops` with your public key only, locked password, sudo;
   - sshd drop-in: no root login, no password or keyboard-interactive auth;
@@ -171,7 +172,7 @@ Common to all VMs:
 
 | Interface | Bound to | Authentication | Exposure |
 |---|---|---|---|
-| Hyper-V API (Terraform) | WinRM **127.0.0.1:5985** only; inbound WinRM firewall rules disabled | NTLM, local user `pfa-hyperv` (member of *Hyper-V Administrators* + *Remote Management Users* only, **not** a Windows admin); password from `.env` | none outside the host |
+| Hyper-V API (Terraform) | `local-exec` → `Set-LabVm.ps1` / `Set-LabHostNetwork.ps1` in the operator's elevated terminal; **no listener** (WinRM removed, DEC-015) | Windows UAC | none |
 | Host network/firewall changes | `local-exec` in the operator's elevated terminal | Windows UAC | none |
 | VM SSH | lab switch only | `ops` + ed25519 key (`~/.ssh/pfa_lab_ed25519`), no passwords; port 22 limited to the host on web/k3s/attacker | lab only |
 | Kubernetes API | 10.10.10.30:6443 (lab only) | break-glass admin kubeconfig kept in Z0 (`~/.kube/pfa-lab.kubeconfig`); SOAR gets a 24 h bound token | lab only |
@@ -224,7 +225,7 @@ The bounded roles intentionally cannot modify the boundary or themselves.
 
 | Root | Key variables (all typed and validated) | Secret inputs (environment only) |
 |---|---|---|
-| lab | `lab_mode` (build/run), `lab_cidr`, `host_ip` (= first host of the CIDR), `vms` (IP must be in the CIDR and unique, at most one attacker, sizing, state, mirroring, `ingress`, host egress), `base_image_path`, `enable_port_mirroring`, `tags` | `HYPERV_PASSWORD` (+ other `HYPERV_*`); `TF_VAR_admin_ssh_public_key` is public |
+| lab | `lab_mode` (build/run), `lab_cidr`, `host_ip` (= first host of the CIDR), `vms` (IP must be in the CIDR and unique, at most one attacker, sizing, state, mirroring, `ingress`, host egress), `base_image_path`, `enable_port_mirroring`, `wsl_mirrored_platform` (default true: scoped WSL Hyper-V firewall rule for the agent ports, DEC-016), `tags` | none (no Hyper-V credential since DEC-015); `TF_VAR_admin_ssh_public_key` is public |
 | k8s-baseline | `kubeconfig_path`, `kube_context`, `deliberate_weaknesses`, `lab_cidr`, `node_ip`, `service_cidr`, `labels` | the kubeconfig file (outside the repo) |
 | aws | `account_id` (12 digits), `region`, `offline_plan`, `operator_names`, `budget_limit_usd`, `budget_alert_emails`, `deliberate_weaknesses`, `tags` | `AWS_PROFILE` session; `TF_VAR_account_id`, `TF_VAR_budget_alert_emails` |
 
@@ -270,8 +271,8 @@ Tags make teardown verifiable. For example, `aws resourcegroupstaggingapi get-re
 
 ### 10.2 Host preparation (one-time, elevated, requires approval because it changes the host)
 0. **Enable the Hyper-V role** (not installed on the reference laptop, B6): elevated `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All`, then reboot. Check with `Get-Service vmms`.
-1. `python scripts/init_env.py` creates `.env`, including `HYPERV_PASSWORD`.
-2. `powershell -File infra/host/Enable-LocalWinRM.ps1` (elevated) creates the `pfa-hyperv` user, `C:\pfa-lab`, and the WinRM listener on loopback.
+1. `python scripts/init_env.py` creates `.env` (generated secrets; no Hyper-V credential is needed any more).
+2. `powershell -File infra/host/Bootstrap-Lab.ps1` does steps 0, the legacy WinRM cleanup and the first `envs/lab` apply in one go (self-elevating, resumes after the restart). It logs to `C:\pfa-lab\logs\`.
 3. `bash infra/host/prepare-base-image.sh` (WSL) builds the verified base VHDX in `C:\pfa-lab\images`.
 4. `ssh-keygen -t ed25519 -f ~/.ssh/pfa_lab_ed25519` creates the operators' key pair (the private key never leaves the host).
 
@@ -295,19 +296,27 @@ The lab itself needs the Internet only in build mode.
 
 | Root | Command | Result |
 |---|---|---|
-| lab | `terraform plan` (env `HYPERV_*`, throwaway public key) | **18 to add**: 1 switch, 1 host-network config, 4 seed archives, 4 seed ISOs, 4 disks, 4 VMs. Rendered cloud-init reviewed. |
+| lab | `terraform plan` (throwaway public key) | 2026-12-15, provider design: 18 to add. **Re-planned 2026-12-16 after DEC-015: 22 to add** (switch, host network, 4 × seed file + VM + power). Rendered cloud-init reviewed. |
 | k8s-baseline | `terraform plan` against an unreachable preview kubeconfig | **30 to add** (28 with `deliberate_weaknesses=false`): 7 namespaces, 4 service accounts, 3 cluster roles, 2 cluster role bindings, 2 role bindings, 12 network policies |
 | aws | `terraform plan -var offline_plan=true` with dummy credentials (no AWS account, no AWS API call) | **39 to add**: no compute, no VPC, no billable data events |
 
 `terraform fmt -check` and `terraform validate` pass on all three roots. They run locally through `python scripts/validate.py` and in CI.
 
 **What a plan cannot prove** (spike **SP-6**, first thing at apply time):
-- that the community Hyper-V provider builds the seed ISO and Gen 2 VM as specified on this Windows build;
+- that the community Hyper-V provider builds the seed ISO and Gen 2 VM as specified on this Windows build (**it did not**: DEC-015);
 - that the Ubuntu cloud image boots with Secure Boot and picks up the NoCloud seed;
 - that ufw is present in the image;
 - that `Set-LabHostNetwork.ps1` behaves as expected.
 
 The k8s-baseline plan must be re-run against the real cluster.
+
+### 11.1 Apply results (2026-12-16, approved: `envs/lab` only)
+
+| Root | Result |
+|---|---|
+| lab | **Applied** with `lab_mode=build` (then switched to **`run`** on 2026-12-16 after approval: only `host_network` replaced, NAT removed, VM egress to 1.1.1.1 times out, logging re-verified, `plan` = no changes): 22 resources (switch, host network, 4 × seed file + VM + power). bastion, web and k3s running; attacker off. SP-6 failed on the provider path and was resolved by DEC-015 (local PowerShell). Smoke test on the 3 running VMs: cloud-init done, password and root SSH off, ufw default-deny with logging, `pfa-probe` present, tags written. |
+| k8s-baseline | **Applied** 2026-12-16 after explicit approval: plan against the real cluster = 34 to add, 0 change, 0 destroy (identical to the reviewed plan); apply 34 added. `deliberate_weaknesses=true` (V-0x `ci_overprivileged`) |
+| aws | Not applied (awaiting G2 + explicit approval) |
 
 ---
 
@@ -315,7 +324,8 @@ The k8s-baseline plan must be re-run against the real cluster.
 
 | Risk | Mitigation |
 |---|---|
-| `taliesins/hyperv` is a community provider, last released 2024-02, signed with the author's own key (not HashiCorp) | Pinned exact version + lock-file checksums; scope limited to the local Hyper-V; fallback: Vagrant (DEC-004 path) or PowerShell scripts (R24) |
-| WinRM is a new management interface on the host | Loopback-only listener, inbound rules disabled, dedicated non-admin identity, Basic auth and unencrypted traffic off, `-Remove` to revert (TP-16, SC-17) |
+| ~~Community Hyper-V provider~~ | **Closed by DEC-015**: SP-6 failed (Hyper-V cmdlets denied to the non-admin identity over WinRM); the provider was replaced by local PowerShell (R24) |
+| ~~WinRM as a new management interface~~ | **Closed by DEC-015**: listener, certificate and `pfa-hyperv` user removed by `Bootstrap-Lab.ps1` (TP-16, SC-17) |
+| Terraform cannot see drift inside Hyper-V objects (they are `terraform_data`) | Replacement is triggered by hardware/seed changes; `Get-VM` checks in lab-resource-inventory.md |
 | `local-exec` needs an elevated terminal | Documented; script is idempotent, has no secrets, refuses to run unelevated |
 | Deliberate weaknesses toggled by mistake in a "hardened" demo | Single boolean per root, visible in outputs (`deliberate_weaknesses`) |

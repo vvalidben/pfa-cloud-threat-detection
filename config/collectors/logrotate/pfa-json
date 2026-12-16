@@ -1,0 +1,11 @@
+# Normalised collector output read by the Wazuh agent (architecture §6.2).
+/var/log/pfa/*.json {
+    daily
+    rotate 3
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    create 0640 root root
+}

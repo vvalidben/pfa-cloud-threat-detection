@@ -11,7 +11,8 @@ flowchart LR
     S9["LS-08 CoreDNS · LS-09 apps<br/>LS-11 PostgreSQL · container stdout"]
     S10["LS-13 Prowler · kube-bench JSON"]
     S12["LS-15 CloudTrail dataset replay<br/>fallback"]
-    S11["LS-14 CloudTrail in S3<br/>optional AWS track"]
+    S11["LS-14 CloudTrail in S3<br/>LS-18 S3 access logs<br/>optional AWS track"]
+    S14["LS-19 ufw block log<br/>all VMs"]
   end
 
   subgraph COL["Normalisation on vm-k3s · hostPath /var/log/pfa"]
@@ -48,7 +49,7 @@ flowchart LR
   S7 --> F3
   S10 --> F4
   S12 --> F5
-  S1 & S2 & S3 & S4 & S5 & S6 --> AGT
+  S1 & S2 & S3 & S4 & S5 & S6 & S14 --> AGT
   F1 & F2 & F3 & F4 & F5 --> AGT
   AGT --> RM --> ANA
   S11 --> WOD --> ANA

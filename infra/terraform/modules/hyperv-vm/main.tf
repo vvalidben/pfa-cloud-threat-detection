@@ -1,14 +1,10 @@
 locals {
   last_octet = tonumber(split(".", var.ip_address)[3])
   # Deterministic Hyper-V MAC (vendor prefix 00:15:5D) so cloud-init can match the NIC.
-  mac_hex      = format("00155D0A0A%02X", local.last_octet)
-  mac_netplan  = lower(join(":", regexall("..", local.mac_hex)))
-  prefix       = split("/", var.lab_cidr)[1]
-  vm_dir       = "${var.vm_root_path}\\${var.name}"
-  disk_path    = "${local.vm_dir}\\os.vhdx"
-  seed_iso     = "${local.vm_dir}\\seed.iso"
-  seed_zip_win = "${local.vm_dir}\\seed.zip"
-  tags         = merge(var.tags, { name = var.name, ip = var.ip_address })
+  mac_hex     = format("00155D0A0A%02X", local.last_octet)
+  mac_netplan = lower(join(":", regexall("..", local.mac_hex)))
+  prefix      = split("/", var.lab_cidr)[1]
+  tags        = merge(var.tags, { name = var.name, ip = var.ip_address })
 
   # ---- guest firewall (security group) as explicit ufw commands -----------
   ufw_commands = concat(
@@ -21,6 +17,8 @@ locals {
     [for p in var.host_egress_tcp_ports : ["ufw", "allow", "out", "proto", "tcp", "to", var.gateway_ip, "port", tostring(p), "comment", "to host: platform port"]],
     [
       ["ufw", "deny", "out", "to", var.gateway_ip, "comment", "no other access to the host"],
+      # Blocked connections are logged (kernel log prefix [UFW BLOCK]): LS-19.
+      ["ufw", "logging", "low"],
       ["ufw", "--force", "enable"],
     ],
   )
@@ -35,7 +33,7 @@ locals {
     package_upgrade = false
     ssh_deletekeys  = true
     ssh_genkeytypes = ["ed25519", "ecdsa"]
-    users = [{
+    users = concat([{
       name                = var.admin_user
       gecos               = "PFA lab operator (key-only)"
       groups              = ["sudo"]
@@ -43,7 +41,15 @@ locals {
       lock_passwd         = true
       sudo                = "ALL=(ALL) NOPASSWD:ALL"
       ssh_authorized_keys = [var.admin_ssh_public_key]
-    }]
+      }], var.probe_ssh_public_key == null ? [] : [{
+      # Low-privilege test identity: generates benign events for
+      # scripts/verify-cloud-logging.py. No sudo, no groups, key-only.
+      name                = "pfa-probe"
+      gecos               = "PFA logging probe (no privileges)"
+      shell               = "/bin/bash"
+      lock_passwd         = true
+      ssh_authorized_keys = [var.probe_ssh_public_key]
+    }])
     write_files = [
       {
         path        = "/etc/ssh/sshd_config.d/10-pfa-baseline.conf"
@@ -90,92 +96,81 @@ locals {
   })
 }
 
-# Seed files for the cloud-init NoCloud datasource, zipped locally at apply time.
-resource "archive_file" "seed" {
-  type        = "zip"
-  output_path = "${path.root}/.build/${var.name}-seed.zip"
+locals {
+  vm_script = abspath("${path.module}/../../../host/Set-LabVm.ps1")
+  seed_dir  = abspath("${path.root}/.build/${var.name}")
+  seed_files = {
+    "user-data"      = local.user_data
+    "meta-data"      = local.meta_data
+    "network-config" = local.network_cfg
+  }
+  seed_hash = sha256(join("", values(local.seed_files)))
+  ps        = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"]
+}
 
-  source {
-    filename = "user-data"
-    content  = local.user_data
+# cloud-init NoCloud seed files, written locally at apply time (git-ignored .build/).
+# Set-LabVm.ps1 copies them onto a small FAT disk labelled CIDATA.
+resource "local_file" "seed" {
+  for_each        = local.seed_files
+  filename        = "${local.seed_dir}/${each.key}"
+  content         = each.value
+  file_permission = "0644"
+}
+
+# The VM itself, created with native Hyper-V PowerShell in the elevated terminal
+# that runs the apply (DEC-015). Any hardware or seed change REPLACES the VM:
+# lab hosts are immutable and rebuilt from code.
+resource "terraform_data" "vm" {
+  input = {
+    script    = local.vm_script
+    name      = var.name
+    vm_root   = var.vm_root_path
+    base      = var.base_image_path
+    switch    = var.switch_name
+    mac       = local.mac_hex
+    cpu       = var.cpu_count
+    mem       = var.memory_mb
+    seed_dir  = local.seed_dir
+    seed_hash = local.seed_hash
   }
-  source {
-    filename = "meta-data"
-    content  = local.meta_data
+  triggers_replace = [
+    var.name, var.vm_root_path, var.base_image_path, var.switch_name, local.mac_hex,
+    var.cpu_count, var.memory_mb, local.seed_hash,
+  ]
+  depends_on = [local_file.seed]
+
+  provisioner "local-exec" {
+    interpreter = local.ps
+    command     = <<-EOT
+      & '${self.input.script}' -Action Apply -Name '${self.input.name}' -VmRoot '${self.input.vm_root}' `
+        -BaseImage '${self.input.base}' -SwitchName '${self.input.switch}' -MacAddress '${self.input.mac}' `
+        -Cpu ${self.input.cpu} -MemStartupMB ${self.input.mem.startup} -MemMinMB ${self.input.mem.minimum} -MemMaxMB ${self.input.mem.maximum} `
+        -SeedDir '${self.input.seed_dir}'
+    EOT
   }
-  source {
-    filename = "network-config"
-    content  = local.network_cfg
+
+  provisioner "local-exec" {
+    when        = destroy
+    interpreter = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"]
+    command     = "& '${self.input.script}' -Action Remove -Name '${self.input.name}' -VmRoot '${self.input.vm_root}'"
   }
 }
 
-# ISO with volume label CIDATA, attached as a DVD: cloud-init reads it at first boot.
-resource "hyperv_iso_image" "seed" {
-  volume_name               = "CIDATA"
-  source_zip_file_path      = archive_file.seed.output_path
-  source_zip_file_path_hash = archive_file.seed.output_sha256
-  destination_zip_file_path = local.seed_zip_win
-  destination_iso_file_path = local.seed_iso
-  iso_media_type            = "cdrom"
-  iso_file_system_type      = "iso9660|joliet"
-}
-
-# Differencing disk on top of the shared, verified base image.
-resource "hyperv_vhd" "os" {
-  path        = local.disk_path
-  parent_path = var.base_image_path
-}
-
-resource "hyperv_machine_instance" "vm" {
-  name                   = var.name
-  generation             = 2
-  processor_count        = var.cpu_count
-  dynamic_memory         = true
-  memory_startup_bytes   = var.memory_mb.startup * 1024 * 1024
-  memory_minimum_bytes   = var.memory_mb.minimum * 1024 * 1024
-  memory_maximum_bytes   = var.memory_mb.maximum * 1024 * 1024
-  automatic_start_action = "Nothing"
-  automatic_stop_action  = "ShutDown"
-  checkpoint_type        = "Production"
-  state                  = var.state
-  notes                  = jsonencode(local.tags)
-
-  vm_firmware {
-    enable_secure_boot   = "On"
-    secure_boot_template = "MicrosoftUEFICertificateAuthority"
-    boot_order {
-      boot_type           = "HardDiskDrive"
-      controller_number   = 0
-      controller_location = 0
-    }
+# Desired power state, port mirroring and tags: changing them never rebuilds the VM.
+resource "terraform_data" "power" {
+  input = {
+    script    = local.vm_script
+    name      = var.name
+    vm_root   = var.vm_root_path
+    state     = var.state
+    mirroring = var.port_mirroring
+    notes_b64 = base64encode(jsonencode(local.tags))
+    vm_id     = terraform_data.vm.id # re-applied after any VM replacement
   }
+  triggers_replace = [var.state, var.port_mirroring, jsonencode(local.tags), terraform_data.vm.id]
 
-  vm_processor {
-    expose_virtualization_extensions = false
-  }
-
-  network_adaptors {
-    name                 = "lab0"
-    switch_name          = var.switch_name
-    dynamic_mac_address  = false
-    static_mac_address   = local.mac_hex
-    mac_address_spoofing = "Off"
-    dhcp_guard           = "On"
-    router_guard         = "On"
-    port_mirroring       = var.port_mirroring
-    wait_for_ips         = false
-  }
-
-  hard_disk_drives {
-    controller_type     = "Scsi"
-    controller_number   = 0
-    controller_location = 0
-    path                = hyperv_vhd.os.path
-  }
-
-  dvd_drives {
-    controller_number   = 0
-    controller_location = 1
-    path                = hyperv_iso_image.seed.destination_iso_file_path
+  provisioner "local-exec" {
+    interpreter = local.ps
+    command     = "& '${self.input.script}' -Action Power -Name '${self.input.name}' -VmRoot '${self.input.vm_root}' -State '${self.input.state}' -PortMirroring '${self.input.mirroring}' -NotesJson ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${self.input.notes_b64}')))"
   }
 }

@@ -93,6 +93,12 @@ variable "admin_ssh_public_key" {
   }
 }
 
+variable "probe_ssh_public_key" {
+  description = "Public key of the low-privilege logging probe user 'pfa-probe' (no sudo). null = user not created."
+  type        = string
+  default     = null
+}
+
 variable "ingress_rules" {
   description = "Guest firewall (ufw) allow rules: the VM's security group. Everything else inbound is denied."
   type = list(object({

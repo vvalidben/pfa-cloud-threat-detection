@@ -4,11 +4,17 @@
   Host-side network configuration for the PFA lab (called by Terraform).
 
 .DESCRIPTION
+  Switch       : creates the Internal Hyper-V switch (the lab "VPC") if missing.
+  RemoveSwitch : deletes the switch (Terraform destroys the VMs first).
   Apply : sets the host IP on "vEthernet (<switch>)", creates/removes the NetNat
           (present only in build mode) and (re)creates the Windows Defender
           Firewall rules of group "PFA Lab":
             - allow inbound TCP <AgentPorts> from <AgentSourceIps> on the lab vNIC
             - block inbound anything from <BlockedIps> (attacker VM)
+          With -WslMirrored (the SIEM runs in Docker Desktop on WSL2 in mirrored
+          networking mode, so its listener lives in the WSL VM, behind the Hyper-V
+          firewall whose default inbound action is Block), also one Hyper-V firewall
+          rule for the WSL VM: allow TCP <AgentPorts> from <AgentSourceIps> only.
   Remove: deletes the NetNat and the firewall rules (the switch itself is
           removed by Terraform).
 
@@ -17,21 +23,25 @@
 #>
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory)][ValidateSet('Apply', 'Remove')] [string] $Action,
+  [Parameter(Mandatory)][ValidateSet('Switch', 'RemoveSwitch', 'Apply', 'Remove')] [string] $Action,
   [Parameter(Mandatory)] [string] $SwitchName,
-  [Parameter(Mandatory)] [string] $LabCidr,
+  [string] $LabCidr,
+  [string] $Notes = '',
   [string] $HostIp,
   [int] $PrefixLength = 24,
   [switch] $NatEnabled,
   [string] $AgentSourceIps = '',
   [string] $AgentPorts = '1514,1515',
-  [string] $BlockedIps = ''
+  [string] $BlockedIps = '',
+  [switch] $WslMirrored
 )
 
 $ErrorActionPreference = 'Stop'
 $RuleGroup = 'PFA Lab'
 $NatName = "$SwitchName-nat"
 $Alias = "vEthernet ($SwitchName)"
+$WslVmCreatorId = '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}'  # WSL VM creator id (Hyper-V firewall)
+$WslRuleName = 'PFA-Lab-WSL-agents'
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -40,11 +50,31 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 function Remove-LabRules {
   Get-NetFirewallRule -Group $RuleGroup -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  if (Get-Command Get-NetFirewallHyperVRule -ErrorAction SilentlyContinue) {
+    Get-NetFirewallHyperVRule -Name $WslRuleName -ErrorAction SilentlyContinue | Remove-NetFirewallHyperVRule
+  }
 }
 
 function Remove-LabNat {
   Get-NetNat -Name $NatName -ErrorAction SilentlyContinue | Remove-NetNat -Confirm:$false
 }
+
+if ($Action -eq 'Switch') {
+  if (-not (Get-VMSwitch -Name $SwitchName -ErrorAction SilentlyContinue)) {
+    New-VMSwitch -Name $SwitchName -SwitchType Internal | Out-Null
+  }
+  Set-VMSwitch -Name $SwitchName -Notes $Notes
+  Write-Output "Internal switch '$SwitchName' present."
+  return
+}
+
+if ($Action -eq 'RemoveSwitch') {
+  Get-VMSwitch -Name $SwitchName -ErrorAction SilentlyContinue | Remove-VMSwitch -Force
+  Write-Output "Switch '$SwitchName' removed."
+  return
+}
+
+if (-not $LabCidr) { throw "-LabCidr is required for -Action $Action" }
 
 if ($Action -eq 'Remove') {
   Remove-LabNat
@@ -88,5 +118,13 @@ if ($blocked.Count -gt 0) {
   # Block rules take precedence over allow rules in Windows Defender Firewall.
   New-NetFirewallRule -Group $RuleGroup -DisplayName 'PFA Lab - block attacker to host' `
     -Direction Inbound -Action Block -RemoteAddress $blocked -InterfaceAlias $Alias -Profile Any | Out-Null
+}
+if ($WslMirrored -and $agents.Count -gt 0 -and $ports.Count -gt 0) {
+  # Scoped exactly like the Windows rule above (flow F1); everything else stays blocked
+  # by the WSL VM's default inbound action.
+  New-NetFirewallHyperVRule -Name $WslRuleName -DisplayName 'PFA Lab - Wazuh agents to WSL (Docker Desktop)' `
+    -Direction Inbound -Action Allow -VMCreatorId $WslVmCreatorId -Protocol TCP `
+    -LocalPorts $ports -RemoteAddresses $agents | Out-Null
+  Write-Output "WSL Hyper-V firewall: allow TCP $($ports -join ',') from $($agents -join ',') only."
 }
 Write-Output "PFA lab host network applied: $Alias = $HostIp/$PrefixLength; firewall group '$RuleGroup'."

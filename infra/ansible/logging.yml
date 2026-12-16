@@ -1,0 +1,34 @@
+---
+# Sprint 4: make the lab generate security events at the source.
+# Run in BUILD mode (packages are downloaded):
+#   ansible-playbook -i infra/ansible/inventory/hosts.yml infra/ansible/logging.yml
+- name: Refuse to touch anything outside the attack/lab allow-list
+  hosts: lab
+  gather_facts: false
+  tasks:
+    - name: Check the target is an allow-listed lab host
+      vars:
+        allowlist: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../tests/attack-scenarios/allowlist.yml') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - ansible_host in (allowlist.hosts | map(attribute='ip') | list)
+        fail_msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not in tests/attack-scenarios/allowlist.yml"
+        quiet: true
+
+- name: Host audit, journald retention and log directories on every lab VM
+  hosts: lab
+  become: true
+  roles:
+    - role: audit_logging
+
+- name: Network flow logging (Suricata) on the sensor
+  hosts: web_sensor
+  become: true
+  roles:
+    - role: network_flow_logging
+
+- name: Kubernetes control plane with API audit logging
+  hosts: k3s_node
+  become: true
+  roles:
+    - role: k3s

@@ -35,6 +35,12 @@ variable "budget_alert_emails" {
   default     = []
 }
 
+variable "lab_data_s3_data_events" {
+  description = "Log object-level S3 operations on the lab-data bucket as CloudTrail data events (USD 0.10 per 100k events; off by default)."
+  type        = bool
+  default     = false
+}
+
 variable "deliberate_weaknesses" {
   type    = bool
   default = true

@@ -1,0 +1,9 @@
+---
+# vm-bastion also watches the 'devops' account (deliberate weaknesses V-01/V-02)
+# and the kubeconfig left in its home (V-03): reading it is DET-04.
+audit_logging_ssh_users:
+  - ops
+  - pfa-probe
+  - devops
+audit_logging_credential_files:
+  - /home/devops/.kube/config

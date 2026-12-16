@@ -1,0 +1,10 @@
+---
+# Pinned release (>= 2 weeks old at pin time) and the checksum published with it
+# (sha256sum-amd64.txt of the GitHub release). A mismatch aborts the install.
+k3s_version: "v1.36.6+k3s1"
+k3s_sha256: "66ceb8e67edfa547195135d74783bfadc2ecc04a91059e90ae5f70a3dbc98c15"
+k3s_config_root: "{{ playbook_dir }}/../../config/collectors/k8s-audit"
+k3s_node_ip: "{{ ansible_host }}"
+k3s_audit_log: /var/lib/rancher/k3s/server/logs/audit.log
+# Admin kubeconfig written on the CONTROL node (WSL) for Terraform/kubectl (Z0).
+k3s_kubeconfig_local_path: "~/.kube/pfa-lab.kubeconfig"

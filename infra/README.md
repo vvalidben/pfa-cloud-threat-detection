@@ -6,7 +6,7 @@ Everything that **creates** the lab and the platform. Configuration that runs *i
 |---|---|---|---|
 | `terraform/` | Terraform | Hyper-V network + VMs with cloud-init (`envs/lab`), K8s baseline (`envs/k8s-baseline`), optional AWS (`envs/aws`); later: workloads, MinIO identities | ✅ Sprint 3 (planned, not applied) |
 | `ansible/` | Ansible (run from WSL) | VM configuration: users, sshd, auditd, chrony, Wazuh agents, Suricata, k3s + audit policy, deliberate weaknesses | ready |
-| `host/` | PowerShell / bash | One-time host prep (WinRM loopback identity, base image) and the host-network script called by Terraform | ✅ Sprint 3 |
+| `host/` | PowerShell / bash | One-time host bootstrap (Hyper-V role, base image) and the host-network and VM scripts called by Terraform (DEC-015) | ✅ Sprint 3 |
 | `docker/` | Docker Compose | Wazuh, n8n, TheHive (profiles `detect`, `respond`) | added with the first compose file |
 
 Design reference: [docs/architecture.md §10](../docs/architecture.md#10-infrastructure-as-code-ownership).

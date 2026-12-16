@@ -1,0 +1,123 @@
+---
+- name: List installed packages (re-runs must work in run mode, without Internet)
+  ansible.builtin.package_facts:
+
+- name: Install auditd and logrotate (only when missing; needs build mode)
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - logrotate
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: "'auditd' not in ansible_facts.packages or 'logrotate' not in ansible_facts.packages"
+
+- name: Create the PFA configuration directory
+  ansible.builtin.file:
+    path: /etc/pfa
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the benign audit canary read by the logging probe
+  ansible.builtin.copy:
+    dest: /etc/pfa/audit-canary
+    content: "Benign canary file. Reading it generates an auditd event (key pfa_canary).\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+# auditctl -w needs the parent directory of a watch to exist. One missing parent
+# aborts the whole rule load (every later rule, canary included, is silently lost),
+# so only targets that can be watched now are rendered. Targets that appear later
+# (e.g. the 'devops' user created by the weaknesses role) are added on the next run.
+- name: Find which watch targets can be audited now (parent directory exists)
+  ansible.builtin.stat:
+    path: "{{ item | dirname }}"
+  loop: "{{ (audit_logging_ssh_users | map('regex_replace', '^(.*)$', '/home/\\1/.ssh') | list) + audit_logging_credential_files }}"
+  register: audit_logging_watch_parents
+
+- name: Keep only the watch targets whose parent directory exists
+  ansible.builtin.set_fact:
+    audit_logging_watch_targets: "{{ audit_logging_watch_parents.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+- name: Report watch targets skipped for now
+  ansible.builtin.debug:
+    msg: "Not watched yet (parent directory missing): {{ audit_logging_watch_parents.results | rejectattr('stat.exists') | map(attribute='item') | list }}"
+  when: audit_logging_watch_parents.results | rejectattr('stat.exists') | list | length > 0
+
+- name: Deploy the PFA audit rules
+  ansible.builtin.template:
+    src: "{{ audit_logging_config_root }}/auditd/50-pfa.rules.j2"
+    dest: /etc/audit/rules.d/50-pfa.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+
+- name: Configure auditd local retention
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: "^{{ item.key }}\\s*="
+    line: "{{ item.key }} = {{ item.value }}"
+  loop:
+    - key: max_log_file
+      value: "{{ audit_logging_max_log_file_mb }}"
+    - key: num_logs
+      value: "{{ audit_logging_num_logs }}"
+    - key: max_log_file_action
+      value: ROTATE
+    - key: log_group
+      value: root
+  notify: Reload auditd
+
+- name: Ensure auditd is enabled and running
+  ansible.builtin.service:
+    name: auditd
+    enabled: true
+    state: started
+
+- name: Load the audit rules now (before checking them)
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that the full PFA rule set is loaded (canary and last rule present)
+  ansible.builtin.command: auditctl -l
+  register: audit_logging_loaded_rules
+  changed_when: false
+  failed_when: >-
+    'pfa_canary' not in audit_logging_loaded_rules.stdout
+    or 'kernel_modules' not in audit_logging_loaded_rules.stdout
+
+- name: Create the journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure journald retention
+  ansible.builtin.copy:
+    src: "{{ audit_logging_config_root }}/journald/50-pfa.conf"
+    dest: /etc/systemd/journald.conf.d/50-pfa.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+- name: Create the normalised collector output directory
+  ansible.builtin.file:
+    path: /var/log/pfa
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Rotate normalised collector output
+  ansible.builtin.copy:
+    src: "{{ audit_logging_config_root }}/logrotate/pfa-json"
+    dest: /etc/logrotate.d/pfa-json
+    owner: root
+    group: root
+    mode: "0644"

@@ -11,3 +11,4 @@ PyYAML==6.0.4
 jsonschema==4.26.0
 pytest==9.2.0
 sigma-cli==4.1.0
+bcrypt==5.0.0          # scripts/siem.py: hashes of the Wazuh indexer users

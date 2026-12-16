@@ -1,0 +1,76 @@
+---
+- name: Check the enrollment password is available on the controller
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_enrollment_password | length >= 8
+    fail_msg: "export WAZUH_ENROLLMENT_PASSWORD (from .env) before running this playbook"
+    quiet: true
+  no_log: true
+
+- name: Copy the pinned agent package (no Internet needed in the lab)
+  ansible.builtin.copy:
+    src: "{{ wazuh_agent_package_dir }}/{{ wazuh_agent_package }}"
+    dest: "/var/cache/{{ wazuh_agent_package }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Read the SHA-256 of the copied package
+  ansible.builtin.stat:
+    path: "/var/cache/{{ wazuh_agent_package }}"
+    checksum_algorithm: sha256
+  register: wazuh_agent_package_stat
+
+- name: Refuse a package whose SHA-256 does not match the pin
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_package_stat.stat.checksum == wazuh_agent_package_sha256
+    fail_msg: "SHA-256 mismatch for {{ wazuh_agent_package }}: not installing"
+    quiet: true
+
+- name: Install the Wazuh agent from the verified package
+  ansible.builtin.apt:
+    deb: "/var/cache/{{ wazuh_agent_package }}"
+    state: present
+
+- name: Hold the agent version (never newer than the manager)
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: hold
+
+- name: Deploy the agent base configuration (log sources come from the groups)
+  ansible.builtin.template:
+    src: "{{ wazuh_agent_config_root }}/ossec.conf.j2"
+    dest: /var/ossec/etc/ossec.conf
+    owner: root
+    group: wazuh
+    mode: "0640"
+  notify: Restart wazuh-agent
+
+- name: Deploy the enrollment password (read by the agent at enrollment only)
+  ansible.builtin.copy:
+    dest: /var/ossec/etc/authd.pass
+    content: "{{ wazuh_agent_enrollment_password }}\n"
+    owner: root
+    group: wazuh
+    mode: "0640"
+  no_log: true
+  notify: Restart wazuh-agent
+
+- name: Enable and start the Wazuh agent
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply configuration changes before checking the connection
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until the agent is connected to the manager
+  ansible.builtin.command: grep -q "^status='connected'" /var/ossec/var/run/wazuh-agentd.state
+  register: wazuh_agent_connected
+  changed_when: false
+  retries: 18
+  delay: 10
+  until: wazuh_agent_connected.rc == 0

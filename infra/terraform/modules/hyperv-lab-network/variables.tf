@@ -43,6 +43,12 @@ variable "blocked_source_ips" {
   type        = list(string)
 }
 
+variable "wsl_mirrored_platform" {
+  description = "The platform (Wazuh) runs in Docker Desktop on WSL2 with networkingMode=mirrored: also allow the agent ports, from the agent IPs only, through the WSL VM's Hyper-V firewall (default inbound: Block)."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

@@ -1,14 +1,12 @@
 terraform {
   required_version = ">= 1.17.0, < 2.0.0"
 
+  # VMs are created by local, elevated Hyper-V PowerShell (infra/host/Set-LabVm.ps1)
+  # through terraform_data (DEC-015); only the seed files need a provider.
   required_providers {
-    hyperv = {
-      source  = "taliesins/hyperv"
-      version = "1.2.1"
-    }
-    archive = {
-      source  = "hashicorp/archive"
-      version = "~> 2.8.1"
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.9.1"
     }
   }
 }

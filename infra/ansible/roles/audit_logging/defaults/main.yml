@@ -1,0 +1,15 @@
+---
+# Where the versioned collector configuration lives (config/collectors/).
+audit_logging_config_root: "{{ playbook_dir }}/../../config/collectors"
+
+# Users whose ~/.ssh is watched for changes (DET-04). Hosts may extend this list.
+audit_logging_ssh_users:
+  - ops
+  - pfa-probe
+
+# Files whose READS are audited (credential access, T1552.001).
+audit_logging_credential_files: []
+
+# auditd local retention: 5 files x 50 MB, rotated.
+audit_logging_max_log_file_mb: 50
+audit_logging_num_logs: 5

@@ -1,0 +1,83 @@
+<!--
+  PFA ingestion rules (Sprint 5). NOT detections (those live in detections/rules/wazuh/).
+
+  Purpose: make the benign test events of scripts/verify-cloud-logging.py visible in
+  wazuh-alerts-* (only events matching a rule of level >= 3 are indexed while archives
+  are off), and tag every source with a group pfa_lsNN so ingestion health can check
+  "last event per source".
+
+  Each canary matches ONLY the verifier's own identities/markers (pfa-probe user,
+  pfa-verify tag, pfa_canary audit key, security/logging-probe service account,
+  closed test port 2323), so real traffic is not flooded into the index.
+  IDs: 100100-100199 (local range).
+-->
+<group name="pfa_ingestion,">
+
+  <!-- LS-01 syslog: marker written with `logger -t pfa-verify run=<id>` -->
+  <rule id="100100" level="3">
+    <program_name>^pfa-verify$</program_name>
+    <match>run=</match>
+    <description>PFA ingestion canary: syslog marker $(full_log)</description>
+    <group>pfa_canary,pfa_ls01,</group>
+  </rule>
+
+  <!-- LS-01 auth: SSH login of the probe identity (child of sshd auth success) -->
+  <rule id="100101" level="3">
+    <if_sid>5715</if_sid>
+    <user>^pfa-probe$</user>
+    <description>PFA ingestion canary: SSH login of pfa-probe from $(srcip)</description>
+    <group>pfa_canary,pfa_ls01,authentication_success,</group>
+  </rule>
+
+  <!-- LS-01 auth: the probe presenting a wrong key (refused before authentication).
+       Child of 5722 (sshd "Connection closed", level 0): a child of 5700 would never
+       be reached because 5722 matches first (verified with wazuh-logtest). -->
+  <rule id="100102" level="3">
+    <if_sid>5722</if_sid>
+    <match>Connection closed by authenticating user pfa-probe</match>
+    <description>PFA ingestion canary: refused SSH key for pfa-probe</description>
+    <group>pfa_canary,pfa_ls01,authentication_failed,</group>
+  </rule>
+
+  <!-- LS-02 auditd: read of /etc/pfa/audit-canary (watch key pfa_canary) -->
+  <rule id="100103" level="3">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^pfa_canary$</field>
+    <description>PFA ingestion canary: auditd canary read by auid $(audit.auid) ($(audit.exe))</description>
+    <group>pfa_canary,pfa_ls02,audit,</group>
+  </rule>
+
+  <!-- LS-19 guest firewall: every ufw BLOCK (low volume: host-bound traffic only) -->
+  <rule id="100104" level="3">
+    <match>[UFW BLOCK]</match>
+    <description>PFA ufw block on $(hostname)</description>
+    <group>pfa_ls19,firewall_drop,</group>
+  </rule>
+
+  <!-- LS-05 Suricata: flow record to the closed verification port 2323 only
+       (all other flows stay at level 0: indexing every flow would flood the index). -->
+  <rule id="100105" level="3">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^flow$</field>
+    <field name="dest_port">^2323$</field>
+    <description>PFA ingestion canary: Suricata flow $(src_ip):$(src_port) -> $(dest_ip):2323</description>
+    <group>pfa_canary,pfa_ls05,</group>
+  </rule>
+
+  <!-- LS-06 Kubernetes API audit (the cluster's "CloudTrail"): base rule, level 0 -->
+  <rule id="100110" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="apiVersion">^audit.k8s.io/v1$</field>
+    <field name="kind">^Event$</field>
+    <description>Kubernetes API audit event</description>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="100111" level="3">
+    <if_sid>100110</if_sid>
+    <field name="user.username">^system:serviceaccount:security:logging-probe$</field>
+    <description>PFA ingestion canary: K8s API $(verb) $(objectRef.resource) by logging-probe -> $(responseStatus.code)</description>
+    <group>pfa_canary,pfa_ls06,k8s_audit,</group>
+  </rule>
+
+</group>

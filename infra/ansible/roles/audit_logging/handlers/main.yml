@@ -1,0 +1,15 @@
+---
+- name: Load audit rules
+  ansible.builtin.command: augenrules --load
+  changed_when: true
+
+# auditd refuses 'systemctl restart' (RefuseManualStop); a reload (SIGHUP) re-reads auditd.conf.
+- name: Reload auditd
+  ansible.builtin.systemd_service:
+    name: auditd
+    state: reloaded
+
+- name: Restart journald
+  ansible.builtin.systemd_service:
+    name: systemd-journald
+    state: restarted

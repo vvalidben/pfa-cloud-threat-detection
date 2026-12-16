@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: pfa-binome
+  description: Offline install and enrollment of the Wazuh agent on the PFA lab VMs (Sprint 5)
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

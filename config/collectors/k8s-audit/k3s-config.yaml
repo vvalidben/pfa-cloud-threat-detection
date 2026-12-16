@@ -1,0 +1,21 @@
+# k3s server configuration (/etc/rancher/k3s/config.yaml), deployed by
+# infra/ansible/roles/k3s. Logging-relevant settings are commented.
+node-ip: "10.10.10.30"
+tls-san:
+  - "10.10.10.30"
+write-kubeconfig-mode: "0600"
+# Encrypt Secrets at rest in the datastore (private encrypted storage).
+secrets-encryption: true
+# Not needed in the lab; saves RAM and attack surface.
+disable:
+  - traefik
+  - servicelb
+kube-apiserver-arg:
+  # LS-06: API audit log, JSON, read by the HOST Wazuh agent (outside K8s, SC-51).
+  - "audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log"
+  - "audit-policy-file=/etc/rancher/k3s/audit-policy.yaml"
+  - "audit-log-format=json"
+  # Retention: 7 days, at most 5 rotated files of 100 MB.
+  - "audit-log-maxage=7"
+  - "audit-log-maxbackup=5"
+  - "audit-log-maxsize=100"

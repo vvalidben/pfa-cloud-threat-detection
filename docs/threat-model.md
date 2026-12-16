@@ -275,7 +275,7 @@ Technique IDs are from ATT&CK Enterprise (Cloud, Containers and Linux platforms)
 | TP-12 | Elevation of privilege | Abuse of SOAR credentials to take over the lab or cloud | Z3 / TB5 | Scoped identities, no cluster-admin or MinIO root in n8n, short-lived tokens (SC-12, SC-13) | Lab-scoped impact |
 | TP-13 | Elevation of privilege | VM escape from Z1 to the Windows host | Hyper-V | Hypervisor boundary (SC-30); no host tooling | Accepted (AL-07) |
 | TP-14 | Tampering / EoP | Compromised or unmaintained images (MinIO maintenance mode) | supply chain | Pinned digests, image provenance, platform images from official sources (SC-41) | Known CVEs in the deliberately old target |
-| TP-16 | Elevation of privilege | Abuse of the Hyper-V automation channel (WinRM) to control VMs or the host | Host / Z0 | Listener on 127.0.0.1 only, inbound WinRM rules disabled, dedicated non-admin identity in *Hyper-V Administrators*, Basic auth and unencrypted traffic off, password only in `.env` (SC-17) | A local attacker already on the host (out of scope, AL-07) |
+| TP-16 | Elevation of privilege | Abuse of a Hyper-V automation channel to control VMs or the host | Host / Z0 | **Channel removed** (DEC-015): no WinRM listener, no automation account; Hyper-V is driven only from the operator's elevated terminal through UAC (SC-17) | A local attacker already on the host (out of scope, AL-07) |
 | TP-15 | Elevation of privilege / financial | Leaked AWS credentials used to run paid services | Z5 / AWS | Permission boundary denying compute (SC-16), budget alarm (SC-03), short-lived sessions (SC-13), destroy after session | Small, bounded |
 
 ## 8. Out of scope and accepted threats

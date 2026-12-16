@@ -26,6 +26,18 @@ variable "log_retention_days" {
   default = 7
 }
 
+variable "data_event_bucket_arns" {
+  description = "Buckets whose OBJECT-level operations are logged as CloudTrail data events (billed USD 0.10 / 100k). Empty = none."
+  type        = list(string)
+  default     = []
+}
+
+variable "access_log_source_bucket_arns" {
+  description = "Buckets allowed to deliver S3 server access logs into this bucket under s3-access-logs/."
+  type        = list(string)
+  default     = []
+}
+
 locals {
   bucket    = "${var.name}-${var.account_id}"
   trail_arn = "arn:aws:cloudtrail:${var.region}:${var.account_id}:trail/${var.name}"
@@ -106,6 +118,28 @@ data "aws_iam_policy_document" "trail_bucket" {
       values   = [local.trail_arn]
     }
   }
+  dynamic "statement" {
+    for_each = length(var.access_log_source_bucket_arns) > 0 ? [1] : []
+    content {
+      sid       = "S3ServerAccessLogsDelivery"
+      actions   = ["s3:PutObject"]
+      resources = ["${aws_s3_bucket.trail.arn}/s3-access-logs/*"]
+      principals {
+        type        = "Service"
+        identifiers = ["logging.s3.amazonaws.com"]
+      }
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = var.access_log_source_bucket_arns
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [var.account_id]
+      }
+    }
+  }
   statement {
     sid       = "DenyInsecureTransport"
     effect    = "Deny"
@@ -139,10 +173,33 @@ resource "aws_cloudtrail" "this" {
   include_global_service_events = true
   enable_log_file_validation    = true
 
-  event_selector {
-    read_write_type           = "All"
-    include_management_events = true
-    # No data events: they are billed per event.
+  # Management events (read + write): API and IAM activity. First copy is free.
+  advanced_event_selector {
+    name = "Management events (read and write)"
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Management"]
+    }
+  }
+
+  # Optional, OFF by default: object-level S3 activity for the lab-data bucket only.
+  dynamic "advanced_event_selector" {
+    for_each = length(var.data_event_bucket_arns) > 0 ? [1] : []
+    content {
+      name = "S3 data events (lab buckets only)"
+      field_selector {
+        field  = "eventCategory"
+        equals = ["Data"]
+      }
+      field_selector {
+        field  = "resources.type"
+        equals = ["AWS::S3::Object"]
+      }
+      field_selector {
+        field       = "resources.ARN"
+        starts_with = [for arn in var.data_event_bucket_arns : "${arn}/"]
+      }
+    }
   }
 
   depends_on = [aws_s3_bucket_policy.trail]
@@ -158,4 +215,8 @@ output "bucket_name" {
 
 output "bucket_arn" {
   value = aws_s3_bucket.trail.arn
+}
+
+output "data_events_enabled" {
+  value = length(var.data_event_bucket_arns) > 0
 }

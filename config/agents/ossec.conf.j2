@@ -1,0 +1,101 @@
+<!--
+  PFA Wazuh agent base configuration (rendered by infra/ansible/roles/wazuh_agent).
+  Log sources are NOT listed here: they come from the manager-pushed shared
+  configuration of the agent's groups (config/agents/groups/<group>/agent.conf),
+  so collection changes need no agent redeploy.
+-->
+<ossec_config>
+  <client>
+    <server>
+      <address>{{ wazuh_agent_manager_address }}</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <config-profile>ubuntu, ubuntu24, ubuntu24.04</config-profile>
+    <notify_time>20</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <crypto_method>aes</crypto_method>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>{{ wazuh_agent_manager_address }}</manager_address>
+      <port>1515</port>
+      <agent_name>{{ inventory_hostname }}</agent_name>
+      <groups>{{ wazuh_agent_groups | join(',') }}</groups>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <!-- Buffer: absorbs bursts (e.g. Suricata on vm-web) instead of dropping;
+       drops raise internal alerts (ingestion health). -->
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>10000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <!-- LS-03: inventory, file integrity, configuration assessment -->
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>12h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="no">yes</ports>
+    <processes>no</processes>
+    <synchronization>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>24h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories realtime="yes" report_changes="no">/etc/ssh,/etc/sudoers.d,/etc/pfa</directories>
+    <directories>/etc,/usr/bin,/usr/sbin,/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_interval>1h</max_interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <!-- Active response is enabled on the agent but no response is configured on the
+       manager yet (response sprint, DEC-007). -->
+  <active-response>
+    <disabled>no</disabled>
+    <ca_store>etc/wpk_root.pem</ca_store>
+    <ca_verification>yes</ca_verification>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>

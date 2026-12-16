@@ -9,6 +9,7 @@ output "service_accounts" {
     ci_runner      = "ci/ci-runner"
     soar_responder = "soar/soar-responder"
     cspm_reader    = "security/cspm-reader"
+    logging_probe  = "security/logging-probe"
   }
 }
 

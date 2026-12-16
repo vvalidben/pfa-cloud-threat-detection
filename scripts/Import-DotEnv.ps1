@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Dot-source it:   . .\scripts\Import-DotEnv.ps1
-  - Every KEY=VALUE becomes a process environment variable (HYPERV_*, AWS_PROFILE...).
+  - Every KEY=VALUE becomes a process environment variable (AWS_PROFILE, TF_VAR_*...).
   - Derived Terraform inputs:
       AWS_LAB_ACCOUNT_ID      -> TF_VAR_account_id
       AWS_BUDGET_ALERT_EMAIL  -> TF_VAR_budget_alert_emails (JSON list)

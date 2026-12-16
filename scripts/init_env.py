@@ -29,12 +29,39 @@ def is_git_ignored(path: Path) -> bool:
     return result.returncode == 0
 
 
+def strong_secret() -> str:
+    """URL-safe random secret that also meets the Wazuh API password policy
+    (8-64 chars, upper, lower, digit and symbol): token_urlsafe alone may lack a symbol."""
+    while True:
+        value = secrets.token_urlsafe(32)
+        if (any(c.isupper() for c in value) and any(c.islower() for c in value)
+                and any(c.isdigit() for c in value) and any(c in "-_" for c in value)):
+            return value
+
+
 def main() -> int:
     if not is_git_ignored(TARGET):
         print("refusing: .env is not git-ignored; fix .gitignore first")
         return 1
+    if TARGET.exists() and "--add-missing" in sys.argv:
+        # Append keys added to .env.example since .env was created; existing values untouched.
+        present = {line.split("=", 1)[0].strip() for line in TARGET.read_text(encoding="utf-8").splitlines()
+                   if "=" in line and not line.lstrip().startswith("#")}
+        added = []
+        for line in TEMPLATE.read_text(encoding="utf-8").splitlines():
+            if "=" not in line or line.lstrip().startswith("#"):
+                continue
+            key, value = line.split("=", 1)
+            if key.strip() not in present:
+                added.append(f"{key.strip()}={strong_secret() if value.strip() == PLACEHOLDER else value}")
+        if added:
+            with TARGET.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write("\n".join(added) + "\n")
+        print(f"added {len(added)} missing key(s): {', '.join(a.split('=', 1)[0] for a in added) or 'none'}")
+        return 0
     if TARGET.exists() and "--force" not in sys.argv:
-        print(".env already exists; use --force to regenerate (this rotates every generated secret)")
+        print(".env already exists; use --force to regenerate (this rotates every generated secret),"
+              " or --add-missing to append only new keys")
         return 1
 
     lines_out: list[str] = []
@@ -47,7 +74,7 @@ def main() -> int:
             continue
         key, value = line.split("=", 1)
         if value.strip() == PLACEHOLDER:
-            value = secrets.token_urlsafe(32)
+            value = strong_secret()
             generated += 1
         elif value.strip() == "":
             manual.append(key.strip())

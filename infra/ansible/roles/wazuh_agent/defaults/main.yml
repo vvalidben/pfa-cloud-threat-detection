@@ -1,0 +1,24 @@
+---
+# Wazuh agent 4.14.11 (must be <= manager 4.14.11). The lab has no Internet in run
+# mode, so the package is downloaded on the HOST and copied in:
+#   C:\pfa-lab\packages\wazuh-agent_4.14.11-1_amd64.deb  (= /mnt/c/pfa-lab/packages in WSL)
+# SHA-256 cross-checked against the Wazuh apt repository index (Packages, 2026-12-16).
+wazuh_agent_version: "4.14.11-1"
+wazuh_agent_package: "wazuh-agent_{{ wazuh_agent_version }}_amd64.deb"
+wazuh_agent_package_dir: /mnt/c/pfa-lab/packages
+wazuh_agent_package_sha256: af1dd6e83350ecdb3e9c26a6467e3cc701766bf5519f63b3f213148dd5e8e89d
+
+# Manager = the platform on the host, lab side (flow F1: 1514/1515 only).
+wazuh_agent_manager_address: 10.10.10.1
+
+# Groups decide which logs are collected (config/agents/groups/<group>/agent.conf).
+wazuh_agent_groups: >-
+  {{ ['lab-linux']
+     + (['web-sensor'] if 'web_sensor' in group_names else [])
+     + (['k3s-node'] if 'k3s_node' in group_names else []) }}
+
+# Enrollment password: read from the CONTROLLER's environment (exported from .env
+# by the run script), never stored in Git or printed.
+wazuh_agent_enrollment_password: "{{ lookup('ansible.builtin.env', 'WAZUH_ENROLLMENT_PASSWORD') }}"
+
+wazuh_agent_config_root: "{{ playbook_dir }}/../../config/agents"

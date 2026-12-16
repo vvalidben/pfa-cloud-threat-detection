@@ -4,7 +4,7 @@ Full documentation: [docs/cloud-infrastructure.md](../../docs/cloud-infrastructu
 
 | Root (`envs/`) | Creates | Needs | Plan result |
 |---|---|---|---|
-| `lab/` | Hyper-V switch `pfa-lab`, host IP/NAT/firewall, 4 VMs with cloud-init | `HYPERV_*` env vars, base image, admin public key; **elevated** terminal for apply | 18 to add |
+| `lab/` | Hyper-V switch `pfa-lab`, host IP/NAT/firewall, 4 VMs with cloud-init | base image, admin public key; **elevated** terminal for apply (local PowerShell, DEC-015) | 22, applied 2026-12-16 |
 | `k8s-baseline/` | Namespaces + PSA, RBAC, NetworkPolicies (`deliberate_weaknesses` toggle) | k3s up, `~/.kube/pfa-lab.kubeconfig` | 30 to add (28 hardened) |
 | `aws/` *(optional, DEC-001)* | IAM boundary + MFA roles + `/lab/` users, CloudTrail → S3, lab data, SSM decoys, budget | explicit "go", bootstrap admin with MFA, `AWS_PROFILE`, `TF_VAR_account_id` | 39 to add (offline plan) |
 
@@ -24,7 +24,7 @@ terraform -chdir=infra/terraform/envs/aws plan -var offline_plan=true -var accou
 
 ## Conventions
 - Versions: Terraform `>= 1.17.0, < 2.0.0`; providers pinned in each `versions.tf`; `.terraform.lock.hcl` committed with windows_amd64 **and** linux_amd64 checksums (`terraform providers lock -platform=windows_amd64 -platform=linux_amd64`).
-- No credentials in code or tfvars: environment variables only (`HYPERV_*`, `AWS_PROFILE`, `TF_VAR_*`). No Terraform resource generates passwords or access keys.
+- No credentials in code or tfvars: environment variables only (`AWS_PROFILE`, `TF_VAR_*`). No Terraform resource generates passwords or access keys.
 - Every variable is typed and validated (RFC 1918 CIDR, IPs inside the subnet, ports, states).
 - Tags: `tags`/`labels` maps (Hyper-V notes, K8s labels, AWS `default_tags`).
 - `terraform fmt` before committing; `python scripts/validate.py` runs fmt-check + validate on every root (CI too).

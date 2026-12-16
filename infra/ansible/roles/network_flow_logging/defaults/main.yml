@@ -1,0 +1,10 @@
+---
+# Suricata on vm-web: receives its own traffic plus mirrored bastion/k3s traffic
+# (Hyper-V port mirroring, Terraform envs/lab). Output: /var/log/suricata/eve.json (LS-05).
+network_flow_logging_interface: lab0
+network_flow_logging_home_net: "[10.10.10.10,10.10.10.20,10.10.10.30]"
+network_flow_logging_config: /etc/suricata/suricata.yaml
+# Local rule file. Rule sets (suricata-update / ET Open) arrive with the detection
+# sprint; until then this canary keeps `suricata -T` valid (Suricata 7 refuses an
+# empty rule set) and gives the verifier a known alert to look for.
+network_flow_logging_local_rules: /etc/suricata/rules/pfa-local.rules

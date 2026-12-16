@@ -57,6 +57,12 @@ variable "admin_ssh_public_key_path" {
   default = "~/.ssh/pfa_lab_ed25519.pub"
 }
 
+variable "probe_ssh_public_key_path" {
+  description = "Public key of the low-privilege 'pfa-probe' user used by scripts/verify-cloud-logging.py. Missing file = no probe user."
+  type        = string
+  default     = "~/.ssh/pfa_lab_probe_ed25519.pub"
+}
+
 variable "enable_port_mirroring" {
   description = "Mirror bastion and k3s traffic to vm-web for Suricata (mitigates architecture limitation AL-06)."
   type        = bool
@@ -148,4 +154,10 @@ variable "tags" {
     data_classification = "synthetic"
     cost_center         = "zero-budget"
   }
+}
+
+variable "wsl_mirrored_platform" {
+  description = "Wazuh runs in Docker Desktop on WSL2 in mirrored networking mode (Sprint 5): add the scoped Hyper-V firewall rule for the WSL VM (flow F1)."
+  type        = bool
+  default     = true
 }

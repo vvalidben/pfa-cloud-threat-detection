@@ -1,5 +1,5 @@
 output "name" {
-  value = hyperv_machine_instance.vm.name
+  value = terraform_data.vm.output.name
 }
 
 output "ip_address" {

@@ -1,5 +1,6 @@
 output "switch_name" {
-  value = hyperv_network_switch.lab.name
+  description = "Switch name (read from the switch resource, so dependents wait for it)."
+  value       = terraform_data.switch.output.switch_name
 }
 
 output "host_ip" {

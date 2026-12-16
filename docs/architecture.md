@@ -347,7 +347,7 @@ These ranges avoid Docker's default 172.17.0.0/16 and the k3s defaults. Suricata
 
 | # | Source | Destination | Port/proto | Purpose | Boundary | Enforced by |
 |---|---|---|---|---|---|---|
-| F1 | vm-bastion, vm-web, vm-k3s | 10.10.10.1 → wazuh.manager | 1514/tcp, 1515/tcp | Agent events, enrollment | TB3 | Windows Firewall rule scoped to the three source IPs; Docker publish bound to 10.10.10.1 |
+| F1 | vm-bastion, vm-web, vm-k3s | 10.10.10.1 → wazuh.manager | 1514/tcp, 1515/tcp | Agent events, enrollment | TB3 | Windows Firewall rule **and WSL Hyper-V firewall rule** (DEC-016) scoped to the three source IPs; Docker publish bound to 10.10.10.1 |
 | F2 | wazuh.manager | agents | (established 1514 channel) | Active response commands | TB3 | Wazuh protocol (no extra port) |
 | F3 | wazuh.manager (integratord) | n8n | 5678/tcp | Alert webhook | TB4 | Docker network net-siem; shared-secret header |
 | F4 | n8n | wazuh.manager | 55000/tcp | API: context, active response | TB4 | Wazuh RBAC user `n8n-responder` |
@@ -525,7 +525,8 @@ flowchart LR
     S9["LS-08 CoreDNS · LS-09 apps<br/>LS-11 PostgreSQL · container stdout"]
     S10["LS-13 Prowler · kube-bench JSON"]
     S12["LS-15 CloudTrail dataset replay<br/>fallback"]
-    S11["LS-14 CloudTrail in S3<br/>optional AWS track"]
+    S11["LS-14 CloudTrail in S3<br/>LS-18 S3 access logs<br/>optional AWS track"]
+    S14["LS-19 ufw block log<br/>all VMs"]
   end
 
   subgraph COL["Normalisation on vm-k3s · hostPath /var/log/pfa"]
@@ -562,7 +563,7 @@ flowchart LR
   S7 --> F3
   S10 --> F4
   S12 --> F5
-  S1 & S2 & S3 & S4 & S5 & S6 --> AGT
+  S1 & S2 & S3 & S4 & S5 & S6 & S14 --> AGT
   F1 & F2 & F3 & F4 & F5 --> AGT
   AGT --> RM --> ANA
   S11 --> WOD --> ANA
@@ -598,6 +599,8 @@ The per-detection mapping is in [log-source-matrix.csv](log-source-matrix.csv).
 | LS-14 | AWS CloudTrail | AWS | Wazuh aws-s3 wodle | S3 trail bucket (pull, 5 min interval) | JSON | built-in AWS | (native) |
 | LS-15 | CloudTrail dataset replay | public dataset (e.g. flaws.cloud) | agent vm-k3s | `/var/log/pfa/cloudtrail-replay.json` | JSON, wodle-compatible envelope | built-in AWS (to verify) | (native, historical) |
 | LS-16 | TI enrichment | AbuseIPDB integration | manager (integration → queue) | internal | JSON | custom | — |
+| LS-18 | AWS S3 server access logs (optional track) | S3 (lab-data bucket) | Wazuh aws-s3 wodle (`server_access` type) | trail bucket `s3-access-logs/lab-data/` | space-delimited text | built-in AWS | (native) |
+| LS-19 | Guest firewall blocks | ufw on every VM (`logging low`) | Wazuh agent | kernel log (`[UFW BLOCK]`) | syslog | built-in / custom | Security-group / NACL deny logs |
 | LS-17 | Source heartbeat | n8n scheduled query on the indexer (last event per source) | n8n → Wazuh API / log | `/var/log/pfa/heartbeat.json` on vm-k3s via webhook, or n8n alert | JSON | custom | CloudWatch "missing data" alarms |
 
 ### 6.2 Processing conventions
@@ -803,9 +806,9 @@ All playbooks are documented in NIST SP 800-61 phases in `playbooks/` (S6).
 
 | Layer / object | Tool | Repo path |
 |---|---|---|
-| Hyper-V switch | Terraform (`taliesins/hyperv`) | `infra/terraform/modules/hyperv-lab-network` |
+| Hyper-V switch | Terraform `terraform_data` → `Set-LabHostNetwork.ps1` (DEC-015) | `infra/terraform/modules/hyperv-lab-network` |
 | Host IP, NetNat, firewall rules | PowerShell script called by Terraform (`terraform_data`) | `infra/host/Set-LabHostNetwork.ps1` |
-| VMs (bastion, web, k3s, attacker) | Terraform (`taliesins/hyperv`) + cloud-init seed ISO (DEC-014) | `infra/terraform/modules/hyperv-vm`, `envs/lab` |
+| VMs (bastion, web, k3s, attacker) | Terraform `terraform_data` → `Set-LabVm.ps1` + cloud-init seed VHDX (DEC-014, DEC-015) | `infra/terraform/modules/hyperv-vm`, `envs/lab` |
 | OS config, users, sshd, auditd, chrony, Wazuh agents, Suricata, k3s install + audit policy | Ansible | `infra/ansible/` |
 | K8s namespaces, RBAC, PSA labels, NetworkPolicies | Terraform (kubernetes) | `infra/terraform/envs/k8s-baseline` |
 | K8s workloads, Falco/Fluent Bit (Helm), CronJobs | Terraform (kubernetes, helm) | `infra/terraform/envs/` (later sprint) |
@@ -846,7 +849,7 @@ All playbooks are documented in NIST SP 800-61 phases in `playbooks/` (S6).
 | SP-3 | Does the MinIO audit webhook provide API name, bucket, key, source IP, status, user agent? | SeaweedFS |
 | SP-4 | Real RAM per profile | §9 options |
 | SP-5 (new) | Can a CloudTrail record replayed through a file trigger Wazuh's built-in AWS rules (wodle-compatible envelope)? | Custom AWS rules keyed on the raw CloudTrail fields |
-| SP-6 (Sprint 3) | Does the `taliesins/hyperv` provider build the CIDATA seed ISO and Gen 2 Secure Boot VMs from the Ubuntu cloud image on this host, and is ufw present in the image? | Vagrant (DEC-004 path) or PowerShell `New-VM` scripts |
+| SP-6 (Sprint 3) | Does the `taliesins/hyperv` provider build the CIDATA seed ISO and Gen 2 Secure Boot VMs from the Ubuntu cloud image on this host, and is ufw present in the image? | Vagrant (DEC-004 path) or PowerShell `New-VM` scripts. **Result 2026-12-16:** provider path failed; PowerShell path adopted (DEC-015) |
 | ~~SP-1~~ | ~~Falco on the WSL2 kernel~~ | Closed by DEC-013 (standard Ubuntu kernel) |
 
 ---

@@ -1,0 +1,47 @@
+{
+  "_comment": "PFA retention (architecture §6.2, disk budget <= 30 GB). Applied by scripts/siem.py bootstrap as policies pfa-retention-7d (alerts, monitoring, statistics) and pfa-retention-3d (archives). Daily indices: an index is deleted once it is older than the limit.",
+  "policies": {
+    "pfa-retention-7d": {
+      "policy": {
+        "description": "PFA: delete wazuh-alerts/monitoring/statistics indices older than 7 days",
+        "default_state": "hot",
+        "states": [
+          {
+            "name": "hot",
+            "actions": [],
+            "transitions": [{ "state_name": "delete", "conditions": { "min_index_age": "7d" } }]
+          },
+          {
+            "name": "delete",
+            "actions": [{ "delete": {} }],
+            "transitions": []
+          }
+        ],
+        "ism_template": [
+          { "index_patterns": ["wazuh-alerts-*", "wazuh-monitoring-*", "wazuh-statistics-*", "security-auditlog-*"], "priority": 100 }
+        ]
+      }
+    },
+    "pfa-retention-3d": {
+      "policy": {
+        "description": "PFA: delete wazuh-archives indices older than 3 days (archives are enabled only during attack campaigns)",
+        "default_state": "hot",
+        "states": [
+          {
+            "name": "hot",
+            "actions": [],
+            "transitions": [{ "state_name": "delete", "conditions": { "min_index_age": "3d" } }]
+          },
+          {
+            "name": "delete",
+            "actions": [{ "delete": {} }],
+            "transitions": []
+          }
+        ],
+        "ism_template": [
+          { "index_patterns": ["wazuh-archives-*"], "priority": 100 }
+        ]
+      }
+    }
+  }
+}

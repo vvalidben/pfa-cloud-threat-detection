@@ -1,0 +1,12 @@
+# Input of wazuh/wazuh-certs-generator:0.0.5 (scripts/siem.py prepare).
+# Output: config/siem/.runtime/certs/ (git-ignored). One private CA per deployment.
+nodes:
+  indexer:
+    - name: wazuh.indexer
+      ip: wazuh.indexer
+  server:
+    - name: wazuh.manager
+      ip: wazuh.manager
+  dashboard:
+    - name: wazuh.dashboard
+      ip: wazuh.dashboard

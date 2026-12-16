@@ -1,0 +1,23 @@
+---
+# Sprint 5: Wazuh agents on the lab VMs (works in RUN mode: the package is copied
+# from the host, nothing is downloaded by the VMs).
+#   set -a; . ./.env; set +a      # exports WAZUH_ENROLLMENT_PASSWORD (not printed)
+#   ansible-playbook -i infra/ansible/inventory/hosts.yml infra/ansible/siem_agents.yml
+- name: Refuse to touch anything outside the attack/lab allow-list
+  hosts: lab
+  gather_facts: false
+  tasks:
+    - name: Check the target is an allow-listed lab host
+      vars:
+        allowlist: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../tests/attack-scenarios/allowlist.yml') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - ansible_host in (allowlist.hosts | map(attribute='ip') | list)
+        fail_msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not in tests/attack-scenarios/allowlist.yml"
+        quiet: true
+
+- name: Wazuh agent on every lab VM (never on the attacker VM)
+  hosts: lab
+  become: true
+  roles:
+    - role: wazuh_agent
