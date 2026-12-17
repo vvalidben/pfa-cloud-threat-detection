@@ -1,0 +1,25 @@
+{
+  "_comment": "Least-privilege writer for the manager (bundled Filebeat + indexer connector), replacing admin (R25). Applied by scripts/siem.py bootstrap; user pfa-ingest is mapped to it. wazuh-states-* (derived inventory data) gets 'manage': the connector reindexes those indices when their mappings change.",
+  "description": "PFA: manager writes alerts/archives/states; manages its index template and ingest pipeline; nothing else",
+  "cluster_permissions": [
+    "cluster_monitor",
+    "cluster_composite_ops",
+    "indices:admin/template/get",
+    "indices:admin/template/put",
+    "indices:admin/index_template/get",
+    "indices:admin/index_template/put",
+    "cluster:admin/ingest/pipeline/get",
+    "cluster:admin/ingest/pipeline/put",
+    "indices:data/write/reindex"
+  ],
+  "index_permissions": [
+    {
+      "index_patterns": ["wazuh-alerts-*", "wazuh-archives-*"],
+      "allowed_actions": ["crud", "create_index", "indices:admin/mapping/put"]
+    },
+    {
+      "index_patterns": ["wazuh-states-*"],
+      "allowed_actions": ["crud", "create_index", "manage", "indices:data/write/reindex"]
+    }
+  ]
+}

@@ -41,6 +41,7 @@ Collection is defined **per agent group**:
 | `web-sensor` | web | `/var/log/suricata/eve.json` | json | LS-05 network flows (mirrored segment) | ✅ verified in SIEM |
 | `k3s-node` | k3s | `/var/lib/rancher/k3s/server/logs/audit.log` | json + labels `pfa.source`, `cloud.provider`, `cloud.service` | LS-06 **Kubernetes API audit = cloud control-plane audit** | ✅ verified in SIEM |
 | (manager) | — | `aws-s3` wodle | — | LS-14 CloudTrail, LS-18 S3 access logs | prepared, **disabled** (AWS track not activated, DEC-001) |
+| (manager) | — | `/var/pfa/replay/cloudtrail-replay.json` (host folder `C:/pfa-lab/replay`, read-only) | json | **LS-15 CloudTrail replay**: real records of the public flaws.cloud dataset (SHA-256 pinned), wrapped exactly like the aws-s3 module output so the **built-in AWS rules** apply; marked `aws.log_info.s3bucket = pfa-replay:flaws.cloud` + `replay_run` | ✅ verified in SIEM 2026-12-17 (2 000 records → 96 alerts: 80202, 80203, 80253) |
 
 The other sources of architecture §6.1 are deployed with their workloads in later sprints:
 - LS-04 Nginx;

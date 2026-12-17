@@ -29,16 +29,15 @@ Related: [log-ingestion.md](log-ingestion.md) (collection pipeline, health, rete
 
 | Component | Image / package | Memory (limit / measured) | Notes |
 |---|---|---|---|
-| Wazuh manager | `wazuh/wazuh-manager:4.14.11` | 1 GiB / 554 MiB | analysisd, remoted, authd, API, bundled Filebeat |
+| Wazuh manager | `wazuh/wazuh-manager:4.14.11` | 1.5 GiB / 577 MiB (with vulnerability detection) | analysisd, remoted, authd, API, bundled Filebeat, vulnerability scanner |
 | Wazuh indexer | `wazuh/wazuh-indexer:4.14.11` | 1.6 GiB / 1.43 GiB | OpenSearch, heap 1 GiB, single node |
 | Wazuh dashboard | `wazuh/wazuh-dashboard:4.14.11` | 768 MiB / 189 MiB | OpenSearch Dashboards + Wazuh app |
 | Certificate generator | `wazuh/wazuh-certs-generator:0.0.5` | run once | Private CA for one deployment |
 | Wazuh agent | `wazuh-agent_4.14.11-1_amd64.deb` | — | SHA-256 `af1dd6e8…e8e89d` cross-checked against the Wazuh apt index; held at this version |
 
-Total measured: **about 2.2 GiB**, inside the 3.5 GB budget of architecture §9. Docker Desktop engine 29.7.2 (WSL 2 backend).
+Total measured: **about 2.1 GiB** (2026-12-17: manager 577 MiB, indexer 1.28 GiB, dashboard 198 MiB), inside the 3.5 GB budget of architecture §9. Docker Desktop engine 29.7.2 (WSL 2 backend, WSL VM capped at 4 GB in `.wslconfig`).
 
 **Disabled on purpose:**
-- **Vulnerability detection:** it downloads a multi-GB CVE feed and needs more than 1 GB of extra RAM. It is not in the PFA scope.
 - **Manager FIM, rootcheck and SCA:** the platform container is not a monitored asset.
 - **Archives:** enabled only for attack campaigns (§6.2 of the architecture).
 - **Email, cis-cat, osquery.**
@@ -69,7 +68,8 @@ The attacker VM (.66) is off. It is outside both allow-lists, and the WSL VM's d
 
 | Account | Plane | Privilege | Secret | Used by |
 |---|---|---|---|---|
-| `admin` | indexer | all_access (break-glass) | `WAZUH_INDEXER_PASSWORD` | bootstrap, Filebeat (upstream default, see §8) |
+| `admin` | indexer | all_access (break-glass) | `WAZUH_INDEXER_PASSWORD` | bootstrap only |
+| `pfa-ingest` | indexer | role `pfa_ingest_writer`: write/create on `wazuh-alerts/archives-*`, manage `wazuh-states-*`, template + ingest pipeline, cluster monitor; **no security API, no other index** | `WAZUH_INGEST_PASSWORD` | manager: bundled Filebeat + indexer connector (R25, 2026-12-17) |
 | `kibanaserver` | indexer | dashboard service | `WAZUH_DASHBOARD_PASSWORD` | dashboard |
 | `pfa-viewer` | indexer | `readall_and_monitor` + `kibanauser`: read alerts and cluster health, log in to the dashboard; **no write, no security API** | `WAZUH_VIEWER_PASSWORD` | analysts, `siem.py health`, the verifier |
 | `wazuh-wui` | manager API | administrator | `WAZUH_API_PASSWORD` | dashboard app, `siem.py` |
@@ -123,6 +123,11 @@ python scripts/siem.py prepare       # .runtime/: CA + certificates, bcrypt hash
 python scripts/siem.py up            # docker compose up -d, then bootstrap (idempotent)
 python scripts/siem.py health        # exit 0 PASS / 2 WARN / 1 FAIL
 python scripts/siem.py down          # stop; volumes (data, agent keys) are kept
+
+# whole session in the right order for the 16 GB laptop (VMs -> Docker -> SIEM; one UAC prompt)
+powershell -File infra/host/Start-PfaLab.ps1 [-StopOtherContainers]
+# real CloudTrail events (LS-15 replay), then check they are searchable
+python -I scripts/replay-cloudtrail.py --limit 2000 --verify
 ```
 
 `bootstrap` makes the deployment reproducible. It runs after every `up`:
@@ -160,7 +165,8 @@ The lab stays in **run mode** (no Internet): the agent package is copied from `C
 | Disk watermarks disabled | Enabled (90/95/97 %) |
 | No indexer audit log | `security-auditlog-*` (failed logins, privilege use), 7-day retention |
 | No resource limits, unbounded container logs | `mem_limit` per container; json-file logs 3 × 10 MB |
-| Vulnerability detection on | Off (memory, out of scope) |
+| Filebeat writes with `admin` | Dedicated least-privilege writer `pfa-ingest` (R25) |
+| Vulnerability detection, feed every 60 min | On, feed every 12 h, manager limit 1.5 GiB |
 
 ---
 
@@ -178,11 +184,19 @@ The lab stays in **run mode** (no Internet): the agent package is copied from `C
 | 8 | Verifier: no packet sent, read as "blocked" | Random source port not bindable on Windows (in use / excluded range), error swallowed | Bind errors now raise and the verifier retries another port (unit-tested) |
 | 9 | Re-running Sprint 4 roles failed offline | `apt update_cache` in run mode | Install only when the package is missing (`package_facts`) |
 
+### Follow-up items done on 2026-12-17
+
+| Item | Change | Verification |
+|---|---|---|
+| R25: manager wrote with `admin` | User `pfa-ingest` + role `config/siem/indexer/roles/pfa_ingest_writer.json`, applied by `bootstrap` through the security API | Filebeat authenticates as `pfa-ingest`, 0 permission errors; the 02:08 rule-502 alert was indexed after the switch; `pfa-ingest` gets 403 when creating another index, deleting an alerts index or reading the security configuration. A first version lacked `mappings/get` + reindex on `wazuh-states-*` (403 in the indexer connector): fixed, 0 connector errors since |
+| Vulnerability detection | `<vulnerability-detection>` on, feed every 12 h, manager `mem_limit` 1.5 GiB | CVE database decompressed and scanner started in 3 min, peak 577 MiB; **12 892 findings** for vm-bastion/web/k3s (138 Critical, 3 453 High) in `wazuh-states-vulnerabilities-*`, computed from the inventories the agents had sent |
+| Real CloudTrail events (AWS track not activated) | Replay of the public flaws.cloud CloudTrail dataset (LS-15) through the built-in AWS rules: `scripts/replay-cloudtrail.py` | 2 000 records replayed → **96 alerts** (rules 80202, 80203, 80253) searchable: **VERIFIED** ([log-ingestion.md §2](log-ingestion.md#2-sources-and-collection)) |
+| Laptop memory | `.wslconfig` `memory=4GB`; the user's other Docker projects (30 containers) set to `restart=no`; `infra/host/Start-PfaLab.ps1` starts VMs → Docker → SIEM in that order | SIEM started with only its 3 containers |
+
 ### Residual risks
 
 | Risk | Why accepted | Mitigation / next step |
 |---|---|---|
-| Filebeat writes with the indexer `admin` account (upstream design) | A dedicated writer role needs index-template, ILM and pipeline privileges that the upstream module expects | Loopback-only indexer, generated secret; a dedicated writer user is a hardening backlog item (R25) |
 | Certificates valid 10 years (generator default) | Lab lifetime is months, the CA is private and per deployment | Rotation = delete `.runtime/certs`, run `prepare` + `up` |
 | `wazuh-wui` is an API administrator | The dashboard app needs it; n8n will get its own restricted user (`WAZUH_N8N_API_PASSWORD`) in the response sprint | Loopback-only API |
 | The platform depends on WSL mirrored networking + Docker Desktop | Needed for Ansible and the platform on one laptop | Revert = delete `.wslconfig`; fallback SP-2 (Wazuh in a VM) |

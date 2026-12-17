@@ -37,6 +37,7 @@
 | Wazuh agent | **4.14.11-1** ✅ (`.deb`, SHA-256 `af1dd6e8…e8e89d` = apt index; `dpkg hold`) | infra/ansible/roles/wazuh_agent/defaults/main.yml |
 | wazuh-certs-generator | 0.0.5 ✅ | scripts/siem.py (`CERT_IMAGE`), config/siem/certs.yml |
 | bcrypt (Python) | 5.0.0 ✅ | requirements-dev.txt (indexer password hashes) |
+| flaws.cloud CloudTrail dataset (Summit Route, 2020-10-09) | SHA-256 `f26c2b8d…ca2a96aa` ✅ | scripts/replay-cloudtrail.py (`DATASET_SHA256`) |
 | Docker Desktop engine | 29.7.2 (installed) | host; WSL 2 backend, mirrored networking (DEC-016) |
 | Falco (Helm chart) | current stable 🎯 | modern eBPF probe |
 | Fluent Bit (Helm chart) | current stable 🎯 | |

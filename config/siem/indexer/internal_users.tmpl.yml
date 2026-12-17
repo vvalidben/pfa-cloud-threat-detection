@@ -7,14 +7,21 @@ _meta:
   type: "internalusers"
   config_version: 2
 
-# Break-glass administrator. Also used by the manager's bundled Filebeat to write
-# wazuh-alerts-* (wazuh-docker default; see docs/siem-deployment.md "residual risks").
+# Break-glass administrator (bootstrap, protected indices with the admin certificate).
 admin:
   hash: "{{HASH:WAZUH_INDEXER_PASSWORD}}"
   reserved: true
   backend_roles:
     - "admin"
   description: "PFA break-glass administrator (password in .env)"
+
+# Manager writer (bundled Filebeat + indexer connector), mapped by scripts/siem.py
+# bootstrap to the least-privilege role pfa_ingest_writer (indexer/roles/).
+pfa-ingest:
+  hash: "{{HASH:WAZUH_INGEST_PASSWORD}}"
+  reserved: false
+  backend_roles: []
+  description: "PFA manager writer (Filebeat, indexer connector)"
 
 # Service account of the Wazuh dashboard.
 kibanaserver:

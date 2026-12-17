@@ -39,7 +39,7 @@ TLS_NAMES = {INDEXER: "wazuh.indexer", MANAGER_API: "wazuh.manager"}
 MANAGER = "wazuh.manager"
 AGENT_GROUPS = ("lab-linux", "web-sensor", "k3s-node")
 REQUIRED = ("WAZUH_INDEXER_PASSWORD", "WAZUH_DASHBOARD_PASSWORD", "WAZUH_API_PASSWORD",
-            "WAZUH_ENROLLMENT_PASSWORD", "WAZUH_VIEWER_PASSWORD")
+            "WAZUH_ENROLLMENT_PASSWORD", "WAZUH_VIEWER_PASSWORD", "WAZUH_INGEST_PASSWORD")
 API_POLICY_KEYS = ("WAZUH_API_PASSWORD", "WAZUH_N8N_API_PASSWORD")
 # Source -> rule group set by config/siem/wazuh/rules/pfa_ingestion_rules.xml, and the
 # freshness expected without any test traffic (None = only present when tested).
@@ -49,6 +49,9 @@ SOURCES = {
     "LS-05 Suricata": ("pfa_ls05", None),
     "LS-06 K8s API audit": ("pfa_ls06", None),
     "LS-19 ufw blocks": ("pfa_ls19", None),
+    # Built-in AWS rules (0350-amazon_rules.xml); fed by the dataset replay (LS-15) until
+    # the AWS track is activated (LS-14).
+    "LS-14/15 CloudTrail": ("aws_cloudtrail", None),
 }
 
 
@@ -256,6 +259,19 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
     status, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/rolesmapping/readall_and_monitor", *admin,
                      body={"users": ["pfa-viewer"], "backend_roles": [], "hosts": []})
     print(f"  role mapping readall_and_monitor -> pfa-viewer: HTTP {status}")
+
+    # pfa-ingest: the manager's writer (Filebeat + indexer connector), least privilege
+    # instead of admin (R25). The security index is initialised from internal_users.yml
+    # only once, so the user, role and mapping are (re)applied through the REST API.
+    role = json.loads((SIEM / "indexer" / "roles" / "pfa_ingest_writer.json").read_text(encoding="utf-8"))
+    role.pop("_comment", None)
+    s1, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/roles/pfa_ingest_writer", *admin, body=role)
+    s2, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/internalusers/pfa-ingest", *admin,
+                 body={"password": env["WAZUH_INGEST_PASSWORD"], "backend_roles": [],
+                       "description": "PFA manager writer (Filebeat, indexer connector)"})
+    s3, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/rolesmapping/pfa_ingest_writer", *admin,
+                 body={"users": ["pfa-ingest"], "backend_roles": [], "hosts": []})
+    print(f"  writer pfa-ingest (role pfa_ingest_writer): HTTP {s1}/{s2}/{s3}")
 
     # Agent groups: the shared agent.conf files are mounted; the groups must exist.
     existing = run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/agent_groups", "-l"], quiet=True).stdout

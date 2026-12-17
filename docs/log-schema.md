@@ -87,9 +87,9 @@ The three `pfa.*` / `cloud.*` fields are **added at collection** by `<label>` in
 
 Audit events reach about **560 fields** (RequestResponse bodies of RBAC writes). The manager limit was raised from 256 to 1024 so that none is dropped ([siem-deployment.md §8](siem-deployment.md#8-defects-found-during-deployment-all-fixed-and-re-verified), defect 5).
 
-### LS-14 / LS-18 AWS (prepared, not active)
+### LS-14 / LS-18 AWS (prepared, not active) and LS-15 CloudTrail replay (active)
 
-When the AWS track is activated, the `aws-s3` wodle puts CloudTrail records under `data.aws.*`: `data.aws.eventName`, `data.aws.userIdentity.arn`, `data.aws.sourceIPAddress`, `data.aws.errorCode`, `data.aws.eventTime` (event time). This mapping is the reference the Kubernetes table above follows.
+When the AWS track is activated, the `aws-s3` wodle puts CloudTrail records under `data.aws.*`: `data.aws.eventName`, `data.aws.userIdentity.arn`, `data.aws.sourceIPAddress`, `data.aws.errorCode`, `data.aws.eventTime` (event time). This mapping is the reference the Kubernetes table above follows. The **LS-15 replay** produces the same `data.aws.*` fields (verified 2026-12-17); replayed events carry `data.aws.log_info.s3bucket = pfa-replay:flaws.cloud` and `data.aws.log_info.replay_run`, and keep their original 2017 `data.aws.eventTime`: always filter on these fields so replayed history is never read as current activity.
 
 ---
 
