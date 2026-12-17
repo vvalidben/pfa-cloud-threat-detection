@@ -1,0 +1,75 @@
+---
+- name: List installed packages (re-runs must work in run mode, without Internet)
+  ansible.builtin.package_facts:
+
+- name: Install Nginx (only when missing; needs build mode)
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: "'nginx' not in ansible_facts.packages"
+
+- name: Create the site directory
+  ansible.builtin.file:
+    path: /var/www/legacy
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the legacy site (static, fictional)
+  ansible.builtin.copy:
+    dest: /var/www/legacy/index.html
+    content: |
+      <!doctype html>
+      <html><head><meta charset="utf-8"><title>PFA Shop - legacy</title></head>
+      <body><h1>PFA Shop (legacy site)</h1><p>Old storefront kept for compatibility. Lab only.</p></body></html>
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure the legacy virtual host (combined access log for the Wazuh web decoders)
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/legacy
+    content: |
+      # Managed by Ansible (role web_legacy). LS-04: access/error logs read by the Wazuh agent.
+      server {
+          listen 80 default_server;
+          server_name _;
+          server_tokens off;
+          root /var/www/legacy;
+          index index.html;
+          access_log /var/log/nginx/access.log combined;
+          error_log /var/log/nginx/error.log warn;
+          location / {
+              try_files $uri $uri/ =404;
+          }
+      }
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable only the legacy site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/legacy
+    dest: /etc/nginx/sites-enabled/legacy
+    state: link
+  notify: Reload nginx
+
+- name: Disable the default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Validate the Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Enable and start Nginx
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: started

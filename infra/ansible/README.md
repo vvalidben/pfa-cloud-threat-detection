@@ -36,6 +36,8 @@ roles/k3s                         pinned + SHA-256-verified k3s binary, audit po
 siem_agents.yml                   Sprint 5 playbook: allow-list assertion → wazuh_agent (bastion, web, k3s; never the attacker)
 roles/wazuh_agent                 offline install of the pinned agent .deb (SHA-256 checked on the VM), dpkg hold,
                                   base config from config/agents/, password enrollment, waits until connected
+workloads.yml                     allow-list assertion → web_legacy (vm-web)
+roles/web_legacy                  legacy Nginx site (C-11, LS-04): combined access log, default site disabled; first run in build mode
 ```
 Planned role: `weaknesses` (V-01, V-02, V-03, each tagged, isolated in one role).
 

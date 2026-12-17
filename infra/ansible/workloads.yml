@@ -1,0 +1,22 @@
+---
+# Workloads on the VMs (Kubernetes workloads are Terraform: envs/k8s-workloads).
+# First run needs BUILD mode (Nginx package); re-runs work offline.
+#   ansible-playbook -i infra/ansible/inventory/hosts.yml infra/ansible/workloads.yml
+- name: Refuse to touch anything outside the attack/lab allow-list
+  hosts: lab
+  gather_facts: false
+  tasks:
+    - name: Check the target is an allow-listed lab host
+      vars:
+        allowlist: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../tests/attack-scenarios/allowlist.yml') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - ansible_host in (allowlist.hosts | map(attribute='ip') | list)
+        fail_msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not in tests/attack-scenarios/allowlist.yml"
+        quiet: true
+
+- name: Legacy web site on the sensor VM
+  hosts: web_sensor
+  become: true
+  roles:
+    - role: web_legacy

@@ -38,6 +38,13 @@
 | wazuh-certs-generator | 0.0.5 ✅ | scripts/siem.py (`CERT_IMAGE`), config/siem/certs.yml |
 | bcrypt (Python) | 5.0.0 ✅ | requirements-dev.txt (indexer password hashes) |
 | flaws.cloud CloudTrail dataset (Summit Route, 2020-10-09) | SHA-256 `f26c2b8d…ca2a96aa` ✅ | scripts/replay-cloudtrail.py (`DATASET_SHA256`) |
+| Provider hashicorp/helm | ~> 3.3.0 ✅ (released 2026-09-02) | envs/k8s-workloads |
+| Falco Helm chart | 9.2.2 ✅ (2026-10-30), driver `modern_ebpf` | modules/k8s-workloads (`local.charts`) |
+| Fluent Bit Helm chart | 0.59.0 ✅ (2026-11-30) | modules/k8s-workloads |
+| MinIO / minio-client | Chainguard `latest` @ `sha256:3614fc2e…` / `sha256:691a77d4…` ✅ (DEC-017) | modules/k8s-workloads (`local.images`) |
+| PostgreSQL | 17.12-alpine @ `sha256:af0fdbc8…` ✅ | modules/k8s-workloads |
+| Python (shop-api, traffic) | 3.12-slim @ `sha256:5b5fe805…` ✅ | modules/k8s-workloads |
+| nginx-unprivileged (shop-frontend) | 1.28.2 @ `sha256:0b31859f…` ✅ | modules/k8s-workloads |
 | Docker Desktop engine | 29.7.2 (installed) | host; WSL 2 backend, mirrored networking (DEC-016) |
 | Falco (Helm chart) | current stable 🎯 | modern eBPF probe |
 | Fluent Bit (Helm chart) | current stable 🎯 | |

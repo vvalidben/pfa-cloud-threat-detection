@@ -23,6 +23,7 @@
 | DEC-014 | Hyper-V VMs created by Terraform (`taliesins/hyperv`) with cloud-init instead of Vagrant | **Accepted** (student, 2026-12-15); supervisor validation pending | 2026-12-15 |
 | DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
 | DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
+| DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Proposed** (prepared 2026-12-17, applied with the workloads) | 2026-12-17 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 
@@ -135,6 +136,18 @@
   - (+) Agents connect; nothing else is reachable from the lab (tested).
   - (−) The platform depends on WSL mirrored mode and Docker Desktop. Fallback SP-2: Wazuh in a VM.
 - **Traces:** ARC-02a, ARC-03, PH2-01, R07, B2, SC-32, F1.
+
+## DEC-017: Workload images and application scope (prepared 2026-12-17)
+- **Context:** The workloads (C-13..C-18) were prepared while the lab could not run (laptop memory). Upstream MinIO stopped publishing community images in October 2025 and archived the repository in April 2026, and a known CVE stays unpatched there.
+- **Decision:**
+  1. **MinIO image.** Use the free Chainguard image `cgr.dev/chainguard/minio` (+ `minio-client`), pinned by digest. This is the fallback DEC-005 already named. Chainguard's free tier only serves `:latest`, so the digest is the version pin.
+  2. **Distroless bootstrap.** The images have no shell, so the MinIO bootstrap job runs one `mc` command per init container, using `MC_HOST_lab`.
+  3. **shop-api.** It uses only the Python standard library (no `pip` in run mode). Orders are stored as invoices in MinIO through SigV4 with a least-privilege `shop-api` key. PostgreSQL holds the synthetic customers and is the V-07 / DB-log target. The app does not talk to PostgreSQL yet: adding a driver needs a built image (deferred).
+  4. **Workload rules.** `pfa_workload_rules.xml` is kept **unmounted** until each rule is tested with `wazuh-logtest` on real lines. A broken rules file would stop analysisd.
+- **Consequences:**
+  - (+) Every image is pinned by digest, every chart by version, and nothing is downloaded in run mode.
+  - (−) The Chainguard `latest` digest moves: re-pinning is a deliberate change. The shop's database integration is simplified.
+- **Traces:** C-13..C-18, DEC-005, LS-04, LS-07, LS-09..11, R19.
 
 ## DEC-012: Second machine policy
 - **Context:** The student is in a binôme and a friend's machine may be available (A6, R21).

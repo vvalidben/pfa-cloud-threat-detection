@@ -23,4 +23,15 @@ foreach ($line in Get-Content -Path $Path) {
 }
 if ($env:AWS_LAB_ACCOUNT_ID) { $env:TF_VAR_account_id = $env:AWS_LAB_ACCOUNT_ID }
 if ($env:AWS_BUDGET_ALERT_EMAIL) { $env:TF_VAR_budget_alert_emails = ConvertTo-Json @($env:AWS_BUDGET_ALERT_EMAIL) -Compress }
+# envs/k8s-workloads secrets (sensitive Terraform variables)
+$workloadVars = @{
+  MINIO_ROOT_PASSWORD        = 'minio_root_password'
+  MINIO_SHOP_API_SECRET_KEY  = 'minio_shop_api_secret_key'
+  POSTGRES_PASSWORD          = 'postgres_password'
+  POSTGRES_SHOP_APP_PASSWORD = 'postgres_shop_app_password'
+}
+foreach ($key in $workloadVars.Keys) {
+  $value = [Environment]::GetEnvironmentVariable($key, 'Process')
+  if ($value) { [Environment]::SetEnvironmentVariable("TF_VAR_$($workloadVars[$key])", $value, 'Process') }
+}
 Write-Output "Loaded $count variables from .env into this session (values not shown)."

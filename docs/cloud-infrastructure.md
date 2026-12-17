@@ -317,6 +317,7 @@ The k8s-baseline plan must be re-run against the real cluster.
 | lab | **Applied** with `lab_mode=build` (then switched to **`run`** on 2026-12-16 after approval: only `host_network` replaced, NAT removed, VM egress to 1.1.1.1 times out, logging re-verified, `plan` = no changes): 22 resources (switch, host network, 4 × seed file + VM + power). bastion, web and k3s running; attacker off. SP-6 failed on the provider path and was resolved by DEC-015 (local PowerShell). Smoke test on the 3 running VMs: cloud-init done, password and root SSH off, ufw default-deny with logging, `pfa-probe` present, tags written. |
 | k8s-baseline | **Applied** 2026-12-16 after explicit approval: plan against the real cluster = 34 to add, 0 change, 0 destroy (identical to the reviewed plan); apply 34 added. `deliberate_weaknesses=true` (V-0x `ci_overprivileged`) |
 | aws | Not applied (awaiting G2 + explicit approval) |
+| k8s-workloads | **Prepared 2026-12-17, not applied**: `validate` OK, offline plan 19 to add (Falco 9.2.2, Fluent Bit 0.59.0, MinIO/PostgreSQL StatefulSets, shop apps, traffic CronJob, MinIO bootstrap job, `storage-internal` NetworkPolicy). Apply needs the VMs (UAC) and build mode (images); approved by the student |
 
 ---
 
