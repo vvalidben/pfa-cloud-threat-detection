@@ -30,6 +30,29 @@ resource "helm_release" "falco" {
       limits   = { memory = "512Mi" }
     }
     podLabels = var.labels
+    # Narrow exceptions for the platform's own, legitimate activity, observed on
+    # 2026-12-20 (52 + 13 events in a few minutes): the Wazuh FIM daemon reading
+    # /etc/shadow, /etc/sudoers... and Fluent Bit's kubernetes filter calling the API.
+    customRules = {
+      "pfa-platform-exceptions.yaml" = <<-EOT
+        - rule: Read sensitive file untrusted
+          exceptions:
+            - name: pfa_wazuh_fim
+              fields: proc.name
+              comps: in
+              values: [wazuh-syscheckd]
+          override:
+            exceptions: append
+        - rule: Contact K8S API Server From Container
+          exceptions:
+            - name: pfa_fluent_bit_metadata
+              fields: container.image.repository
+              comps: in
+              values: [cr.fluentbit.io/fluent/fluent-bit]
+          override:
+            exceptions: append
+      EOT
+    }
   })]
 }
 
@@ -98,8 +121,10 @@ resource "helm_release" "fluent_bit" {
             Format plain
 
         [OUTPUT]
+            # The http input tags records with the request path (/minio -> "minio"),
+            # whatever its Tag option says: match both forms.
             Name file
-            Match minio.audit
+            Match minio*
             Path /var/log/pfa
             File minio-audit.json
             Format plain

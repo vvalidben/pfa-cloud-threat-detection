@@ -23,7 +23,7 @@
 | DEC-014 | Hyper-V VMs created by Terraform (`taliesins/hyperv`) with cloud-init instead of Vagrant | **Accepted** (student, 2026-12-15); supervisor validation pending | 2026-12-15 |
 | DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
 | DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
-| DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Proposed** (prepared 2026-12-17, applied with the workloads) | 2026-12-17 |
+| DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Accepted** (student approved the applies; deployed and verified 2026-12-20) | 2026-12-17 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 

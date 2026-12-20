@@ -34,6 +34,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -400,6 +402,73 @@ class LocalLab:
         # 3. Kubernetes API audit: allowed canary read + denied secrets list
         if reachable.get("vm-k3s"):
             self.k8s_events(t0, wait)
+        # 4. Workload sources (envs/k8s-workloads, roles/web_legacy): one benign, run-unique
+        #    event per source; each must be searchable in the SIEM (--siem).
+        if self.args.workloads:
+            self.workload_events(run_id, reachable)
+
+    def workload_events(self, run_id: str, reachable: dict[str, bool]) -> None:
+        kubeconfig = os.path.expanduser(self.args.kubeconfig)
+        kc = ["kubectl", "--kubeconfig", kubeconfig]
+        marker = f"pfa-verify-{run_id}"
+        if reachable.get("vm-web"):  # LS-04: 404 on a unique path of the legacy site
+            t = time.time()
+            try:
+                urllib.request.urlopen(f"http://{self.hosts['vm-web']}/{marker}", timeout=5)
+            except urllib.error.HTTPError:
+                pass  # 404 is the expected answer
+            except OSError as exc:
+                self.add("availability", "LS-04 legacy web request", FAIL, str(exc)[:160])
+            self.expect_in_siem("Nginx 404 on the run's path (LS-04)", t,
+                                siem_query("100120", t, "vm-web", ("full_log", marker)))
+        if not reachable.get("vm-k3s"):
+            return
+        # LS-10: anonymous request to a bucket named after the run -> 403, audited by MinIO
+        t = time.time()
+        try:
+            urllib.request.urlopen(f"http://{self.hosts['vm-k3s']}:30900/{marker}/", timeout=5)
+        except urllib.error.HTTPError:
+            pass  # AccessDenied is the expected answer
+        except OSError as exc:
+            self.add("availability", "LS-10 MinIO request", FAIL, str(exc)[:160])
+        self.expect_in_siem("MinIO audit: refused request on the run's bucket (LS-10)", t,
+                            siem_query("100141", t, "vm-k3s", match=("data.api.bucket", marker)))
+        # LS-11: failed PostgreSQL login of a run-named user, over the network from a
+        # short-lived client pod in ns shop (allowed by the NetworkPolicies). Not from
+        # inside postgres-0: the image trusts 127.0.0.1 (initdb default), so no password
+        # is checked there. The pod waits 10 s: k3s' policy controller needs a few
+        # seconds to admit a new pod IP (earlier attempts were rejected immediately).
+        t = time.time()
+        user = marker.replace("-", "_")
+        pg_image = ("docker.io/library/postgres:17.12-alpine"
+                    "@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428")
+        conn = f"host=postgres.data.svc.cluster.local user={user} dbname=shop password=wrong-on-purpose connect_timeout=5"
+        pod = {"spec": {"restartPolicy": "Never",
+                        "securityContext": {"runAsNonRoot": True, "runAsUser": 70, "seccompProfile": {"type": "RuntimeDefault"}},
+                        "containers": [{"name": "p", "image": pg_image,
+                                        "command": ["sh", "-c", f'sleep 10; psql "{conn}" -c "select 1"'],
+                                        "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}]}}
+        probe = f"pfa-pgprobe-{run_id}"
+        run(kc + ["-n", "shop", "run", probe, "--restart=Never", f"--image={pg_image}", f"--overrides={json.dumps(pod)}"], timeout=60)
+        run(kc + ["-n", "shop", "wait", "--for=jsonpath={.status.phase}=Failed", f"pod/{probe}", "--timeout=110s"], timeout=120)
+        run(kc + ["-n", "shop", "delete", "pod", probe, "--wait=false"], timeout=60)
+        self.expect_in_siem("PostgreSQL: refused login of the run's user (LS-11)", t,
+                            siem_query("100152", t, "vm-k3s", ("full_log", user)))
+        # LS-09: one order through the API with the run id as User-Agent
+        t = time.time()
+        order = ("import json,urllib.request; urllib.request.urlopen(urllib.request.Request("
+                 f"'http://localhost:8080/api/orders', data=json.dumps({{'items':['TEA-01']}}).encode(), method='POST', "
+                 f"headers={{'User-Agent':'{marker}','Content-Type':'application/json'}}), timeout=10)")
+        run(kc + ["-n", "shop", "exec", "deploy/shop-api", "--", "python", "-c", order], timeout=60)
+        self.expect_in_siem("shop-api order with the run's user agent (LS-09)", t,
+                            siem_query("100151", t, "vm-k3s", ("full_log", marker)))
+        # LS-07: a shell with a terminal in a container -> Falco "Terminal shell in container".
+        # A real TTY is needed (kubectl from a non-interactive session drops -t), so the
+        # exec runs on vm-k3s under `script`.
+        t = time.time()
+        self.ssh("vm-k3s", f"sudo script -qc \"k3s kubectl -n shop exec -it deploy/shop-api -- sh -c 'echo {marker}'\" /dev/null")
+        self.expect_in_siem("Falco: terminal shell in shop-api (LS-07)", t,
+                            siem_query("100131", t, "vm-k3s", ("full_log", "shell was spawned in a container")))
 
     def k8s_events(self, t0: float, wait: float) -> None:
         kubeconfig = os.path.expanduser(self.args.kubeconfig)
@@ -580,6 +649,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--siem", action="store_true",
                     help="also require every generated event to be searchable in the SIEM (wazuh-alerts-*)")
     ap.add_argument("--siem-wait", type=float, default=240, help="seconds to wait for events in the SIEM")
+    ap.add_argument("--workloads", action="store_true",
+                    help="also generate one event per workload source (Nginx, MinIO, PostgreSQL, shop-api, Falco)")
     ap.add_argument("--aws-admin-profile", default=os.environ.get("PFA_AWS_ADMIN_PROFILE"))
     ap.add_argument("--aws-probe-profile", default=os.environ.get("PFA_AWS_PROBE_PROFILE"))
     ap.add_argument("--region", default=os.environ.get("AWS_REGION", "eu-west-3"))

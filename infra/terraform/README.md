@@ -6,7 +6,7 @@ Full documentation: [docs/cloud-infrastructure.md](../../docs/cloud-infrastructu
 |---|---|---|---|
 | `lab/` | Hyper-V switch `pfa-lab`, host IP/NAT/firewall, 4 VMs with cloud-init | base image, admin public key; **elevated** terminal for apply (local PowerShell, DEC-015) | 22, applied 2026-12-16 |
 | `k8s-baseline/` | Namespaces + PSA, RBAC, NetworkPolicies (`deliberate_weaknesses` toggle) | k3s up, `~/.kube/pfa-lab.kubeconfig` | 34, applied 2026-12-16 |
-| `k8s-workloads/` | MinIO (+ bootstrap job: buckets, `shop-api` identity), PostgreSQL, shop-api/frontend + traffic CronJob, Falco, Fluent Bit | k8s-baseline applied; secrets as `TF_VAR_*` (`. scripts/Import-DotEnv.ps1`); lab in **build mode** for image pulls | 19 to add (offline plan 2026-12-17), **not applied** |
+| `k8s-workloads/` | MinIO (+ bootstrap job: buckets, `shop-api` identity), PostgreSQL, shop-api/frontend + traffic CronJob, Falco, Fluent Bit | k8s-baseline applied; secrets as `TF_VAR_*` (`. scripts/Import-DotEnv.ps1`); lab in **build mode** for image pulls | 19, applied (2026-12-20: no drift) |
 | `aws/` *(optional, DEC-001)* | IAM boundary + MFA roles + `/lab/` users, CloudTrail → S3, lab data, SSM decoys, budget | explicit "go", bootstrap admin with MFA, `AWS_PROFILE`, `TF_VAR_account_id` | 39 to add (offline plan) |
 
 Shared modules live in `modules/`; each root has its own local, git-ignored state.

@@ -8,7 +8,7 @@ certs.yml                        input of the certificate generator (one private
 wazuh/ossec.conf                 manager configuration (remote, authd with password, ruleset, aws-s3 wodle disabled)
 wazuh/local_internal_options.conf  decoder field limit 1024, internal log retention 7 d
 wazuh/rules/pfa_ingestion_rules.xml  ingestion/canary rules 100100-100111 (not detections)
-wazuh/rules/pfa_workload_rules.xml   workload sources 100120-100152: PREPARED, not mounted until tested with wazuh-logtest
+wazuh/rules/pfa_workload_rules.xml   workload sources 100120-100152 (Nginx, Falco, MinIO, shop-api, PostgreSQL), logtested + active since 2026-12-20
 indexer/opensearch.yml           TLS, security plugin, audit log, disk watermarks
 indexer/internal_users.tmpl.yml  users as {{HASH:<ENV>}} placeholders (bcrypt at deploy time)
 indexer/ism/pfa-retention.json   retention: 7 d alerts/monitoring/audit, 3 d archives

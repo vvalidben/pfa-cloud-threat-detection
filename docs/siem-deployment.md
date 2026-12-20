@@ -30,7 +30,7 @@ Related: [log-ingestion.md](log-ingestion.md) (collection pipeline, health, rete
 | Component | Image / package | Memory (limit / measured) | Notes |
 |---|---|---|---|
 | Wazuh manager | `wazuh/wazuh-manager:4.14.11` | 1.5 GiB / 577 MiB (with vulnerability detection) | analysisd, remoted, authd, API, bundled Filebeat, vulnerability scanner |
-| Wazuh indexer | `wazuh/wazuh-indexer:4.14.11` | 1.6 GiB / 1.43 GiB | OpenSearch, heap 1 GiB, single node |
+| Wazuh indexer | `wazuh/wazuh-indexer:4.14.11` | 1.25 GiB limit | OpenSearch, heap **768 MiB** (2026-12-20, so the laptop also holds the workloads), single node |
 | Wazuh dashboard | `wazuh/wazuh-dashboard:4.14.11` | 768 MiB / 189 MiB | OpenSearch Dashboards + Wazuh app |
 | Certificate generator | `wazuh/wazuh-certs-generator:0.0.5` | run once | Private CA for one deployment |
 | Wazuh agent | `wazuh-agent_4.14.11-1_amd64.deb` | — | SHA-256 `af1dd6e8…e8e89d` cross-checked against the Wazuh apt index; held at this version |
@@ -192,6 +192,29 @@ The lab stays in **run mode** (no Internet): the agent package is copied from `C
 | Vulnerability detection | `<vulnerability-detection>` on, feed every 12 h, manager `mem_limit` 1.5 GiB | CVE database decompressed and scanner started in 3 min, peak 577 MiB; **12 892 findings** for vm-bastion/web/k3s (138 Critical, 3 453 High) in `wazuh-states-vulnerabilities-*`, computed from the inventories the agents had sent |
 | Real CloudTrail events (AWS track not activated) | Replay of the public flaws.cloud CloudTrail dataset (LS-15) through the built-in AWS rules: `scripts/replay-cloudtrail.py` | 2 000 records replayed → **96 alerts** (rules 80202, 80203, 80253) searchable: **VERIFIED** ([log-ingestion.md §2](log-ingestion.md#2-sources-and-collection)) |
 | Laptop memory | `.wslconfig` `memory=4GB`; the user's other Docker projects (30 containers) set to `restart=no`; `infra/host/Start-PfaLab.ps1` starts VMs → Docker → SIEM in that order | SIEM started with only its 3 containers |
+
+### Workload sources, deployed and verified on 2026-12-20
+
+Verification run 13:32 UTC with `verify-cloud-logging.py --target local --siem --workloads`: **24 PASS**. The only NOT_VERIFIED was vm-bastion, kept off to fit the laptop's memory; its sources were verified on 2026-12-16. Every new source was found in the SIEM with this run's own marker:
+
+| Source | Generated event | Found in SIEM after |
+|---|---|---|
+| LS-04 Nginx | `GET /pfa-verify-<run>` → 404 | 1 s |
+| LS-07 Falco | terminal shell in shop-api (`script`-wrapped `kubectl exec -it` on vm-k3s) | 2 s |
+| LS-09 shop-api | order with `User-Agent: pfa-verify-<run>` | 2 s |
+| LS-10 MinIO audit | anonymous request on bucket `pfa-verify-<run>` → 403 | 3 s |
+| LS-11 PostgreSQL | login of `pfa_verify_<run>` with a wrong password from a client pod → `FATAL` | 13 s (10 s of it is the probe's wait) |
+
+Findings while deploying (all fixed in code):
+
+| # | Symptom | Root cause | Fix |
+|---|---|---|---|
+| W1 | `minio-audit.json` never written although Fluent Bit counted the records | The http input tags records with the request path (`/minio` → `minio`), ignoring its `Tag` option; the output matched `minio.audit` | Output `Match minio*` |
+| W2 | 65 Falco events in minutes from the platform itself | `wazuh-syscheckd` (FIM) reading `/etc/shadow`, `/etc/sudoers*`; Fluent Bit's kubernetes filter calling the API | Two narrow Falco exceptions (process name / image), chart `customRules`; real detections unchanged |
+| W3 | A failed-login test inside `postgres-0` succeeded without a password | The image's initdb trusts 127.0.0.1 inside the pod (remote connections do require SCRAM) | Test from a client pod over the network; loopback trust recorded as R27 |
+| W4 | A new pod was refused by PostgreSQL for a few seconds | k3s' network-policy controller admits a new pod IP after a short delay | The probe waits 10 s; shop-api (long-lived) was never affected |
+| W5 | MinIO logged "connection refused" to Fluent Bit at boot | Start-up order after a host reboot; MinIO retries and delivered once Fluent Bit was up | None needed (audit records verified) |
+| W6 | Falco "Terminal shell" never fired from the verifier | `kubectl exec -t` from a non-interactive session gets no TTY | Run under `script` on vm-k3s |
 
 ### Residual risks
 

@@ -1,8 +1,7 @@
 <!--
-  PFA ingestion rules for the workload sources (prepared 2026-12-17, NOT YET MOUNTED).
-  Activate only after testing each with real lines through wazuh-logtest
-  (PUT /logtest on the manager API), then add the mount + sync entry in
-  config/siem/docker-compose.yml and scripts/siem.py (like pfa_ingestion_rules.xml).
+  PFA ingestion rules for the workload sources. Prepared 2026-12-17; every rule tested
+  with a real line through wazuh-logtest and activated 2026-12-20 (mounted by
+  config/siem/docker-compose.yml, synced by scripts/siem.py bootstrap).
   Not detections: they index the sources and tag them pfa_lsNN for freshness checks.
   IDs: 100120-100159 (local range, after pfa_ingestion_rules.xml).
 -->
@@ -75,8 +74,10 @@
   <rule id="100152" level="3">
     <if_sid>100150</if_sid>
     <field name="kubernetes.namespace_name">^data$</field>
-    <field name="log">authentication failed|no pg_hba.conf entry|connection authorized</field>
-    <description>PostgreSQL: $(log)</description>
+    <!-- FATAL = refused connection (bad password, unknown role, no pg_hba entry).
+         Not "connection authorized": the readiness probe connects every 15 s. -->
+    <field name="log">FATAL: </field>
+    <description>PostgreSQL refused a connection: $(log)</description>
     <group>pfa_ls11,database,</group>
   </rule>
 

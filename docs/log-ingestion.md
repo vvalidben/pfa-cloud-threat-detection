@@ -43,10 +43,16 @@ Collection is defined **per agent group**:
 | (manager) | — | `aws-s3` wodle | — | LS-14 CloudTrail, LS-18 S3 access logs | prepared, **disabled** (AWS track not activated, DEC-001) |
 | (manager) | — | `/var/pfa/replay/cloudtrail-replay.json` (host folder `C:/pfa-lab/replay`, read-only) | json | **LS-15 CloudTrail replay**: real records of the public flaws.cloud dataset (SHA-256 pinned), wrapped exactly like the aws-s3 module output so the **built-in AWS rules** apply; marked `aws.log_info.s3bucket = pfa-replay:flaws.cloud` + `replay_run` | ✅ verified in SIEM 2026-12-17 (2 000 records → 96 alerts: 80202, 80203, 80253) |
 
-The other sources of architecture §6.1 are deployed with their workloads in later sprints:
-- LS-04 Nginx;
-- LS-07..11 Falco, Fluent Bit, MinIO, apps, PostgreSQL;
-- LS-13 CSPM.
+Workload sources, deployed 2026-12-20 (`envs/k8s-workloads`, role `web_legacy`; rules `pfa_workload_rules.xml`, each tested with `wazuh-logtest` on a real line before activation):
+
+| Group | Location | Source | Rule (level) | Status |
+|---|---|---|---|---|
+| `web-sensor` | `/var/log/nginx/access.log` (apache) + `error.log` | LS-04 legacy Nginx | built-in web rules; 100120 canary (5) | ✅ verified in SIEM |
+| `k3s-node` | `/var/log/pfa/falco.json` | LS-07 Falco (modern eBPF, JSON) | 100130 base (0), 100131 Notice+ (3) | ✅ verified in SIEM |
+| `k3s-node` | `/var/log/pfa/containers.json` (Fluent Bit, kubernetes filter) | LS-09 shop-api JSON logs, LS-11 PostgreSQL | 100151 orders (3), 100152 refused DB connection `FATAL` (3) | ✅ verified in SIEM |
+| `k3s-node` | `/var/log/pfa/minio-audit.json` (audit webhook → Fluent Bit) | LS-10 MinIO audit | 100140 base (0), 100141 4xx (3), 100142 config changes (3) | ✅ verified in SIEM |
+
+Still to come: LS-08 CoreDNS query log (needs the CoreDNS `log` plugin) and LS-13 CSPM (detection sprints).
 
 ### 2.1 Forwarding settings (agent)
 

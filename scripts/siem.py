@@ -49,6 +49,12 @@ SOURCES = {
     "LS-05 Suricata": ("pfa_ls05", None),
     "LS-06 K8s API audit": ("pfa_ls06", None),
     "LS-19 ufw blocks": ("pfa_ls19", None),
+    # Workloads (envs/k8s-workloads, roles/web_legacy; pfa_workload_rules.xml)
+    "LS-04 Nginx": ("pfa_ls04", None),
+    "LS-07 Falco": ("pfa_ls07", None),
+    "LS-09 shop-api": ("pfa_ls09", None),
+    "LS-10 MinIO audit": ("pfa_ls10", None),
+    "LS-11 PostgreSQL": ("pfa_ls11", None),
     # Built-in AWS rules (0350-amazon_rules.xml); fed by the dataset replay (LS-15) until
     # the AWS track is activated (LS-14).
     "LS-14/15 CloudTrail": ("aws_cloudtrail", None),
@@ -288,6 +294,7 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
     files = [("etc/ossec.conf", "root:wazuh", "660"),
              ("etc/local_internal_options.conf", "root:wazuh", "640"),
              ("etc/rules/pfa_ingestion_rules.xml", "wazuh:wazuh", "660"),
+             ("etc/rules/pfa_workload_rules.xml", "wazuh:wazuh", "660"),
              ("etc/authd.pass", "root:wazuh", "640")]
     files += [(f"etc/shared/{g}/agent.conf", "wazuh:wazuh", "660") for g in AGENT_GROUPS]
     script = "c=0; "
