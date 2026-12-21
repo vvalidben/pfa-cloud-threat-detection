@@ -4,8 +4,8 @@
  "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
  "cases": [
   {
-   "name": "MinIO: workload key used through the NodePort (host network)",
-   "origin": "derived: real MinIO audit record (shop-api from 10.42.0.1, 2026-12-21) with api.name ListObjectsV2",
+   "name": "MinIO: workload key used successfully through the NodePort (host network)",
+   "origin": "derived: real MinIO audit record (shop-api from 10.42.0.1, 2026-12-21) with api.name GetObject and status 200",
    "source": "LS-10",
    "log_format": "json",
    "location": "/var/log/pfa/minio-audit.json",
@@ -17,17 +17,18 @@
      "event": "",
      "trigger": "incoming",
      "api": {
-      "name": "ListObjectsV2",
+      "name": "GetObject",
       "bucket": "shop-invoices",
-      "status": "Forbidden",
-      "statusCode": 403,
+      "status": "OK",
+      "statusCode": 200,
       "rx": 39,
       "tx": 306,
       "txHeaders": 401,
       "timeToFirstByte": "203992ns",
       "timeToFirstByteInNS": "203992",
       "timeToResponse": "207525ns",
-      "timeToResponseInNS": "207525"
+      "timeToResponseInNS": "207525",
+      "object": "1c76be83-339c-424c-b7ca-ca5e46323fdb.json"
      },
      "remotehost": "10.42.0.1",
      "requestID": "18F31E4ED266D428",

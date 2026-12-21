@@ -212,11 +212,21 @@ def test_runner_wraps_cloudtrail_like_the_wodle():
 
 
 # ---------------------------------------------------------------- results are never invented
-def test_validator_refuses_a_status_without_evidence():
-    # DET-19 has deployment and logtest evidence but no live run: "verified" must be refused
-    problems = validate._status_backed_by_evidence({"DET-19": {"status": "verified"}})
-    assert any("'verified' evidence" in p for p in problems), problems
-    assert validate._status_backed_by_evidence({"DET-19": {"status": "tested"}}) == []
+def test_validator_refuses_a_status_without_evidence(tmp_path, monkeypatch):
+    # A self-contained report: DET-X has deployment and logtest evidence but no live run,
+    # DET-Y has a failed live scenario. Neither may be called "verified".
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "detection-test-results.csv").write_text(
+        "detection,stage,verdict\n"
+        "DET-X,deployed,PASS\nDET-X,tested,PASS\n"
+        "DET-Y,deployed,PASS\nDET-Y,tested,PASS\nDET-Y,verified,PASS\nDET-Y,verified,FAIL\n", encoding="utf-8")
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    problems = validate._status_backed_by_evidence({"DET-X": {"status": "verified"}})
+    assert any("no 'verified' evidence" in p for p in problems), problems
+    assert validate._status_backed_by_evidence({"DET-X": {"status": "tested"}}) == []
+    problems = validate._status_backed_by_evidence({"DET-Y": {"status": "verified"}})
+    assert any("'verified' evidence has non-PASS rows" in p for p in problems), problems
+    assert validate._status_backed_by_evidence({"DET-Z": {"status": "deployed"}})  # no evidence at all
 
 
 def test_committed_statuses_are_backed_by_the_report():

@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-09
 name: Container runtime anomalies
-status: tested
+status: verified
 priority: MUST
 track: local
 threats:
@@ -87,7 +87,8 @@ tests:
 validation:
   date: "2026-12-21"
   logtest: "6/6 (regression 20261221T125426Z)"
-  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  live: "2/2 (live run 20261221T211754Z, detection-tests-live-20261221T211754Z.json)"
+  live_date: "2026-12-21"
   fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
   evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-03

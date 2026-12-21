@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-22
 name: Suspicious outbound network activity
-status: tested
+status: verified
 priority: SHOULD
 track: local
 threats:
@@ -70,7 +70,7 @@ tuning:
 - 'Measured on all 33 584 Suricata events in the index: lab hosts reached public IPs 31 902 times: 31 894 DNS to the two resolvers (excluded) and 8 NTP
   (expected child)'
 - None of the 15 DNS names seen in the lab matches 101222
-- 'Storm control: ignore=300 on 101220, 60 on 101221 (live analysis only)'
+- 'No ignore: on a single-event rule it drops the events of its window (verified live 2026-12-21); the monitor throttle aggregates bursts'
 lab_precondition: none
 test_procedure: 'python scripts/test_detections.py logtest --only DET-22 (live: curl to 203.0.113.10 from vm-web, blocked by the host)'
 false_positives: Package updates or snap refreshes if run mode is left (build mode allows egress); a new resolver or time server not in the allow-lists.
@@ -94,7 +94,8 @@ tests:
 validation:
   date: "2026-12-21"
   logtest: "9/9 (regression 20261221T125426Z)"
-  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  live: "4/4 (live run 20261221T211754Z, detection-tests-live-20261221T211754Z.json)"
+  live_date: "2026-12-21"
   fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
   evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-02 (adapted)

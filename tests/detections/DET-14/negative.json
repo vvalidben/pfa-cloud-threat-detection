@@ -4,6 +4,77 @@
  "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
  "cases": [
   {
+   "name": "MinIO: workload key REFUSED from the host (enumeration, DET-19's job)",
+   "origin": "derived: real MinIO audit record (shop-api 403 from 10.42.0.1, 2026-12-21) with api.name ListObjectsV2",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED266D428",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "100141"
+   ]
+  },
+  {
    "name": "MinIO: workload key used from its pod",
    "origin": "real: SIEM index (lab telemetry 2026-12-21)",
    "source": "LS-10",
@@ -230,7 +301,9 @@
    "expect": [
     "80202",
     "80200"
-   ]
+   ],
+   "live": "silent",
+   "note": "ListBuckets is not in Wazuh's aws-eventnames list: level-0 base rule, nothing indexed (live check: no DET alert, processing proven by a later record)"
   }
  ]
 }

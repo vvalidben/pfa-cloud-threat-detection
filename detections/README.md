@@ -54,18 +54,18 @@ A rule is never "tested" or "verified" because it parses: `validate.py` checks s
 | DET-12 | Public cloud storage exposure | High | LS-10, LS-14/15 | verified |
 | DET-15 | Suspicious IAM activity | Medium | LS-14/15, LS-10, LS-06 | verified |
 | DET-16 | Cloud audit logging disabled or modified | High | LS-14/15, LS-06, LS-10 | verified |
-| DET-19 | Suspicious cloud API enumeration | Medium | LS-06, LS-10, LS-14/15 | tested |
-| DET-03 | Unusual privileged identity creation | High | LS-01, LS-02, LS-06, LS-14/15 | tested |
-| DET-13 | Abnormal object storage access | Medium | LS-10 | tested |
-| DET-22 | Suspicious outbound network activity | Medium | LS-05 | tested |
-| DET-06 | Unusual cloud resource creation | High | LS-06, LS-14/15 | tested |
-| DET-23 | Suspicious Linux process execution | High | LS-01, LS-02 | tested |
-| DET-21 | Monitoring agent disabled | High | LS-12, LS-02, LS-01 | tested |
-| DET-24 | Firewall or security group modification | Medium | LS-01, LS-02, LS-06, LS-14/15 | tested |
-| DET-09 | Container runtime anomalies | High | LS-07 | tested |
-| DET-14 | Suspicious access patterns | Medium | LS-10, LS-06, LS-14/15 | tested |
+| DET-19 | Suspicious cloud API enumeration | Medium | LS-06, LS-10, LS-14/15 | verified |
+| DET-03 | Unusual privileged identity creation | High | LS-01, LS-02, LS-06, LS-14/15 | verified |
+| DET-13 | Abnormal object storage access | Medium | LS-10 | verified |
+| DET-22 | Suspicious outbound network activity | Medium | LS-05 | verified |
+| DET-06 | Unusual cloud resource creation | High | LS-06, LS-14/15 | verified |
+| DET-23 | Suspicious Linux process execution | High | LS-01, LS-02 | verified |
+| DET-21 | Monitoring agent disabled | High | LS-12, LS-02, LS-01 | verified |
+| DET-24 | Firewall or security group modification | Medium | LS-01, LS-02, LS-06, LS-14/15 | verified |
+| DET-09 | Container runtime anomalies | High | LS-07 | verified |
+| DET-14 | Suspicious access patterns | Medium | LS-10, LS-06, LS-14/15 | verified |
 
-The Sprint 8 detections are `tested`, not `verified`: the lab VMs were unreachable on 2026-12-21, so their live scenarios could not run ([docs/detection-engineering.md](../docs/detection-engineering.md)). DET-A1 to A5 (AWS only) are `deprecated`, merged into DET-16, 15, 07, 12 and 19.
+All 15 detections are `verified`: every live scenario passed against the lab and was found in the SIEM index on 2026-12-21 ([docs/detection-engineering.md](../docs/detection-engineering.md), `reports/detection-test-results.csv`). DET-A1 to A5 (AWS only) are `deprecated`, merged into DET-16, 15, 07, 12 and 19.
 
 ## Adding or implementing a detection
 

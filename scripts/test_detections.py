@@ -219,7 +219,9 @@ CORPUS = {  # rule id -> max events (benign telemetry; Suricata, ufw and PAM are
     "100101": 100, "100102": 100, "100103": 100, "80710": 100, "100104": 300, "100105": 50,
     "100106": 900, "100107": 900, "501": 50, "502": 50, "503": 50, "504": 50, "506": 50,
 }
-TEST_MARKERS = ("pfa-dettest", "pfa-falco-check")  # attack simulations of Sprints 7-8, not benign
+# Not benign: attack simulations of Sprints 7-8 and the verifier's canary identity
+# (docs/cloud-audit-logging.md §7), whose refused calls are deliberate (DET-19 live scenario).
+TEST_MARKERS = ("pfa-dettest", "pfa-falco-check", "system:serviceaccount:security:logging-probe")
 
 
 def _format(src: dict) -> str:
@@ -582,6 +584,213 @@ class Live:
                     [{"term": {"agent.name": "vm-k3s"}}, {"term": {"data.userAgent": self.marker}}], t0)
         self.replay_cases("DET-16")
 
+    # ------------------------------------------------------------------ Sprint 8 scenarios
+    def _k8s(self, *filters):
+        return [{"term": {"agent.name": "vm-k3s"}}] + list(filters)
+
+    def _web(self, *filters):
+        return [{"term": {"agent.name": "vm-web"}}] + list(filters)
+
+    def _mp(self, text):
+        return {"match_phrase": {"full_log": text}}
+
+    def det19(self, probe_cfg: Path) -> None:
+        t0 = time.time()
+        for i in range(12):  # 12 refused reads by the probe ServiceAccount within seconds
+            kubectl("-n", ["data", "shop", "storage", "default"][i % 4], "get", "secrets", cfg=probe_cfg)
+        self.expect("DET-19", "positive", "K8s: 12 refused API calls by one ServiceAccount in seconds", ["101190"],
+                    self._k8s({"term": {"data.user.username": "system:serviceaccount:security:logging-probe"}}), t0)
+        app = ("shop-api", self.env["MINIO_SHOP_API_SECRET_KEY"])
+        t1 = time.time()
+        codes = [lab_s3.request(MINIO, "GET", "/shop-invoices/", {"list-type": "2"}, access_key=app[0], secret_key=app[1],
+                                user_agent=f"{self.marker}-enum")[0] for _ in range(12)]
+        self.notes.append(f"DET-19 workload key from the host, 12 listings: HTTP {sorted(set(codes))}")
+        # refused requests are not DET-14 events (successful use only): rule 100141, counted here
+        self.expect("DET-19", "positive", "MinIO: 12 refused calls by the workload key from the host", ["101191"],
+                    self._k8s({"term": {"data.userAgent": f"{self.marker}-enum"}}), t1)
+        self.replay_cases("DET-19")
+
+    def det03(self) -> None:
+        user = f"pdt{self.run_id}"  # short: Linux user names
+        t0 = time.time()
+        rc, out = ssh("vm-web", f"sudo useradd -M -s /usr/sbin/nologin {user} && sudo usermod -aG adm {user} && "
+                                f"sudo usermod -aG users {user} && sudo userdel {user}; id {user} 2>&1 | head -1")
+        self.notes.append(f"DET-03 throwaway user {user} created, added to adm and users, deleted: {out[-60:]}")
+        self.expect("DET-03", "positive", "Linux: local user created (no shell, no password, deleted at once)", ["101031"],
+                    self._web(self._mp(user), {"term": {"rule.id": "101031"}}), t0)
+        adm = self.expect("DET-03", "positive", "Linux: user added to the adm group", ["101032"], self._web(self._mp(user)), t0)
+        # 2946 is level 2 (never indexed): silent by design; the adm event of the same command proves processing
+        benign = self.expect("DET-03", "negative", "Linux: user added to the ordinary group users", [],
+                             self._web(self._mp(f"'{user}' to group 'users'")), t0, silent=True)
+        benign.proof = [adm]
+        rc, out = kubectl("-n", "kube-system", "create", "serviceaccount", f"{self.marker}-sa", "--dry-run=server")
+        self.expect("DET-03", "positive", "K8s: ServiceAccount created in kube-system (server dry run)", ["101034"],
+                    self._k8s(self._mp(f"{self.marker}-sa")), t0)
+        kubectl("-n", "shop", "create", "serviceaccount", f"{self.marker}-app", "--dry-run=server")
+        self.expect("DET-03", "negative", "K8s: ServiceAccount created in shop (server dry run)", ["100113"],
+                    self._k8s(self._mp(f"{self.marker}-app")), t0)
+        self.replay_cases("DET-03")
+
+    def det13(self) -> None:
+        root = (self.env["MINIO_ROOT_USER"], self.env["MINIO_ROOT_PASSWORD"])
+        bucket = f"{self.marker}-b13"
+        s = lambda *a, **kw: lab_s3.request(MINIO, *a, access_key=root[0], secret_key=root[1], user_agent=self.marker, **kw)[0]
+        t0 = time.time()
+        steps = [("create bucket", s("PUT", f"/{bucket}/"))]
+        puts = [s("PUT", f"/{bucket}/obj-{i:02d}.txt", body=b"pfa detection test\n") for i in range(35)]
+        steps.append(("35 PutObject", sorted(set(puts))))
+        policy = {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"AWS": ["*"]}, "Action": ["s3:GetObject"],
+                                                          "Resource": [f"arn:aws:s3:::{bucket}/*"]}]}
+        steps.append(("public policy", s("PUT", f"/{bucket}/", {"policy": ""}, body=json.dumps(policy).encode())))
+        steps.append(("anonymous GET", lab_s3.request(MINIO, "GET", f"/{bucket}/obj-00.txt", user_agent=f"{self.marker}-anon")[0]))
+        steps.append(("policy removed", s("DELETE", f"/{bucket}/", {"policy": ""})))
+        for i in range(35):
+            s("DELETE", f"/{bucket}/obj-{i:02d}.txt")
+        steps.append(("bucket deleted", s("DELETE", f"/{bucket}/")))
+        self.notes.append("DET-13 steps: " + "; ".join(f"{n}={c}" for n, c in steps))
+        self.expect("DET-13", "positive", "MinIO: 35 object writes by one key in seconds", ["101130"],
+                    self._k8s({"term": {"data.api.bucket": bucket}}), t0)
+        self.expect("DET-13", "positive", "MinIO: anonymous read of a temporarily public test bucket", ["101131"],
+                    self._k8s({"term": {"data.userAgent": f"{self.marker}-anon"}}), t0)
+
+    def det22(self) -> None:
+        t0 = time.time()
+        ssh("vm-web", "curl -s -m 3 -o /dev/null http://203.0.113.10/; curl -s -m 3 -o /dev/null http://203.0.113.10:4444/; "
+                      f"getent hosts {self.marker}.ngrok-free.app; getent hosts ntp.ubuntu.com; true")
+        self.notes.append("DET-22: vm-web -> 203.0.113.10:80 and :4444 (blocked by the host), DNS for a marked ngrok name and ntp.ubuntu.com")
+        flt = lambda port: self._web({"term": {"data.dest_ip": "203.0.113.10"}}, {"term": {"data.dest_port": port}})
+        self.expect("DET-22", "positive", "vm-web connects to a public IP on 80 (documentation range, blocked)", ["101220"], flt("80"), t0)
+        self.expect("DET-22", "positive", "vm-web connects to a public IP on 4444", ["101221"], flt("4444"), t0)
+        self.expect("DET-22", "positive", "vm-web resolves an ngrok name", ["101222"],
+                    self._web({"term": {"data.dns.rrname": f"{self.marker}.ngrok-free.app"}}), t0)
+        self.expect("DET-22", "negative", "vm-web resolves ntp.ubuntu.com", ["100107"],
+                    self._web({"term": {"data.dns.rrname": "ntp.ubuntu.com"}}), t0)
+
+    def det06(self) -> None:
+        img = ("docker.io/library/postgres:17.12-alpine"
+               "@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428")
+        t0 = time.time()
+        priv = {"spec": {"hostPID": True, "containers": [{"name": "p", "image": img, "securityContext": {"privileged": True}}]}}
+        rc, out = kubectl("-n", "shop", "run", f"{self.marker}-priv", f"--image={img}", "--restart=Never",
+                          f"--overrides={json.dumps(priv)}", "--dry-run=server")
+        self.notes.append(f"DET-06 privileged pod in shop (server dry run): rc={rc} {out[-140:]}")
+        self.expect("DET-06", "positive", "K8s: privileged hostPID pod in shop (server dry run; admitted or refused)", ["101060", "101061"],
+                    self._k8s(self._mp(f"{self.marker}-priv")), t0)
+        kubectl("-n", "kube-system", "create", "deployment", f"{self.marker}-ks", f"--image={img}", "--dry-run=server")
+        self.expect("DET-06", "positive", "K8s: Deployment created in kube-system by the operator (server dry run)", ["101062"],
+                    self._k8s(self._mp(f"{self.marker}-ks")), t0)
+        ok = {"spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 70, "seccompProfile": {"type": "RuntimeDefault"}},
+                       "containers": [{"name": "p", "image": img, "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}]}}
+        kubectl("-n", "shop", "run", f"{self.marker}-ok", f"--image={img}", "--restart=Never", f"--overrides={json.dumps(ok)}", "--dry-run=server")
+        self.expect("DET-06", "negative", "K8s: restricted pod in shop (server dry run)", ["100116"], self._k8s(self._mp(f"{self.marker}-ok")), t0)
+        self.replay_cases("DET-06")
+
+    def det23(self) -> None:
+        t0 = time.time()
+        m = self.marker
+        ssh("vm-web", f"sudo cp /bin/true /tmp/{m}; sudo /tmp/{m}; sudo rm -f /tmp/{m}; "
+                      f"sudo nc -z -w1 127.0.0.1 22; sudo bash -c 'echo {m} > /dev/tcp/127.0.0.1/9' 2>/dev/null; "
+                      f"sudo touch /var/log/{m}.log; sudo rm -f /var/log/{m}.log; sudo ls /tmp >/dev/null; true")
+        self.notes.append("DET-23: on vm-web a marked copy of /bin/true run from /tmp, nc -z to localhost, /dev/tcp to a closed local port, own /var/log file removed")
+        self.expect("DET-23", "positive", "sudo: program run from /tmp", ["101231"], self._web(self._mp(f"COMMAND=/tmp/{m}")), t0)
+        self.expect("DET-23", "positive", "auditd: root executed a binary from /tmp", ["101235"], self._web({"term": {"data.audit.exe": f"/tmp/{m}"}}), t0)
+        self.expect("DET-23", "positive", "sudo: nc -z (port scan)", ["101234"], self._web(self._mp("nc -z -w1 127.0.0.1 22")), t0)
+        self.expect("DET-23", "positive", "auditd: root executed netcat", ["101236"], self._web({"prefix": {"data.audit.exe": "/usr/bin/nc"}}), t0)
+        self.expect("DET-23", "positive", "sudo: /dev/tcp redirection", ["101230"], self._web(self._mp(f"echo {m} > /dev/tcp/")), t0)
+        self.expect("DET-23", "positive", "sudo: file removed in /var/log", ["101233"], self._web(self._mp(f"/var/log/{m}.log")), t0)
+        self.expect("DET-23", "positive", "auditd: file in /var/log removed by a human", ["101237"], self._web(self._mp(f"{m}.log"), {"term": {"rule.id": "101237"}}), t0)
+        self.expect("DET-23", "negative", "sudo: ls /tmp", ["5402", "5403"], self._web(self._mp("COMMAND=/usr/bin/ls /tmp")), t0)
+
+    def det24(self, probe_cfg: Path) -> None:
+        t0 = time.time()
+        m = self.marker
+        ssh("vm-web", f"sudo ufw allow from 10.10.10.1 to any port 65001 proto tcp comment {m} >/dev/null; "
+                      "sudo ufw delete allow from 10.10.10.1 to any port 65001 proto tcp >/dev/null; "
+                      f"sudo iptables -I INPUT -s 127.0.0.2 -p tcp --dport 65002 -j ACCEPT -m comment --comment {m}; "
+                      f"sudo iptables -D INPUT -s 127.0.0.2 -p tcp --dport 65002 -j ACCEPT -m comment --comment {m}; "
+                      "sudo ufw status >/dev/null; true")
+        self.notes.append("DET-24: ufw rule on unused port 65001 and iptables rule for 127.0.0.2:65002, added then removed")
+        self.expect("DET-24", "positive", "sudo: ufw rule added (unused port, removed at once)", ["101241"], self._web(self._mp(f"comment {m}")), t0)
+        self.expect("DET-24", "positive", "sudo: iptables rule inserted (removed at once)", ["101241"], self._web(self._mp(f"iptables -I INPUT -s 127.0.0.2")), t0)
+        self.expect("DET-24", "positive", "auditd: root ran iptables -I", ["101242"], self._web({"term": {"rule.id": "101242"}}), t0)
+        self.expect("DET-24", "negative", "sudo: ufw status", ["5402", "5403"], self._web(self._mp("COMMAND=/usr/sbin/ufw status")), t0)
+        np = {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy", "metadata": {"name": f"{m}-np", "namespace": "shop"},
+              "spec": {"podSelector": {"matchLabels": {"pfa-dettest": "none"}}, "policyTypes": ["Ingress"]}}
+        run(["kubectl", "--kubeconfig", str(KUBECONFIG), "create", "-f", "-", "--dry-run=server"], stdin=json.dumps(np))
+        self.expect("DET-24", "positive", "K8s: NetworkPolicy created (server dry run)", ["101243"], self._k8s(self._mp(f"{m}-np")), t0)
+        rc, names = kubectl("-n", "shop", "get", "networkpolicy", "-o", "name")
+        target = names.splitlines()[0].split("/")[-1] if rc == 0 and names else "shop-api"
+        kubectl("-n", "shop", "delete", "networkpolicy", target, "--dry-run=server")
+        self.expect("DET-24", "positive", f"K8s: NetworkPolicy {target} deleted (server dry run)", ["101244"],
+                    self._k8s({"term": {"data.objectRef.resource": "networkpolicies"}}, {"term": {"data.verb": "delete"}},
+                              {"term": {"data.user.username": "system:admin"}}), t0)
+        kubectl("-n", "shop", "delete", "networkpolicy", target, "--dry-run=server", cfg=probe_cfg)
+        self.expect("DET-24", "positive", "K8s: NetworkPolicy deletion refused for the probe ServiceAccount", ["101245"],
+                    self._k8s({"term": {"data.objectRef.resource": "networkpolicies"}},
+                              {"term": {"data.user.username": "system:serviceaccount:security:logging-probe"}}), t0)
+        self.replay_cases("DET-24")
+
+    def det09(self) -> None:
+        t0 = time.time()
+        ssh("vm-k3s", f"sudo script -qc \"k3s kubectl -n shop exec -it deploy/shop-api -- sh -c 'echo {self.marker}'\" /dev/null")
+        kubectl("-n", "shop", "exec", "deploy/shop-api", "--", "sh", "-c", f"find / -name id_rsa 2>/dev/null; echo {self.marker}")
+        self.notes.append("DET-09: interactive shell in shop-api (marked, not a sanctioned test marker) and a private-key search")
+        self.expect("DET-09", "positive", "Falco: interactive shell in a workload container", ["101092"], self._k8s(self._mp(f"echo {self.marker}")), t0)
+        self.expect("DET-09", "positive", "Falco Warning or higher during a private-key search", ["101091", "101090"],
+                    self._k8s({"terms": {"rule.groups": ["falco"]}}), t0)
+
+    def det14(self, probe_cfg: Path) -> None:
+        app = ("shop-api", self.env["MINIO_SHOP_API_SECRET_KEY"])
+        t0 = time.time()
+        # a read-only GET of an object the workload wrote (name taken from its own audit trail)
+        q = {"size": 1, "sort": [{"timestamp": "desc"}], "_source": ["data.api.object"],
+             "query": {"bool": {"filter": [{"term": {"rule.id": "100143"}}, {"term": {"data.accessKey": "shop-api"}},
+                                           {"term": {"data.api.name": "PutObject"}}]}}}
+        status, body = siem.http("POST", f"{siem.INDEXER}/wazuh-alerts-*/_search", *self.admin, body=q)
+        hits = body.get("hits", {}).get("hits", []) if status == 200 else []
+        obj = hits[0]["_source"]["data"]["api"]["object"] if hits else "none"
+        code = lab_s3.request(MINIO, "GET", f"/shop-invoices/{obj}", access_key=app[0], secret_key=app[1], user_agent=f"{self.marker}-np")[0]
+        self.notes.append(f"DET-14 workload key used from the host to read shop-invoices/{obj[:12]}...: HTTP {code}")
+        self.expect("DET-14", "positive", "MinIO: workload key used from the host network", ["101140"],
+                    self._k8s({"term": {"data.userAgent": f"{self.marker}-np"}}), t0)
+        rc, token = kubectl("-n", "shop", "create", "token", "default", "--duration=10m")
+        if rc == 0:
+            import yaml
+            cluster = yaml.safe_load(KUBECONFIG.read_text(encoding="utf-8"))["clusters"][0]
+            cfg = {"apiVersion": "v1", "kind": "Config", "clusters": [cluster], "users": [{"name": "u", "user": {"token": token.strip()}}],
+                   "contexts": [{"name": "c", "context": {"cluster": cluster["name"], "user": "u"}}], "current-context": "c"}
+            path = probe_cfg.parent / "shop-default.kubeconfig"
+            path.write_text(json.dumps(cfg), encoding="utf-8")
+            kubectl("auth", "whoami", cfg=path)  # allowed for every token: a SUCCESSFUL use from outside
+            path.unlink()
+        self.notes.append(f"DET-14 token for shop/default (10 min) used from the host: rc={rc}")
+        self.expect("DET-14", "positive", "K8s: workload ServiceAccount token used from the host", ["101141"],
+                    self._k8s({"term": {"data.user.username": "system:serviceaccount:shop:default"}}), t0)
+        kubectl("-n", "security", "get", "secrets", cfg=probe_cfg)
+        self.expect("DET-14", "negative", "K8s: the verifier's probe token from the host (excluded)", ["100112", "101190"],
+                    self._k8s({"term": {"data.user.username": "system:serviceaccount:security:logging-probe"}}), t0)
+        self.replay_cases("DET-14")
+
+    def det21(self) -> None:
+        t0 = time.time()
+        m = self.marker
+        # The agent loses what it has not shipped when it stops (verified 2026-12-21): the config
+        # writes and the sudo commands go first, the stop comes 30 s later. The sudo rule is
+        # checked with "systemctl kill -s SIGCONT wazuh-agent" (matches 101214, harmless to a
+        # running process): the line of a real "systemctl stop" is written as the agent dies.
+        rc, out = ssh("vm-web", f"sudo touch /etc/audit/rules.d/{m}.rules; sudo rm -f /etc/audit/rules.d/{m}.rules; "
+                                f"test -d /etc/rsyslog.d && (sudo touch /etc/rsyslog.d/{m}.conf; sudo rm -f /etc/rsyslog.d/{m}.conf; echo rsyslog-ok); "
+                                "sudo systemctl status wazuh-agent --no-pager >/dev/null; sudo systemctl kill -s SIGCONT wazuh-agent; "
+                                "sleep 30; sudo systemctl stop wazuh-agent; sleep 5; sudo systemctl start wazuh-agent; systemctl is-active wazuh-agent")
+        self.notes.append(f"DET-21: audit and rsyslog config files touched and removed, wazuh-agent stopped 5 s on vm-web: {out[-40:]}")
+        self.expect("DET-21", "positive", "Wazuh agent stopped (vm-web, 5 s)", ["101210"], [self._mp("vm-web")], t0)
+        self.expect("DET-21", "positive", "sudo: systemctl kill wazuh-agent (harmless SIGCONT)", ["101214"], self._web(self._mp("systemctl kill -s SIGCONT wazuh-agent")), t0)
+        self.expect("DET-21", "positive", "auditd: audit rules directory written", ["101212"], self._web(self._mp(f"{m}.rules")), t0)
+        if "rsyslog-ok" in out:
+            self.expect("DET-21", "positive", "auditd: rsyslog configuration written", ["101213"], self._web(self._mp(f"{m}.conf")), t0)
+        self.expect("DET-21", "negative", "sudo: systemctl status wazuh-agent", ["5402", "5403"],
+                    self._web(self._mp("systemctl status wazuh-agent")), t0)
+
     def probe_kubeconfig(self, tmp: Path) -> Path:
         """Token-only kubeconfig for the low-privilege probe SA (as verify-cloud-logging.py)."""
         import yaml
@@ -610,6 +819,13 @@ def cmd_live(dets: list[str], wait: float) -> tuple[int, list[dict], Live]:
             live.det15(probe)
         if "DET-16" in dets:
             live.det16(probe)
+        for det, fn in (("DET-19", lambda: live.det19(probe)), ("DET-03", live.det03), ("DET-13", live.det13),
+                        ("DET-22", live.det22), ("DET-06", live.det06), ("DET-23", live.det23),
+                        ("DET-24", lambda: live.det24(probe)), ("DET-09", live.det09), ("DET-14", lambda: live.det14(probe))):
+            if det in dets:
+                fn()
+        if "DET-21" in dets:  # after the other vm-web scenarios: it stops the agent for 5 s
+            live.det21()
         if "DET-01" in dets:  # last: it waits out a correlation window
             live.det01()
     live.verify()

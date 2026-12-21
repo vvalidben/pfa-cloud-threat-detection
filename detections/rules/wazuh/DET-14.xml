@@ -2,7 +2,7 @@
   DET-14 Suspicious access patterns (Sprint 8). Spec: detections/rules/sigma/DET-14.yml,
   metadata: detections/metadata/DET-14.yml, tests: tests/detections/DET-14/.
   A valid credential used where or how it should not be.
-    101140  MinIO: the workload key shop-api used from outside the pod network (the node gateway
+    101140  MinIO: the workload key shop-api used SUCCESSFULLY from outside the pod network (the node gateway
             10.42.0.1, i.e. through the NodePort from the host network, or a non-pod address)
     101141  K8s: a ServiceAccount token used from outside the pod network (stolen token replayed
             from a workstation); the logging verifier's probe is the only expected exception
@@ -10,15 +10,19 @@
   Level 9 (Medium band), not 10: these rules see events that the level-10/12 DET-12/15/16
   "refused" rules must keep (rules competing for one event run highest level first); the
   "Detection rule fired" monitor alerts from level 9.
-  ignore="300" on 101142: the dataset's root sessions make hundreds of calls (live only).
+  No ignore (a single-event rule with ignore drops the events of its window, verified live):
+  bursts are aggregated by the monitor throttle (one e-mail per 10 minutes).
 -->
 <group name="pfa_det,det_14,access_pattern,">
 
-  <!-- ignore="300" (live analysis only): after the first alert, further requests of a burst fall
-       through to the visibility rules, where DET-19 counts the refusals -->
-  <rule id="101140" level="9" ignore="300">
+  <!-- Successful use only: refused requests fall to the refusal rule 100141, where DET-19 counts
+       them as enumeration (a stolen key that works vs. a stolen key that probes). No ignore:
+       verified live on 2026-12-21, ignore on a single-event rule DROPS the matching events of
+       the window (12 requests -> 1 alert, 11 events in neither alerts.json nor the index). -->
+  <rule id="101140" level="9">
     <if_sid>100140</if_sid>
     <field name="accessKey">^shop-api$</field>
+    <field name="api.statusCode">^2\d\d$</field>
     <field name="remotehost" type="pcre2">^(?!10\.42\.)|^10\.42\.\d+\.1$</field>
     <description>DET-14 Suspicious access pattern: workload key shop-api used from $(remotehost) (outside the pod network): $(api.name) $(api.bucket) -> $(api.statusCode)</description>
     <mitre>
@@ -27,7 +31,7 @@
     <group>pfa_ls10,minio_audit,</group>
   </rule>
 
-  <rule id="101141" level="9" ignore="300">
+  <rule id="101141" level="9">
     <if_sid>100110</if_sid>
     <field name="user.username" type="pcre2">^system:serviceaccount:(?!security:logging-probe$)(?!kube-system:)</field>
     <field name="sourceIPs" type="pcre2" negate="yes">"10\.42\.|"127\.0\.0\.1"</field>
@@ -39,7 +43,7 @@
     <group>pfa_ls06,k8s_audit,</group>
   </rule>
 
-  <rule id="101142" level="9" ignore="300">
+  <rule id="101142" level="9">
     <if_sid>80200</if_sid>
     <field name="aws.source">^cloudtrail$</field>
     <field name="aws.userIdentity.type">^Root$</field>

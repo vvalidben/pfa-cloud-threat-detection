@@ -1483,9 +1483,9 @@
    ]
   },
   {
-   "name": "AWS: 9 AccessDenied for one IAM user",
+   "name": "AWS: 9 AccessDenied for one IAM user (backup), below the threshold",
    "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
-   "why": "below the threshold",
+   "why": "below the threshold; a different identity from the positive case, so the two replays never add up",
    "source": "LS-15",
    "wrap": "cloudtrail",
    "log_format": "json",
@@ -1494,253 +1494,253 @@
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "055540bec-0feb-4dff-8d8f-755dc3ef8cc8",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetAccountSettings",
+      "userAgent": "[aws-cli/1.11.47 Python/2.7.3 Linux/3.2.0-4-amd64 botocore/1.5.10]",
+      "eventID": "0dafc2f8-066b-4ebb-8d1c-fccd80a1f66e",
+      "errorMessage": "Access Denied",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetAccountSettings08306",
-      "eventSource": "lambda.amazonaws.com",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-west-2",
-      "requestID": "3cb783bb-fd8b-11e6-ae2a-e9d631617803",
+      "requestID": "E3B1D533A64C975B",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T07:55:14Z"
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T21:15:12Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "2a00b1e3-7f8e-43b2-bb0c-ba13b0ff9681",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userAgent": "[aws-cli/1.11.47 Python/2.7.3 Linux/3.2.0-4-amd64 botocore/1.5.10]",
+      "eventID": "d5f5a993-c85f-474d-afd8-403159a8e1a",
+      "errorMessage": "Access Denied",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetFunction202224v2",
-      "eventSource": "lambda.amazonaws.com",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-west-2",
-      "requestID": "4f7b7070-fd8b-11e6-8eef-02a3d76e15c4",
+      "requestID": "3D602010F2D47E419",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T07:55:45Z"
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T21:17:05Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "2837c7d4-e536-4156-ba9c-51321f09d4ec",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level7",
+      "userAgent": "[aws-cli/1.11.47 Python/2.7.3 Linux/3.2.0-4-amd64 botocore/1.5.10]",
+      "eventID": "d211213-c9cb-4c40-add0-83ee28e7ca0e",
+      "errorMessage": "Access Denied",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetFunction202224v2",
-      "eventSource": "lambda.amazonaws.com",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-west-2",
-      "requestID": "506102be-fd8b-11e6-9d9a-d4305db9e52e",
+      "requestID": "12C3695CA7ECA94F",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T07:55:52Z"
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T21:19:02Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "e4d52b73-267c-4e63-9c6b-de575f25ffa7",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userAgent": "[aws-cli/1.11.47 Python/2.7.3 Linux/3.2.0-4-amd64 botocore/1.5.10]",
+      "eventID": "134e8157-19c8-489d-9fd1-249cb88d4ade",
+      "errorMessage": "Access Denied",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetFunction202224v2",
-      "eventSource": "lambda.amazonaws.com",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-west-2",
-      "requestID": "5fb668d4-fd8b-11e6-baa1-353d749890",
+      "requestID": "2E3142D6C4A62F4D",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T07:56:12Z"
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T21:19:17Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "1af6b780-a8a2-47ed-a774-f035c2f62d21",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::811596193553:role/service-role/Level6",
+      "userAgent": "[aws-cli/1.11.47 Python/2.7.3 Linux/3.2.0-4-amd64 botocore/1.5.10]",
+      "eventID": "f7acd714-74f9-49a8-8b7b-511e0d48892e",
+      "errorMessage": "Access Denied",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "AssumeRole",
-      "eventSource": "sts.amazonaws.com",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "62B1CB646AE015ED",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T21:21:06Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.13 Python/3.5.2+ Linux/4.6.0-kali1-686-pae botocore/1.4.70",
+      "eventID": "72b3c5c7-cf6d-4e96-9558-8d79282e36ed",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/backup is not authorized to perform: iam:ListAccountAliases",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "136.195.245.225",
+      "eventName": "ListAccountAliases",
+      "eventSource": "iam.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-east-1",
-      "requestID": "17adbf26-fd8c-11e6-a65a-139ce263eae1",
+      "requestID": "2b6a8348-fd3a-11e6-a37e-e995354de2db",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T08:01:21Z"
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-27T22:14:55Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "503fec03-3953-471c-95c6-0ce6a2e79f5d",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::811596193553:role/service-role/Level6",
+      "userAgent": "aws-cli/1.11.54 Python/2.7.12 Linux/4.9.8-moby botocore/1.5.17",
+      "eventID": "2b8dc831-e1c5-4888-80d5-e40436eaeaa",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/backup is not authorized to perform: iam:ListRoles on resource: arn:aws:iam::811596193553:role/",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "AssumeRole",
-      "eventSource": "sts.amazonaws.com",
+      "sourceIPAddress": "253.112.98.10",
+      "eventName": "ListRoles",
+      "eventSource": "iam.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
       "awsRegion": "us-east-1",
-      "requestID": "28cd9839-fd8c-11e6-a8d4-0bb00d1703a9",
+      "requestID": "2374e148-fd42-11e6-8649-d3eeaa03ac0e",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T08:01:50Z"
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-27T23:11:58Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "6036b7f5-a6a5-41de-b528-3834fef9e174",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:ListAliases on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userAgent": "aws-cli/1.11.54 Python/2.7.12 Linux/4.9.8-moby botocore/1.5.17",
+      "eventID": "551805c6e-aa3c-448d-9462-94fe0cad96da",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/backup is not authorized to perform: iam:GetUser on resource: arn:aws:iam::811596193553:user/backup",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "ListAliases202224",
-      "eventSource": "lambda.amazonaws.com",
+      "sourceIPAddress": "253.112.98.10",
+      "eventName": "GetUser",
+      "eventSource": "iam.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
-      "awsRegion": "us-west-2",
-      "requestID": "7684cef5-fd8d-11e6-a20a-c13fd6591488",
+      "awsRegion": "us-east-1",
+      "requestID": "96707b7e-fd42-11e6-8674-4f67a9be7265",
       "responseElements": null,
-      "eventVersion": "1.05",
-      "eventTime": "2017-02-28T08:11:10Z"
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-27T23:12:33Z"
      }
     },
     {
      "file": "flaws_cloudtrail00.json.gz",
      "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "9d4c1297-34c8-4610-8b90-897c95ec942f",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: apigateway:GET on resource: arn:aws:apigateway:us-west-2::/restapis",
+      "userAgent": "aws-cli/1.11.54 Python/2.7.12 Linux/4.9.8-moby botocore/1.5.17",
+      "eventID": "202d946e-945b-4fcd-8c7b-04d238b88d83",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/backup is not authorized to perform: iam:ListUserPolicies on resource: user backup",
       "userIdentity": {
        "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
        "accountId": "811596193553",
        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
+       "userName": "backup"
       },
       "eventType": "AwsApiCall",
       "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetRestApis",
-      "eventSource": "apigateway.amazonaws.com",
+      "sourceIPAddress": "253.112.98.10",
+      "eventName": "ListUserPolicies",
+      "eventSource": "iam.amazonaws.com",
       "recipientAccountId": "811596193553",
       "requestParameters": null,
-      "awsRegion": "us-west-2",
-      "requestID": "b4f02537-fd8e-11e6-9378-d5e91190f79",
+      "awsRegion": "us-east-1",
+      "requestID": "7d67eb32-fd42-11e6-a3f0-344166d261dae",
       "responseElements": null,
-      "eventVersion": "1.04",
-      "eventTime": "2017-02-28T08:20:04Z"
-     }
-    },
-    {
-     "file": "flaws_cloudtrail00.json.gz",
-     "record": {
-      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
-      "eventID": "71a36a9d-ee13-4cc8-901f-ea0171834f36",
-      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: apigateway:GET on resource: arn:aws:apigateway:us-west-2::/restapis",
-      "userIdentity": {
-       "type": "IAMUser",
-       "principalId": "AIDADO2GQD0K8TEF7KW1V",
-       "arn": "arn:aws:iam::811596193553:user/Level6",
-       "accountId": "811596193553",
-       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
-       "userName": "Level6"
-      },
-      "eventType": "AwsApiCall",
-      "errorCode": "AccessDenied",
-      "sourceIPAddress": "137.53.124.9",
-      "eventName": "GetRestApis",
-      "eventSource": "apigateway.amazonaws.com",
-      "recipientAccountId": "811596193553",
-      "requestParameters": null,
-      "awsRegion": "us-west-2",
-      "requestID": "b79cf8ce-fd8e-11e6-93b1-113faaa4706a",
-      "responseElements": null,
-      "eventVersion": "1.04",
-      "eventTime": "2017-02-28T08:20:08Z"
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-27T23:14:29Z"
      }
     }
    ],

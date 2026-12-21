@@ -1,45 +1,45 @@
 technique_id,technique_name,tactics,legacy_ids,threats,coverage,detections,planned_detections,wazuh_rule_ids,log_sources
-T1041,Exfiltration Over C2 Channel,Exfiltration,,,tested,DET-22 (tested),,101220; 101221; 101222,LS-05
-T1046,Network Service Discovery,Discovery,,TM-04,tested,DET-23 (tested),DET-17,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
-T1059.004,Command and Scripting Interpreter: Unix Shell,Execution,,TM-05,tested,DET-09 (tested); DET-23 (tested),,101090; 101091; 101092; 101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02; LS-07
+T1041,Exfiltration Over C2 Channel,Exfiltration,,,verified,DET-22 (verified),,101220; 101221; 101222,LS-05
+T1046,Network Service Discovery,Discovery,,TM-04,verified,DET-23 (verified),DET-17,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
+T1059.004,Command and Scripting Interpreter: Unix Shell,Execution,,TM-05,verified,DET-09 (verified); DET-23 (verified),,101090; 101091; 101092; 101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02; LS-07
 T1069,Permission Groups Discovery,Discovery,,TM-04,gap,,,,
-T1070.003,Indicator Removal: Clear Command History,Stealth,,,tested,DET-23 (tested),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
-T1071,Application Layer Protocol,Command and Control,,,tested,DET-22 (tested),DET-18,101220; 101221; 101222,LS-05
+T1070.003,Indicator Removal: Clear Command History,Stealth,,,verified,DET-23 (verified),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
+T1071,Application Layer Protocol,Command and Control,,,verified,DET-22 (verified),DET-18,101220; 101221; 101222,LS-05
 T1078,Valid Accounts,"Stealth, Persistence, Privilege Escalation, Initial Access",,TM-02,planned,,DET-02; DET-20,,
-T1078.004,Valid Accounts: Cloud Accounts,"Stealth, Persistence, Privilege Escalation, Initial Access",,TM-01; TM-04; TM-06,tested,DET-14 (tested),,101140; 101141; 101142,LS-06; LS-10; LS-14; LS-15
-T1087.004,Account Discovery: Cloud Account,Discovery,,TM-04,tested,DET-19 (tested),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
+T1078.004,Valid Accounts: Cloud Accounts,"Stealth, Persistence, Privilege Escalation, Initial Access",,TM-01; TM-04; TM-06,verified,DET-14 (verified),,101140; 101141; 101142,LS-06; LS-10; LS-14; LS-15
+T1087.004,Account Discovery: Cloud Account,Discovery,,TM-04,verified,DET-19 (verified),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
 T1098.001,Account Manipulation: Additional Cloud Credentials,"Persistence, Privilege Escalation",,TM-01,verified,DET-15 (verified),,101150; 101151; 101152; 101153; 101154; 101155,LS-06; LS-10; LS-14; LS-15
-T1098.003,Account Manipulation: Additional Cloud Roles,"Persistence, Privilege Escalation",,,verified,DET-03 (tested); DET-07 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037; 101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-02; LS-06; LS-14; LS-15
+T1098.003,Account Manipulation: Additional Cloud Roles,"Persistence, Privilege Escalation",,,verified,DET-03 (verified); DET-07 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037; 101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-02; LS-06; LS-14; LS-15
 T1098.004,Account Manipulation: SSH Authorized Keys,"Persistence, Privilege Escalation",,,planned,,DET-04,,
 T1098.006,Account Manipulation: Additional Container Cluster Roles,"Persistence, Privilege Escalation",,,verified,DET-07 (verified),,101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-06; LS-14; LS-15
-T1098.007,Account Manipulation: Additional Local or Domain Groups,"Persistence, Privilege Escalation",,,tested,DET-03 (tested),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
-T1105,Ingress Tool Transfer,Command and Control,,,tested,DET-23 (tested),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
+T1098.007,Account Manipulation: Additional Local or Domain Groups,"Persistence, Privilege Escalation",,,verified,DET-03 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
+T1105,Ingress Tool Transfer,Command and Control,,,verified,DET-23 (verified),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
 T1110,Brute Force,Credential Access,,,planned,,DET-20,,
 T1110.001,Brute Force: Password Guessing,Credential Access,,TM-02,verified,DET-01 (verified),DET-02,101010; 101011; 101012,LS-01
 T1110.003,Brute Force: Password Spraying,Credential Access,,,verified,DET-01 (verified),,101010; 101011; 101012,LS-01
-T1136.001,Create Account: Local Account,Persistence,,TM-01,tested,DET-03 (tested),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
+T1136.001,Create Account: Local Account,Persistence,,TM-01,verified,DET-03 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
 T1136.003,Create Account: Cloud Account,Persistence,,,verified,DET-15 (verified),,101150; 101151; 101152; 101153; 101154; 101155,LS-06; LS-10; LS-14; LS-15
-T1496.001,Resource Hijacking: Compute Hijacking,Impact,,TM-05,tested,DET-06 (tested),DET-10,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
-T1530,Data from Cloud Storage,Collection,,TM-03; TM-06,verified,DET-12 (verified); DET-13 (tested),,101120; 101121; 101122; 101123; 101124; 101125; 101130; 101131,LS-10; LS-14; LS-15
+T1496.001,Resource Hijacking: Compute Hijacking,Impact,,TM-05,verified,DET-06 (verified),DET-10,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
+T1530,Data from Cloud Storage,Collection,,TM-03; TM-06,verified,DET-12 (verified); DET-13 (verified),,101120; 101121; 101122; 101123; 101124; 101125; 101130; 101131,LS-10; LS-14; LS-15
 T1537,Transfer Data to Cloud Account,Exfiltration,,TM-06,gap,,,,
-T1548.003,Abuse Elevation Control Mechanism: Sudo and Sudo Caching,Privilege Escalation,,,verified,DET-03 (tested); DET-07 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037; 101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-02; LS-06; LS-14; LS-15
-T1550.001,Use Alternate Authentication Material: Application Access Token,Lateral Movement,,,tested,DET-14 (tested),,101140; 101141; 101142,LS-06; LS-10; LS-14; LS-15
+T1548.003,Abuse Elevation Control Mechanism: Sudo and Sudo Caching,Privilege Escalation,,,verified,DET-03 (verified); DET-07 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037; 101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-02; LS-06; LS-14; LS-15
+T1550.001,Use Alternate Authentication Material: Application Access Token,Lateral Movement,,,verified,DET-14 (verified),,101140; 101141; 101142,LS-06; LS-10; LS-14; LS-15
 T1552.001,Unsecured Credentials: Credentials In Files,Credential Access,,TM-02,planned,,DET-04,,
 T1552.007,Unsecured Credentials: Container API,Credential Access,,TM-02,planned,,DET-08,,
 T1555.006,Credentials from Password Stores: Cloud Secrets Management Stores,Credential Access,,TM-02,planned,,DET-A6,,
-T1571,Non-Standard Port,Command and Control,,,tested,DET-22 (tested),,101220; 101221; 101222,LS-05
-T1572,Protocol Tunneling,Command and Control,,,tested,DET-22 (tested),,101220; 101221; 101222,LS-05
-T1578.002,Modify Cloud Compute Infrastructure: Create Cloud Instance,Defense Impairment,,,tested,DET-06 (tested),,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
-T1580,Cloud Infrastructure Discovery,Discovery,,TM-04,tested,DET-19 (tested),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
-T1609,Container Administration Command,Execution,,TM-04,tested,DET-09 (tested),DET-05,101090; 101091; 101092,LS-07
-T1610,Deploy Container,Execution,,TM-05,tested,DET-06 (tested),,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
-T1611,Escape to Host,Privilege Escalation,,TM-05,tested,DET-06 (tested); DET-09 (tested),DET-11,101060; 101061; 101062; 101063; 101065; 101090; 101091; 101092,LS-06; LS-07; LS-14; LS-15
-T1613,Container and Resource Discovery,Discovery,,TM-04,tested,DET-19 (tested),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
-T1619,Cloud Storage Object Discovery,Discovery,,,tested,DET-13 (tested); DET-19 (tested),,101130; 101131; 101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
-T1649,Steal or Forge Authentication Certificates,Credential Access,,,tested,DET-03 (tested),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
-T1685,Disable or Modify Tools,Defense Impairment,T1562.001,TM-07,verified,DET-16 (verified); DET-21 (tested),,101160; 101161; 101162; 101163; 101164; 101165; 101166; 101210; 101211; 101212; 101213; 101214,LS-01; LS-02; LS-06; LS-10; LS-12; LS-14; LS-15
+T1571,Non-Standard Port,Command and Control,,,verified,DET-22 (verified),,101220; 101221; 101222,LS-05
+T1572,Protocol Tunneling,Command and Control,,,verified,DET-22 (verified),,101220; 101221; 101222,LS-05
+T1578.002,Modify Cloud Compute Infrastructure: Create Cloud Instance,Defense Impairment,,,verified,DET-06 (verified),,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
+T1580,Cloud Infrastructure Discovery,Discovery,,TM-04,verified,DET-19 (verified),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
+T1609,Container Administration Command,Execution,,TM-04,verified,DET-09 (verified),DET-05,101090; 101091; 101092,LS-07
+T1610,Deploy Container,Execution,,TM-05,verified,DET-06 (verified),,101060; 101061; 101062; 101063; 101065,LS-06; LS-14; LS-15
+T1611,Escape to Host,Privilege Escalation,,TM-05,verified,DET-06 (verified); DET-09 (verified),DET-11,101060; 101061; 101062; 101063; 101065; 101090; 101091; 101092,LS-06; LS-07; LS-14; LS-15
+T1613,Container and Resource Discovery,Discovery,,TM-04,verified,DET-19 (verified),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
+T1619,Cloud Storage Object Discovery,Discovery,,,verified,DET-13 (verified); DET-19 (verified),,101130; 101131; 101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
+T1649,Steal or Forge Authentication Certificates,Credential Access,,,verified,DET-03 (verified),,101030; 101031; 101032; 101033; 101034; 101035; 101036; 101037,LS-01; LS-02; LS-06; LS-14; LS-15
+T1685,Disable or Modify Tools,Defense Impairment,T1562.001,TM-07,verified,DET-16 (verified); DET-21 (verified),,101160; 101161; 101162; 101163; 101164; 101165; 101166; 101210; 101211; 101212; 101213; 101214,LS-01; LS-02; LS-06; LS-10; LS-12; LS-14; LS-15
 T1685.002,Disable or Modify Tools: Disable or Modify Cloud Log,Defense Impairment,T1562.008,TM-07,verified,DET-16 (verified),,101160; 101161; 101162; 101163; 101164; 101165; 101166,LS-06; LS-10; LS-14; LS-15
-T1685.004,Disable or Modify Tools: Disable or Modify Linux Audit System Log,Defense Impairment,T1562.012,,tested,DET-21 (tested),,101210; 101211; 101212; 101213; 101214,LS-01; LS-02; LS-12
-T1685.006,Disable or Modify Tools: Clear Linux or Mac System Logs,Defense Impairment,T1070.002,TM-07,tested,DET-23 (tested),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
-T1686,Disable or Modify System Firewall,Defense Impairment,T1562.004,,tested,DET-24 (tested),,101240; 101241; 101242; 101243; 101244; 101245; 101246; 101247; 101248,LS-01; LS-02; LS-06; LS-14; LS-15
-T1686.001,Disable or Modify System Firewall: Cloud Firewall,Defense Impairment,T1562.007,,tested,DET-24 (tested),,101240; 101241; 101242; 101243; 101244; 101245; 101246; 101247; 101248,LS-01; LS-02; LS-06; LS-14; LS-15
+T1685.004,Disable or Modify Tools: Disable or Modify Linux Audit System Log,Defense Impairment,T1562.012,,verified,DET-21 (verified),,101210; 101211; 101212; 101213; 101214,LS-01; LS-02; LS-12
+T1685.006,Disable or Modify Tools: Clear Linux or Mac System Logs,Defense Impairment,T1070.002,TM-07,verified,DET-23 (verified),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
+T1686,Disable or Modify System Firewall,Defense Impairment,T1562.004,,verified,DET-24 (verified),,101240; 101241; 101242; 101243; 101244; 101245; 101246; 101247; 101248,LS-01; LS-02; LS-06; LS-14; LS-15
+T1686.001,Disable or Modify System Firewall: Cloud Firewall,Defense Impairment,T1562.007,,verified,DET-24 (verified),,101240; 101241; 101242; 101243; 101244; 101245; 101246; 101247; 101248,LS-01; LS-02; LS-06; LS-14; LS-15

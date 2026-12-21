@@ -11,12 +11,12 @@
   reached public IPs 31 902 times: 31 894 DNS to the two configured resolvers 1.1.1.1 and
   9.9.9.9 (k3s upstream DNS; excluded below, any port) and 8 NTP (UDP/123, Ubuntu time servers;
   expected child 101228, kept at the visibility level). IPv6 is excluded: the lab has link-local
-  IPv6 only. None of the 15 DNS names queried matches 101222. ignore="300" on 101220: one alert
-  per 5 minutes (live analysis only).
+  IPv6 only. None of the 15 DNS names queried matches 101222. No ignore: on a single-event rule
+  it drops the events of its window (verified live 2026-12-21); the monitor throttle aggregates.
 -->
 <group name="pfa_det,det_22,network,">
 
-  <rule id="101221" level="12" ignore="60">
+  <rule id="101221" level="12">
     <if_sid>100106, 100107</if_sid>
     <field name="src_ip">^10\.10\.10\.</field>
     <field name="dest_ip" type="pcre2" negate="yes">^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|127\.|169\.254\.|22[4-9]\.|2[3-5]\d\.|0\.)|:|^1\.1\.1\.1$|^9\.9\.9\.9$</field>
@@ -29,7 +29,7 @@
     <group>pfa_ls05,network,suricata,</group>
   </rule>
 
-  <rule id="101220" level="10" ignore="300">
+  <rule id="101220" level="10">
     <if_sid>100106, 100107</if_sid>
     <field name="src_ip">^10\.10\.10\.</field>
     <field name="dest_ip" type="pcre2" negate="yes">^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|127\.|169\.254\.|22[4-9]\.|2[3-5]\d\.|0\.)|:|^1\.1\.1\.1$|^9\.9\.9\.9$</field>

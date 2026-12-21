@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-14
 name: Suspicious access patterns
-status: tested
+status: verified
 priority: SHOULD
 track: local+aws
 threats:
@@ -50,7 +50,7 @@ telemetry:
   - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
   - 'Client addresses behind the NodePort are hidden by SNAT (10.42.0.1): ''outside the pod network'' is all the MinIO rule can tell'
   - No geolocation / ASN enrichment (impossible-travel style patterns need LS-16)
-logic: '101140: accessKey shop-api with remotehost not a pod address (not 10.42.x.y, or the node gateway 10.42.x.1). 101141: user.username system:serviceaccount:*
+logic: '101140: accessKey shop-api, response 2xx (a key that WORKS; refusals are DET-19 enumeration), with remotehost not a pod address (not 10.42.x.y, or the node gateway 10.42.x.1). 101141: user.username system:serviceaccount:*
   (not kube-system, not the verifier''s probe) with sourceIPs outside 10.42.0.0/16 and 127.0.0.1. 101142: userIdentity.type Root.'
 decoder: PFA bases 100140, 100110; built-in AWS base 80200
 wazuh:
@@ -60,7 +60,7 @@ wazuh:
   - rule_id: 101140
     level: 9
     source: LS-10
-    summary: workload key used from outside the pod network
+    summary: workload key used successfully from outside the pod network
   - rule_id: 101141
     level: 9
     source: LS-06
@@ -72,7 +72,8 @@ wazuh:
 tuning:
 - 'Measured: shop-api used MinIO 221 times, always from its pod (10.42.0.34); the only NodePort uses were the Sprint 7 tests'
 - 'Level 9: lets the level-10/12 single-event detections keep their events; the detection monitor alerts from level 9'
-- 'Storm control: ignore=300 on each rule (live analysis only); a burst then falls through to DET-19'
+- 'No ignore: verified live on 2026-12-21 that ignore on a single-event rule drops the events of its window (12 requests gave 1 alert, 11 events lost from alerts.json and the index); bursts are aggregated by the monitor throttle'
+- 'Refused requests are not DET-14 events: they reach the refusal rule 100141 and DET-19 counts them'
 lab_precondition: none
 test_procedure: 'python scripts/test_detections.py logtest --only DET-14 (live: shop-api key used through the NodePort)'
 false_positives: An operator testing the workload key from the host; a hostNetwork pod using a ServiceAccount; break-glass root usage (documented procedure).
@@ -86,18 +87,20 @@ response:
 - Follow PB-01.
 tests:
   positive:
-  - shop-api key used through the NodePort (derived from a real record)
+  - shop-api key used successfully through the NodePort (derived from a real record)
   - workload ServiceAccount token used from the host (derived)
   - real AWS root usage (flaws.cloud)
   negative:
-  - shop-api from its pod (real)
+  - shop-api refused from the host (falls to 100141, DET-19)
+    - shop-api from its pod (real)
   - the verifier's probe token from the host (real)
   - ServiceAccount from its pod
   - IAM user ListBuckets (real)
 validation:
   date: "2026-12-21"
-  logtest: "7/7 (regression 20261221T125426Z)"
-  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
-  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
-  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+  logtest: "8/8 (regression 20261221T211701Z)"
+  live: "5/5 (live run 20261221T211754Z, detection-tests-live-20261221T211754Z.json)"
+  live_date: "2026-12-21"
+  fp_corpus: "0 alert(s) on 4472 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T211701Z.json, reports/raw/detection-corpus-20261221T221333Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-01
