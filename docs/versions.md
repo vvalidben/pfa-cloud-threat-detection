@@ -44,6 +44,8 @@
 | MinIO / minio-client | Chainguard `latest` @ `sha256:3614fc2e…` / `sha256:691a77d4…` ✅ (DEC-017) | modules/k8s-workloads (`local.images`) |
 | PostgreSQL | 17.12-alpine @ `sha256:af0fdbc8…` ✅ | modules/k8s-workloads |
 | Python (shop-api, traffic) | 3.12-slim @ `sha256:5b5fe805…` ✅ | modules/k8s-workloads |
+| Mailpit (alert delivery, lab) | v1.34.1 @ `sha256:1c0beb8d…` ✅ (2026-11-30) | config/siem/docker-compose.yml |
+| Playwright (Python, dashboard rendering check) | 1.65.3 ✅ (2026-12-01), uses the installed Chrome | requirements-dev.txt |
 | nginx-unprivileged (shop-frontend) | 1.28.2 @ `sha256:0b31859f…` ✅ | modules/k8s-workloads |
 | Docker Desktop engine | 29.7.2 (installed) | host; WSL 2 backend, mirrored networking (DEC-016) |
 | Falco (Helm chart) | current stable 🎯 | modern eBPF probe |

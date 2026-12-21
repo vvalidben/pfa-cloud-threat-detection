@@ -220,12 +220,15 @@ def load_allowlist() -> dict[str, str]:
 
 
 # --------------------------------------------------------------------------- local lab
-def siem_query(rule_id: str, since_epoch: float, agent: str | None = None, phrase: tuple[str, str] | None = None,
-               match: tuple[str, str] | None = None) -> dict:
+def siem_query(rule_id: str | tuple[str, ...], since_epoch: float, agent: str | None = None,
+               phrase: tuple[str, str] | None = None, match: tuple[str, str] | None = None) -> dict:
     """Search body for wazuh-alerts-*: one PFA ingestion rule, alerts of THIS run only
     (timestamp >= generation time - 5 s), optionally narrowed by agent, a phrase in a
     text field (run id, source port) or a field value."""
-    filters: list[dict] = [{"term": {"rule.id": rule_id}},
+    # Several ids: the same event may be claimed by a sibling rule of higher level
+    # (Wazuh evaluates siblings by level, highest first).
+    rule_filter = {"terms": {"rule.id": list(rule_id)}} if isinstance(rule_id, tuple) else {"term": {"rule.id": rule_id}}
+    filters: list[dict] = [rule_filter,
                            {"range": {"timestamp": {"gte": int((since_epoch - 5) * 1000), "format": "epoch_millis"}}}]
     if agent:
         filters.append({"term": {"agent.name": agent}})
@@ -499,10 +502,12 @@ class LocalLab:
         self.expect_in_siem("K8s API audit: probe get configmap -> 200 (LS-06, cloud audit)", t_k8s,
                             siem_query("100111", t_k8s, "vm-k3s", match=("data.responseStatus.code", "200")))
         self.expect_in_siem("K8s API audit: probe list secrets -> 403 (LS-06, cloud audit)", t_k8s,
-                            siem_query("100111", t_k8s, "vm-k3s", match=("data.responseStatus.code", "403")))
+                            siem_query(("100111", "100112"), t_k8s, "vm-k3s", match=("data.responseStatus.code", "403")))
 
         def found() -> bool:
-            rc, out = self.ssh("vm-k3s", f"sudo grep -F '\"username\":\"{PROBE_SA}\"' {K8S_AUDIT_LOG} | tail -n 200")
+            # -a: a hard power-off can leave NUL bytes in the log (seen 2026-12-20); without it
+            # grep only prints "binary file matches" and the source check fails.
+            rc, out = self.ssh("vm-k3s", f"sudo grep -aF '\"username\":\"{PROBE_SA}\"' {K8S_AUDIT_LOG} | tail -n 200")
             m = match_k8s_audit(out.splitlines(), PROBE_SA, t0 - 5)
             return bool(m["allowed"] and m["denied"])
 

@@ -69,6 +69,8 @@ services:
       - ./wazuh/local_internal_options.conf:/wazuh-config-mount/etc/local_internal_options.conf:ro
       - ./wazuh/rules/pfa_ingestion_rules.xml:/wazuh-config-mount/etc/rules/pfa_ingestion_rules.xml:ro
       - ./wazuh/rules/pfa_workload_rules.xml:/wazuh-config-mount/etc/rules/pfa_workload_rules.xml:ro
+      - ./wazuh/rules/pfa_tuning_rules.xml:/wazuh-config-mount/etc/rules/pfa_tuning_rules.xml:ro
+      - ./wazuh/decoders/pfa_decoders.xml:/wazuh-config-mount/etc/decoders/pfa_decoders.xml:ro
       - ./.runtime/authd.pass:/wazuh-config-mount/etc/authd.pass:ro
       - ../agents/groups/lab-linux/agent.conf:/wazuh-config-mount/etc/shared/lab-linux/agent.conf:ro
       - ../agents/groups/web-sensor/agent.conf:/wazuh-config-mount/etc/shared/web-sensor/agent.conf:ro
@@ -129,6 +131,24 @@ services:
       - wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom
     depends_on:
       - wazuh.indexer
+
+  # Alert delivery target for the demo (Sprint 6): a local mail catcher. The indexer's
+  # Notifications plugin sends alert e-mails to mailpit:1025 on the internal Compose
+  # network (never published); analysts read them at http://127.0.0.1:8025.
+  # Swap for a real SMTP relay / Telegram / Slack channel in production
+  # (docs/notification-setup.md).
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    hostname: mailpit
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      - TZ=UTC
+      - MP_MAX_MESSAGES=2000
+      - MP_SMTP_REQUIRE_STARTTLS=false
 
 volumes:
   wazuh_api_configuration:

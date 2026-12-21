@@ -12,9 +12,11 @@ resource "helm_release" "falco" {
 
   values = [yamlencode({
     driver = { kind = "modern_ebpf" } # CO-RE probe in the binary; kernel 6.8 >= 5.8
-    # Rules and the container plugin are downloaded once at install (lab in BUILD mode);
-    # no continuous follow, the lab has no Internet in run mode.
-    falcoctl = { artifact = { install = { enabled = true }, follow = { enabled = false } } }
+    # No falcoctl at all: its init container downloads rules + the container plugin at
+    # EVERY pod start, so after a restart in run mode (no Internet) Falco could not start
+    # (found 2026-12-20). The falco 0.45.2 image already ships falco_rules.yaml and
+    # libcontainer.so (+ its config.d entry): use those, pinned with the image.
+    falcoctl = { artifact = { install = { enabled = false }, follow = { enabled = false } } }
     falco = {
       json_output                  = true
       json_include_output_property = true
@@ -110,6 +112,15 @@ resource "helm_release" "fluent_bit" {
             Keep_Log Off
             Labels Off
             Annotations Off
+
+        [FILTER]
+            # MinIO audit "tags" is an object (erasure-set placement); Falco "tags" is a
+            # list of strings (MITRE IDs). Both land in data.tags of the same daily index,
+            # so whichever arrives first fixes the mapping and the other is rejected
+            # (HTTP 400, found 2026-12-21). Rename MinIO's: nothing dropped, no conflict.
+            Name modify
+            Match minio*
+            Rename tags minio_tags
       EOT
       # One JSON object per line ("plain"), read by the Wazuh agent on vm-k3s.
       outputs = <<-EOT

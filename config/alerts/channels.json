@@ -1,0 +1,25 @@
+{
+  "_comment": "OpenSearch Notifications configs (indexer plugin), applied by scripts/alerts.py deploy. SMTP sender -> Mailpit on the internal Compose network (no auth, no TLS: loopback-only lab demo; production would use an authenticated TLS relay, docs/notification-setup.md).",
+  "configs": [
+    {
+      "config_id": "pfa-smtp-mailpit",
+      "config": {
+        "name": "PFA SMTP sender (Mailpit, lab)",
+        "description": "Local mail catcher on the SIEM network (mailpit:1025)",
+        "config_type": "smtp_account",
+        "is_enabled": true,
+        "smtp_account": { "host": "mailpit", "port": 1025, "method": "none", "from_address": "wazuh-alerts@pfa.lab" }
+      }
+    },
+    {
+      "config_id": "pfa-soc-email",
+      "config": {
+        "name": "PFA SOC e-mail",
+        "description": "SOC analyst mailbox (soc@pfa.lab, read in Mailpit at http://127.0.0.1:8025)",
+        "config_type": "email",
+        "is_enabled": true,
+        "email": { "email_account_id": "pfa-smtp-mailpit", "recipient_list": [{ "recipient": "soc@pfa.lab" }] }
+      }
+    }
+  ]
+}

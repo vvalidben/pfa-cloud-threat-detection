@@ -55,6 +55,87 @@
     <group>pfa_ls10,minio_audit,config_change,</group>
   </rule>
 
+  <rule id="100143" level="3">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^PutObject$|^GetObject$|^DeleteObject$|^DeleteMultipleObjects$|^CopyObject$|^ListObjectsV2$|^ListObjectsV1$</field>
+    <description>MinIO audit: $(api.name) $(api.bucket)/$(api.object) by $(accessKey) -> $(api.statusCode)</description>
+    <group>pfa_ls10,minio_audit,storage_access,</group>
+  </rule>
+
+  <!-- ===== Sprint 6 visibility rules (dashboards). Not detections: they index the
+       security-relevant part of each source so the IAM / storage / network
+       dashboards show real activity. Detections (Sigma + Wazuh) come later. ===== -->
+
+  <!-- LS-06 Kubernetes API audit: IAM-relevant events (children of base 100110;
+       the logging-probe canary 100111 is matched first). -->
+  <rule id="100112" level="5">
+    <if_sid>100110</if_sid>
+    <field name="responseStatus.code">^401$|^403$</field>
+    <description>K8s API: $(verb) $(objectRef.resource) denied ($(responseStatus.code)) for $(user.username)</description>
+    <group>pfa_ls06,k8s_audit,iam,access_denied,</group>
+  </rule>
+
+  <rule id="100113" level="5">
+    <if_sid>100110</if_sid>
+    <field name="verb">^create$|^update$|^patch$|^delete$</field>
+    <field name="objectRef.resource">^roles$|^rolebindings$|^clusterroles$|^clusterrolebindings$|^serviceaccounts$</field>
+    <description>K8s RBAC change: $(verb) $(objectRef.resource) $(objectRef.name) by $(user.username)</description>
+    <group>pfa_ls06,k8s_audit,iam,rbac_change,</group>
+  </rule>
+
+  <!-- Tuning (kept here because its parent is in this file): 100113 also matched
+       TokenRequests (subresource "token") - kubelet / controllers asking for a
+       ServiceAccount token at every pod start. The first real alert e-mail
+       (2026-12-20 23:54, 13 events) consisted only of these. Creating or changing a
+       ServiceAccount itself still alerts at level 5. -->
+  <rule id="100162" level="0">
+    <if_sid>100113</if_sid>
+    <field name="objectRef.subresource">^token$</field>
+    <description>Expected: ServiceAccount token request by $(user.username) (pod start)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+  <rule id="100114" level="7">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.subresource">^exec$|^attach$</field>
+    <description>K8s: $(objectRef.subresource) into pod $(objectRef.namespace)/$(objectRef.name) by $(user.username)</description>
+    <group>pfa_ls06,k8s_audit,iam,pod_exec,</group>
+  </rule>
+
+  <rule id="100115" level="5">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^secrets$</field>
+    <field name="verb">^get$|^list$|^watch$</field>
+    <field name="user.username" negate="yes">^system:</field>
+    <description>K8s: secrets $(verb) in $(objectRef.namespace) by $(user.username)</description>
+    <group>pfa_ls06,k8s_audit,iam,secret_access,</group>
+  </rule>
+
+  <rule id="100116" level="3">
+    <if_sid>100110</if_sid>
+    <field name="user.username">^system:admin$</field>
+    <field name="verb">^create$|^update$|^patch$|^delete$</field>
+    <description>K8s cluster-admin change: $(verb) $(objectRef.resource) $(objectRef.namespace)/$(objectRef.name)</description>
+    <group>pfa_ls06,k8s_audit,iam,admin_change,</group>
+  </rule>
+
+  <!-- LS-05 Suricata: application-layer events and flows (~880/h in the lab, 7-day
+       retention). The 2323 canary flow (100105) is matched first. -->
+  <rule id="100106" level="3">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^flow$|^dns$|^tls$|^ssh$|^http$|^anomaly$|^fileinfo$</field>
+    <description>Suricata $(event_type): $(src_ip) -> $(dest_ip):$(dest_port) $(proto)</description>
+    <group>pfa_ls05,network,suricata,</group>
+  </rule>
+
+  <!-- http/dns/tls are claimed by built-in level-0 children 86602/86603/86604
+       (0475-suricata_rules.xml), so 100106 never sees them: raise them here. -->
+  <rule id="100107" level="3">
+    <if_sid>86602, 86603, 86604</if_sid>
+    <description>Suricata $(event_type): $(src_ip) -> $(dest_ip):$(dest_port) $(dns.rrname)$(tls.sni)$(http.hostname)</description>
+    <group>pfa_ls05,network,suricata,</group>
+  </rule>
+
   <!-- LS-09 / LS-11 container logs (Fluent Bit, kubernetes filter) -->
   <rule id="100150" level="0">
     <decoded_as>json</decoded_as>

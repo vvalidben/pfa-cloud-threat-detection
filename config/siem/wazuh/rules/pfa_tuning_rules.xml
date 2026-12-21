@@ -1,0 +1,34 @@
+<!--
+  PFA tuning rules (Sprint 6): expected platform behaviour that produced most of
+  the alert volume (measured 2026-12-20 on 7 646 alerts) and would make the
+  dashboards misleading. Each suppression is as narrow as the evidence allows;
+  everything outside it keeps its original level. IDs 100160-100169.
+-->
+<group name="pfa_tuning,">
+
+  <!-- 678 of 680 level-10 alerts: pod interfaces (veth*) join the cni0 bridge in
+       promiscuous mode at every pod start (k3s/flannel). A promiscuous interface
+       that is NOT a pod veth (e.g. lab0 on bastion or k3s) still alerts at level 10. -->
+  <rule id="100160" level="0">
+    <if_sid>80710</if_sid>
+    <field name="audit.dev">^veth</field>
+    <description>Expected: Kubernetes pod interface $(audit.dev) in promiscuous mode (CNI bridge)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+  <!-- 3 953 of 3 967 ufw blocks: IPv6 router solicitations / MLD reports sent to
+       link-local multicast (ff02::) by new pods on cni0. Not traffic of interest;
+       any other block on cni0 or elsewhere is still indexed. -->
+  <rule id="100161" level="0">
+    <if_sid>100104</if_sid>
+    <match>IN=cni0 </match>
+    <regex>DST=ff02:</regex>
+    <description>Expected: IPv6 link-local multicast from a pod interface (blocked by ufw)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+  <!-- Note: a tuning rule whose parent is defined in pfa_workload_rules.xml must live in
+       that file (rule files load alphabetically; a child cannot reference a parent
+       that is not loaded yet) - see 100162 there. -->
+
+</group>

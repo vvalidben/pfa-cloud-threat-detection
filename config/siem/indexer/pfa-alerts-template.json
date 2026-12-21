@@ -1,0 +1,15 @@
+{
+  "_comment": "PFA override on top of the Wazuh 'wazuh' template (order 0). Applied by scripts/siem.py bootstrap. data.tags is pinned to keyword so the daily alerts index no longer depends on which source arrives first: Falco sends tags as a list of strings (MITRE IDs); MinIO audit sends an object, renamed to minio_tags by Fluent Bit (k8s-workloads monitoring.tf). Found 2026-12-21: the first MinIO object event of the day mapped data.tags as an object and every Falco alert was then rejected (HTTP 400 mapper_parsing_exception).",
+  "index_patterns": ["wazuh-alerts-4.x-*"],
+  "order": 1,
+  "mappings": {
+    "properties": {
+      "data": {
+        "properties": {
+          "tags": { "type": "keyword" },
+          "minio_tags": { "type": "object" }
+        }
+      }
+    }
+  }
+}

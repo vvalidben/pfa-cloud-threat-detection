@@ -1,0 +1,83 @@
+{
+  "_comment": "OpenSearch Alerting query monitors on wazuh-alerts-*, applied by scripts/alerts.py deploy. Each monitor: 'query' = bool filter added to the time window [period_end - window, period_end]; 'condition' = Painless on the hit count; e-mail via channel pfa-soc-email, throttled. Fields and rule groups are the ones indexed by config/siem/wazuh/rules/ (docs/log-schema.md).",
+  "monitors": [
+    {
+      "name": "PFA - High severity alert",
+      "severity": "1",
+      "interval_minutes": 2,
+      "window_minutes": 5,
+      "query": [{ "range": { "rule.level": { "gte": 12 } } }],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-threat",
+      "throttle_minutes": 10
+    },
+    {
+      "name": "PFA - Authentication failure burst",
+      "severity": "2",
+      "interval_minutes": 5,
+      "window_minutes": 10,
+      "query": [{ "bool": { "should": [
+        { "terms": { "rule.groups": ["authentication_failed", "authentication_failures", "invalid_login", "pfa_ls11"] } }
+      ], "minimum_should_match": 1 } }],
+      "condition": "ctx.results[0].hits.total.value >= 5",
+      "dashboard": "pfa-d-auth",
+      "throttle_minutes": 15
+    },
+    {
+      "name": "PFA - Kubernetes privileged activity (exec, RBAC change, secret read)",
+      "severity": "2",
+      "interval_minutes": 2,
+      "window_minutes": 5,
+      "query": [{ "terms": { "rule.groups": ["pod_exec", "rbac_change", "secret_access"] } }],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-iam",
+      "throttle_minutes": 10
+    },
+    {
+      "name": "PFA - Storage access denied or configuration change",
+      "severity": "2",
+      "interval_minutes": 5,
+      "window_minutes": 10,
+      "query": [
+        { "term": { "rule.groups": "minio_audit" } },
+        { "terms": { "rule.groups": ["access_denied", "config_change"] } }
+      ],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-storage",
+      "throttle_minutes": 15
+    },
+    {
+      "name": "PFA - Container runtime threat (Falco Warning or higher)",
+      "severity": "2",
+      "interval_minutes": 2,
+      "window_minutes": 5,
+      "query": [
+        { "term": { "rule.groups": "falco" } },
+        { "terms": { "data.priority": ["Warning", "Error", "Critical", "Alert", "Emergency"] } }
+      ],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-threat",
+      "throttle_minutes": 10
+    },
+    {
+      "name": "PFA - Wazuh agent disconnected or stopped",
+      "severity": "1",
+      "interval_minutes": 2,
+      "window_minutes": 5,
+      "query": [{ "terms": { "rule.id": ["504", "506"] } }],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-health",
+      "throttle_minutes": 10
+    },
+    {
+      "name": "PFA - Ingestion stalled on vm-k3s (no event for 15 minutes)",
+      "severity": "1",
+      "interval_minutes": 5,
+      "window_minutes": 15,
+      "query": [{ "term": { "agent.name": "vm-k3s" } }],
+      "condition": "ctx.results[0].hits.total.value == 0",
+      "dashboard": "pfa-d-health",
+      "throttle_minutes": 30
+    }
+  ]
+}

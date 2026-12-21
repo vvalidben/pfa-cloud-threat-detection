@@ -35,7 +35,8 @@ CERT_IMAGE = "wazuh/wazuh-certs-generator:0.0.5"
 INDEXER = "https://127.0.0.1:9200"
 MANAGER_API = "https://127.0.0.1:55000"
 # Name in each server certificate (issued by the deployment CA): verified on every call.
-TLS_NAMES = {INDEXER: "wazuh.indexer", MANAGER_API: "wazuh.manager"}
+DASHBOARD = "https://127.0.0.1:8443"
+TLS_NAMES = {INDEXER: "wazuh.indexer", MANAGER_API: "wazuh.manager", DASHBOARD: "wazuh.dashboard"}
 MANAGER = "wazuh.manager"
 AGENT_GROUPS = ("lab-linux", "web-sensor", "k3s-node")
 REQUIRED = ("WAZUH_INDEXER_PASSWORD", "WAZUH_DASHBOARD_PASSWORD", "WAZUH_API_PASSWORD",
@@ -135,6 +136,8 @@ def http(method: str, url: str, user: str, password: str, body: dict | None = No
     data = json.dumps(body).encode() if body is not None else None
     if data is not None:
         headers["Content-Type"] = "application/json"
+    if base == DASHBOARD:
+        headers["osd-xsrf"] = "true"  # OpenSearch Dashboards refuses API writes without it
     conn = _NamedHTTPS(parts.hostname, parts.port, TLS_NAMES[base], timeout)
     try:
         conn.request(method, parts.path + (f"?{parts.query}" if parts.query else ""), body=data, headers=headers)
@@ -242,6 +245,12 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
         for pattern in policy["policy"]["ism_template"][0]["index_patterns"]:
             http("POST", f"{INDEXER}/_plugins/_ism/add/{pattern}", *admin, body={"policy_id": name})
 
+    # Field-type override for the daily alerts indices (applies to indices created after it).
+    template = json.loads((SIEM / "indexer" / "pfa-alerts-template.json").read_text(encoding="utf-8"))
+    template.pop("_comment", None)
+    status, _ = http("PUT", f"{INDEXER}/_template/pfa-alerts-overrides", *admin, body=template)
+    print(f"  index template pfa-alerts-overrides: HTTP {status}")
+
     # Single node: a replica can never be allocated, so any index created with one keeps
     # the cluster yellow. Set the cluster-wide default (and the ISM history setting) to 0,
     # then fix indices created before. System/plugin indices are protected: only the admin
@@ -295,6 +304,8 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
              ("etc/local_internal_options.conf", "root:wazuh", "640"),
              ("etc/rules/pfa_ingestion_rules.xml", "wazuh:wazuh", "660"),
              ("etc/rules/pfa_workload_rules.xml", "wazuh:wazuh", "660"),
+             ("etc/rules/pfa_tuning_rules.xml", "wazuh:wazuh", "660"),
+             ("etc/decoders/pfa_decoders.xml", "wazuh:wazuh", "660"),
              ("etc/authd.pass", "root:wazuh", "640")]
     files += [(f"etc/shared/{g}/agent.conf", "wazuh:wazuh", "660") for g in AGENT_GROUPS]
     script = "c=0; "

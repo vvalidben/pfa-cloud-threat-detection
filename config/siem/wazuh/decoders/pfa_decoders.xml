@@ -1,0 +1,20 @@
+<!--
+  PFA decoders (Sprint 6). Mounted into /var/ossec/etc/decoders by
+  config/siem/docker-compose.yml and synced by scripts/siem.py bootstrap.
+
+  ufw block lines are decoded by the built-in "kernel" decoder without any field,
+  so the network dashboard could not show who talked to whom. This child decoder
+  extracts them (tested with wazuh-logtest on real IPv4 and IPv6 lines).
+-->
+<decoder name="pfa-ufw">
+  <parent>kernel</parent>
+  <prematch type="pcre2">\[UFW (?:BLOCK|AUDIT|ALLOW)\]</prematch>
+  <regex type="pcre2">\[UFW (\w+)\] IN=(\S*) OUT=\S* .*?SRC=(\S+) DST=(\S+) .*?PROTO=(\S+)</regex>
+  <order>action, ufw_in, srcip, dstip, protocol</order>
+</decoder>
+
+<decoder name="pfa-ufw">
+  <parent>kernel</parent>
+  <regex type="pcre2"> SPT=(\d+) DPT=(\d+)</regex>
+  <order>srcport, dstport</order>
+</decoder>

@@ -132,7 +132,7 @@ python -I scripts/replay-cloudtrail.py --limit 2000 --verify
 
 `bootstrap` makes the deployment reproducible. It runs after every `up`:
 - waits for the indexer and the manager API;
-- applies the ISM policies;
+- applies the ISM policies and the index template `pfa-alerts-overrides` (field types that must not depend on which source arrives first, defect 10 in §8);
 - sets single-node replica defaults;
 - maps `pfa-viewer`;
 - creates the agent groups;
@@ -183,6 +183,7 @@ The lab stays in **run mode** (no Internet): the agent package is copied from `C
 | 7 | Refused-key canary not raised | Built-in rule 5722 (child of 5700) matched first | Canary re-parented under 5722 (found with `wazuh-logtest` on real lines before any agent ran) |
 | 8 | Verifier: no packet sent, read as "blocked" | Random source port not bindable on Windows (in use / excluded range), error swallowed | Bind errors now raise and the verifier retries another port (unit-tested) |
 | 9 | Re-running Sprint 4 roles failed offline | `apt update_cache` in run mode | Install only when the package is missing (`package_facts`) |
+| 10 | Falco alerts missing from the index (2026-12-21), the manager had raised them | Dynamic mapping: MinIO audit `tags` (object) and Falco `tags` (strings) share `data.tags`; the first of the day fixes the type, Filebeat drops the other (HTTP 400 `mapper_parsing_exception`) | Fluent Bit renames MinIO's field to `minio_tags`; template `pfa-alerts-overrides` pins `data.tags` to keyword; the day's index reindexed. Details: [dashboard-guide.md §4](dashboard-guide.md#4-data-quality-work-done-for-the-dashboards-sprint-6) |
 
 ### Follow-up items done on 2026-12-17
 
