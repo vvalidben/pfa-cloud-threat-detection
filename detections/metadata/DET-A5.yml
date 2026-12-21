@@ -1,9 +1,12 @@
 # Detection metadata: source of truth for this detection.
 # Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
 # Schema: detections/metadata/schema.json
+# Sprint 8: merged into DET-19, which correlates refused calls on AWS (any event name), Kubernetes
+# and MinIO in one detection.
 id: DET-A5
 name: Enumeration burst (AccessDenied)
-status: optional
+status: deprecated
+superseded_by: DET-19
 priority: COULD
 track: aws
 threats: [TM-04]
@@ -22,7 +25,7 @@ key_fields: [aws.errorCode, aws.userIdentity.arn, aws.eventName]
 logic: At least 20 events with errorCode AccessDenied for the same identity within 60 s
 decoder: built-in AWS + custom
 wazuh:
-  rule_id: 101950
+  rule_id: null
   level: 10
 lab_precondition: low-privilege /lab user
 test_procedure: Scripted List*/Get*/Describe* calls with a low-privilege key (no compute-creating technique)

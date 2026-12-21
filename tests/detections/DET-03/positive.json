@@ -1,0 +1,291 @@
+{
+ "detection": "DET-03",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "Linux: local user created with UID 0",
+   "origin": "synthetic: Ubuntu 24.04 useradd syslog line (no user was created in the lab; to be captured live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 11:20:01 vm-web useradd[5101]: new user: name=toor, UID=0, GID=0, home=/root2, shell=/bin/bash, from=/dev/pts/0"
+   ],
+   "expect": [
+    "101030"
+   ]
+  },
+  {
+   "name": "Linux: local user created",
+   "origin": "synthetic: Ubuntu 24.04 useradd syslog line (no user was created in the lab; to be captured live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 11:20:01 vm-web useradd[5101]: new user: name=backup2, UID=1003, GID=1003, home=/home/backup2, shell=/bin/bash, from=/dev/pts/0"
+   ],
+   "expect": [
+    "101031"
+   ]
+  },
+  {
+   "name": "Linux: user added to sudo (usermod)",
+   "origin": "synthetic: Ubuntu 24.04 usermod syslog line (no user was created in the lab; to be captured live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 11:20:05 vm-web usermod[5110]: add 'backup2' to group 'sudo'"
+   ],
+   "expect": [
+    "101032"
+   ]
+  },
+  {
+   "name": "Linux: user added to docker (gpasswd)",
+   "origin": "synthetic: Ubuntu 24.04 gpasswd syslog line (no user was created in the lab; to be captured live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 11:20:05 vm-web gpasswd[5111]: user backup2 added by root to group docker"
+   ],
+   "expect": [
+    "101032"
+   ]
+  },
+  {
+   "name": "Linux: sudoers changed (auditd key privilege)",
+   "origin": "derived: real auditd record (pfa_canary read, 2026-12-21) with key/exe/comm/syscall, path /etc/sudoers.d/90-backdoor replaced",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=SYSCALL msg=audit(1797810801.711:232): arch=c000003e syscall=257 success=yes exit=15 a0=ffffff9c a1=5e8dfa4bfa70 a2=0 a3=0 items=1 ppid=1 pid=1028 auid=1000 uid=0 gid=112 euid=0 suid=0 fsuid=0 egid=112 sgid=112 fsgid=112 tty=(none) ses=4294967295 comm=\"tee\" exe=\"/usr/bin/tee\" subj=unconfined key=\"privilege\"\u001dARCH=x86_64 SYSCALL=unlink AUID=\"ops\" UID=\"root\" GID=\"wazuh\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"wazuh\" SGID=\"wazuh\" FSGID=\"wazuh\" type=CWD msg=audit(1797810801.711:232): cwd=\"/var/ossec\" type=PATH msg=audit(1797810801.711:232): item=0 name=\"/etc/sudoers.d/90-backdoor\" inode=262295 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797810801.711:232): proctitle=\"/var/ossec/bin/wazuh-syscheckd\""
+   ],
+   "expect": [
+    "101033"
+   ]
+  },
+  {
+   "name": "K8s: ServiceAccount created in kube-system by a workload identity",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) set to a ServiceAccount create in kube-system by shop-api",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/kube-system/serviceaccounts",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "kube-system",
+      "name": "pfa-dettest-sa",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "ServiceAccount",
+      "apiVersion": "v1",
+      "metadata": {
+       "name": "pfa-dettest-sa",
+       "namespace": "kube-system"
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101034"
+   ]
+  },
+  {
+   "name": "K8s: certificate signing request approved by a workload identity",
+   "origin": "derived: real k3s audit record (DaemonSet patch) set to a CSR approval by shop-api",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/certificates.k8s.io/v1/certificatesigningrequests/pfa-dettest-csr/approval",
+     "verb": "update",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:serviceaccounts"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "certificatesigningrequests",
+      "name": "pfa-dettest-csr",
+      "apiGroup": "certificates.k8s.io",
+      "apiVersion": "v1",
+      "subresource": "approval"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101035"
+   ]
+  },
+  {
+   "name": "AWS: role created with a trust policy open to any AWS principal",
+   "origin": "derived: real flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example; the Cloudsploit CreateRole with Principal AWS replaced by *",
+   "why": "trust policy Principal AWS *",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "f41be79b-b153-4d94-8f6f-ef323908b8a8",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-05-26T16:12:49Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateRole",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "roleName": "pfa-dettest-open-role",
+       "assumeRolePolicyDocument": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"sts:AssumeRole\",\n      \"Principal\": {\n        \"AWS\": \"*\"\n      },\n      \"Condition\": {\n        \"StringEquals\": {\n          \"sts:ExternalId\": \"b11ecf54-9690-4af4-85a7-0eb2cd097470\"\n        }\n      }\n    }\n  ]\n}"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "c5c101d6-4240-11e7-97b0-6b49337c3e18",
+      "responseElements": {
+       "role": {
+        "assumeRolePolicyDocument": "%7B%0A%20%20%22Version%22%3A%20%74163-10-17%22%2C%0A%20%20%22Statement%22%3A%20%5B%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%22Effect%22%3A%20%22Allow%22%2C%0A%20%20%20%20%20%20%22Action%22%3A%20%22sts%3AAssumeRole%22%2C%0A%20%20%20%20%20%20%22Principal%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%22AWS%22%3A%20%75901170075214%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%22Condition%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%22StringEquals%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%20%20%22sts%3AExternalId%22%3A%20%22b11ecf54-9690-4af4-85a7-0eb2cd097470%22%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%5D%0A%7D",
+        "arn": "arn:aws:iam::811596193553:role/Cloudsploit",
+        "roleId": "AROANYWQUYSW31GGK0R08",
+        "createDate": "May 26, 2017 6:26:02 PM",
+        "roleName": "Cloudsploit",
+        "path": "/"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-05-26T18:26:02Z"
+     }
+    }
+   ],
+   "expect": [
+    "101036"
+   ]
+  },
+  {
+   "name": "AWS: role created for an external account (third-party vendor)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "cross-account trust",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "f41be79b-b153-4d94-8f6f-ef323908b8a8",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-05-26T16:12:49Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateRole",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "roleName": "Cloudsploit",
+       "assumeRolePolicyDocument": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"sts:AssumeRole\",\n      \"Principal\": {\n        \"AWS\": \"141111216531\"\n      },\n      \"Condition\": {\n        \"StringEquals\": {\n          \"sts:ExternalId\": \"b11ecf54-9690-4af4-85a7-0eb2cd097470\"\n        }\n      }\n    }\n  ]\n}"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "c5c101d6-4240-11e7-97b0-6b49337c3e18",
+      "responseElements": {
+       "role": {
+        "assumeRolePolicyDocument": "%7B%0A%20%20%22Version%22%3A%20%74163-10-17%22%2C%0A%20%20%22Statement%22%3A%20%5B%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%22Effect%22%3A%20%22Allow%22%2C%0A%20%20%20%20%20%20%22Action%22%3A%20%22sts%3AAssumeRole%22%2C%0A%20%20%20%20%20%20%22Principal%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%22AWS%22%3A%20%75901170075214%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%22Condition%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%22StringEquals%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%20%20%22sts%3AExternalId%22%3A%20%22b11ecf54-9690-4af4-85a7-0eb2cd097470%22%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%5D%0A%7D",
+        "arn": "arn:aws:iam::811596193553:role/Cloudsploit",
+        "roleId": "AROANYWQUYSW31GGK0R08",
+        "createDate": "May 26, 2017 6:26:02 PM",
+        "roleName": "Cloudsploit",
+        "path": "/"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-05-26T18:26:02Z"
+     }
+    }
+   ],
+   "expect": [
+    "101037"
+   ]
+  }
+ ]
+}

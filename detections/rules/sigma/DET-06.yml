@@ -1,0 +1,99 @@
+# DET-06 Unusual cloud resource creation - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-06.xml (101060-101065). Metadata: detections/metadata/DET-06.yml.
+title: Kubernetes Workload With Host Access
+id: 8893000f-3977-4704-947b-c43046781e18
+status: test
+description: DET-06 (K8s). Workload created or changed with privileged, hostPID, hostIPC, hostNetwork or a hostPath volume outside monitoring and kube-system.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.execution
+  - attack.t1610
+  - attack.privilege-escalation
+  - attack.t1611
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource:
+      - pods
+      - deployments
+      - daemonsets
+      - statefulsets
+      - replicasets
+      - jobs
+      - cronjobs
+    verb:
+      - create
+      - update
+      - patch
+  host_access:
+    - requestObject.spec.hostPID: true
+    - requestObject.spec.hostIPC: true
+    - requestObject.spec.hostNetwork: true
+    - '|all':
+        - '"privileged":true'
+    - '"hostPath":'
+  approved_ns:
+    objectRef.namespace:
+      - monitoring
+      - kube-system
+  controllers:
+    user.username|startswith:
+      - 'system:serviceaccount:kube-system:'
+      - 'system:node:'
+  condition: selection and host_access and not approved_ns and not controllers
+falsepositives:
+  - A monitoring agent deployed outside the monitoring namespace
+level: high
+---
+title: AWS Compute, Function Or Key Pair Created
+id: 2c5738c6-dee4-4b7d-b590-b9307f6ee31a
+name: pfa_det06_aws_create
+status: test
+description: DET-06 (AWS). Instance, spot request, fleet, function, key pair, cluster, task or notebook created.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1578.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName:
+      - RunInstances
+      - RequestSpotInstances
+      - RequestSpotFleet
+      - CreateFleet
+      - CreateFunction20150331
+      - CreateFunction
+      - CreateKeyPair
+      - ImportKeyPair
+      - CreateCluster
+      - RunTask
+      - CreateNotebookInstance
+  condition: selection
+level: medium
+---
+title: AWS Mass Resource Creation Attempt
+id: 888411ce-716f-4bb0-b460-c878b19b504b
+status: test
+description: DET-06 (AWS). 20 refused creation calls by the same identity within 5 minutes (mass creation with a stolen key, typically mining).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.impact
+  - attack.t1496.001
+correlation:
+  type: event_count
+  rules:
+    - pfa_det06_aws_create
+  group-by:
+    - userIdentity.arn
+  timespan: 5m
+  condition:
+    gte: 20
+level: high

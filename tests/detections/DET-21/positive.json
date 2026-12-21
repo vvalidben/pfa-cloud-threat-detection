@@ -1,0 +1,85 @@
+{
+ "detection": "DET-21",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "Wazuh agent stopped",
+   "origin": "real: SIEM index (lab telemetry 2026-12-16)",
+   "source": "LS-12",
+   "log_format": "syslog",
+   "location": "wazuh-remoted",
+   "events": [
+    "ossec: Agent stopped: 'vm-bastion->any'."
+   ],
+   "expect": [
+    "101210"
+   ]
+  },
+  {
+   "name": "auditd stopped (DAEMON_END)",
+   "origin": "derived: real auditd record format, type DAEMON_END",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=DAEMON_END msg=audit(1797810801.711:300): op=terminate auid=1000 uid=0 ses=5 subj=unconfined pid=4400 res=success\u001dAUID=\"ops\" UID=\"root\""
+   ],
+   "expect": [
+    "101211"
+   ]
+  },
+  {
+   "name": "audit rules file changed (key audit_config)",
+   "origin": "derived: real auditd record (pfa_canary read, 2026-12-21) with key/exe/comm/syscall, path /etc/audit/rules.d/50-pfa.rules replaced",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=SYSCALL msg=audit(1797810801.711:232): arch=c000003e syscall=257 success=yes exit=15 a0=ffffff9c a1=5e8dfa4bfa70 a2=0 a3=0 items=1 ppid=1 pid=1028 auid=1000 uid=0 gid=112 euid=0 suid=0 fsuid=0 egid=112 sgid=112 fsgid=112 tty=(none) ses=4294967295 comm=\"vim\" exe=\"/usr/bin/vim.basic\" subj=unconfined key=\"audit_config\"\u001dARCH=x86_64 SYSCALL=unlink AUID=\"ops\" UID=\"root\" GID=\"wazuh\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"wazuh\" SGID=\"wazuh\" FSGID=\"wazuh\" type=CWD msg=audit(1797810801.711:232): cwd=\"/var/ossec\" type=PATH msg=audit(1797810801.711:232): item=0 name=\"/etc/audit/rules.d/50-pfa.rules\" inode=262295 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797810801.711:232): proctitle=\"/var/ossec/bin/wazuh-syscheckd\""
+   ],
+   "expect": [
+    "101212"
+   ]
+  },
+  {
+   "name": "journald configuration changed (key logging_config)",
+   "origin": "derived: real auditd record (pfa_canary read, 2026-12-21) with key/exe/comm/syscall, path /etc/systemd/journald.conf.d/50-pfa.conf replaced",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=SYSCALL msg=audit(1797810801.711:232): arch=c000003e syscall=257 success=yes exit=15 a0=ffffff9c a1=5e8dfa4bfa70 a2=0 a3=0 items=1 ppid=1 pid=1028 auid=1000 uid=0 gid=112 euid=0 suid=0 fsuid=0 egid=112 sgid=112 fsgid=112 tty=(none) ses=4294967295 comm=\"tee\" exe=\"/usr/bin/tee\" subj=unconfined key=\"logging_config\"\u001dARCH=x86_64 SYSCALL=unlink AUID=\"ops\" UID=\"root\" GID=\"wazuh\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"wazuh\" SGID=\"wazuh\" FSGID=\"wazuh\" type=CWD msg=audit(1797810801.711:232): cwd=\"/var/ossec\" type=PATH msg=audit(1797810801.711:232): item=0 name=\"/etc/systemd/journald.conf.d/50-pfa.conf\" inode=262295 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797810801.711:232): proctitle=\"/var/ossec/bin/wazuh-syscheckd\""
+   ],
+   "expect": [
+    "101213"
+   ]
+  },
+  {
+   "name": "sudo: Wazuh agent stopped with systemctl",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/bin/systemctl stop wazuh-agent"
+   ],
+   "expect": [
+    "101214"
+   ]
+  },
+  {
+   "name": "sudo: all audit rules deleted (auditctl -D)",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/auditctl -D"
+   ],
+   "expect": [
+    "101214"
+   ]
+  }
+ ]
+}

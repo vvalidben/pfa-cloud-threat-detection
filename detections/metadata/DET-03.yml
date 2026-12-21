@@ -1,30 +1,132 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-03
-name: New local user or privileged group change
-status: planned
+name: Unusual privileged identity creation
+status: tested
 priority: SHOULD
-track: local
-threats: [TM-01]
+track: local+aws
+threats:
+- TM-01
+description: 'A new identity that holds or receives administrative power: a root-equivalent local user, a member of an admin group, a sudoers change, a
+  ServiceAccount in a privileged namespace, an approved Kubernetes client certificate, or an AWS role that anyone or another account may assume. Lab servers
+  are built by Ansible only, so any new local user is unusual.'
+severity: High
 attack:
-  techniques: [T1136.001, T1098]
-  tactics: [Persistence, Privilege Escalation]
+  version: '20.1'
+  techniques:
+  - T1136.001
+  - T1098.007
+  - T1548.003
+  - T1649
+  - T1098.003
+  tactics:
+  - Persistence
+  - Privilege Escalation
+  - Credential Access
 log_sources:
-  ids: [LS-01, LS-02]
-  names: [auth log, auditd]
+  ids:
+  - LS-01
+  - LS-02
+  - LS-06
+  - LS-14
+  - LS-15
+  names:
+  - Linux auth log (sudo, sshd, useradd)
+  - auditd
+  - Kubernetes API audit log
+  - AWS CloudTrail
+  - CloudTrail dataset replay
 collection:
-  producer: useradd / usermod / gpasswd; Linux audit
-  path: /var/log/auth.log; /var/log/audit/audit.log
-  transport: Wazuh agent -> 1514/tcp
-  format: syslog; audit
-key_fields: [user.name, group, auid, exe]
-logic: useradd, or usermod/gpasswd adding to sudo/adm, by any auid other than the ops account during build mode
-decoder: built-in adduser + audit
+  producer: useradd/usermod/gpasswd (syslog); auditd; kube-apiserver; AWS CloudTrail
+  path: journald / auth.log; audit.log; k3s audit.log; S3 trail or replay
+  transport: Wazuh agent -> 1514/tcp; aws-s3 wodle or manager localfile
+  format: syslog; audit; JSON
+key_fields:
+- 'Linux: dstuser, uid, group, hostname'
+- 'auditd: audit.key (privilege), audit.auid, audit.exe'
+- 'K8s: objectRef.*, requestObject.kind, user.username'
+- 'AWS: eventName, requestParameters.roleName, assumeRolePolicyDocument (Principal)'
+telemetry:
+  required:
+  - LS-01 syslog of useradd/usermod/gpasswd
+  - LS-02 auditd watch on /etc/sudoers(.d) (key privilege)
+  - LS-06 K8s audit (Request level for serviceaccounts)
+  - LS-14/15 CloudTrail
+  missing:
+  - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
+  - 'auditd records are level 0 and not indexed (archives off): no history of identity-tool executions to baseline from'
+  - Kubernetes certificatesigningrequests are audited at Metadata level only (no request body)
+logic: 'Linux: 5902 with uid 0 (101030) or any new user (101031); usermod/gpasswd adding to sudo, admin, adm, wheel, root, docker, lxd, disk, shadow, systemd-journal
+  (101032); auditd key privilege (101033). K8s: ServiceAccount object created in kube-system/monitoring/security by a non-controller (101034); CSR approval
+  by a non-controller (101035). AWS: CreateRole/UpdateAssumeRolePolicy trusting Principal * (101036) or an AWS account principal (101037).'
+decoder: built-in useradd/usermod/gpasswd/auditd; PFA K8s base 100110; built-in AWS base 80200
 wazuh:
   rule_id: 101030
-  level: 10
-lab_precondition: V-02
-test_procedure: 'On vm-bastion as devops: sudo useradd -m -G sudo backup2'
-false_positives: Ansible runs (exclude ops auid; build mode only)
-playbook: PB-02
+  level: 12
+  variants:
+  - rule_id: 101030
+    level: 12
+    source: LS-01
+    summary: local user created with UID 0
+  - rule_id: 101031
+    level: 10
+    source: LS-01
+    summary: local user created
+  - rule_id: 101032
+    level: 10
+    source: LS-01
+    summary: user added to a privileged group
+  - rule_id: 101033
+    level: 12
+    source: LS-02
+    summary: sudoers changed (auditd key privilege)
+  - rule_id: 101034
+    level: 10
+    source: LS-06
+    summary: ServiceAccount created in a privileged namespace
+  - rule_id: 101035
+    level: 12
+    source: LS-06
+    summary: CSR approved by a non-controller identity
+  - rule_id: 101036
+    level: 12
+    source: LS-14
+    summary: AWS role trust open to any principal
+  - rule_id: 101037
+    level: 10
+    source: LS-14
+    summary: AWS role trusted by an AWS account principal (cross-account)
+tuning:
+- Privileged groups chosen from Ubuntu defaults that grant root or root-equivalent access (sudo, adm, docker, lxd, disk, shadow...)
+- Token requests are excluded from 101034 by requestObject.kind (they carry no body)
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-03 (live: useradd/usermod on vm-web, then removal)'
+false_positives: Ansible run in build mode (creates lab users); Helm/Terraform creating the monitoring ServiceAccounts at deployment; 101037 also matches
+  a same-account trust (the account id is not compared to the caller's).
+investigation:
+- Who created the identity (auid / user.username / userIdentity.arn) and was it a planned change (Ansible, Terraform)?
+- What can the new identity do (groups, sudoers line, bindings of the ServiceAccount, role policies)?
+- Has the new identity been used yet (logins, API calls)?
+response:
+- Remove or disable the identity (userdel / gpasswd -d, delete the ServiceAccount, delete the role or restrict its trust policy).
+- Investigate the creator's session for other persistence (DET-07, DET-15).
+- Follow PB-02 (host) / PB-01 (cloud).
+tests:
+  positive:
+  - useradd UID 0, useradd, usermod sudo, gpasswd docker (standard Ubuntu lines)
+  - auditd write to /etc/sudoers.d (derived from a real audit record)
+  - K8s ServiceAccount in kube-system, CSR approval (derived)
+  - AWS role trusting * (derived) and the real Cloudsploit cross-account role (flaws.cloud)
+  negative:
+  - usermod to an ordinary group
+  - ServiceAccount in an application namespace
+  - kubelet token request (real)
+  - real Lambda service role
+validation:
+  date: "2026-12-21"
+  logtest: "13/13 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-02 / PB-01

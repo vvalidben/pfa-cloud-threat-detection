@@ -1,0 +1,130 @@
+# DET-19 Suspicious cloud API enumeration - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-19.xml (101190-101194). Metadata: detections/metadata/DET-19.yml.
+title: Kubernetes API Request Refused
+id: c354a376-926d-4c0d-bdd6-3b16f3ad7366
+name: pfa_det19_k8s_refused
+status: test
+description: One Kubernetes API request refused (401/403). Base event of the DET-19 correlation.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1613
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    responseStatus.code:
+      - 401
+      - 403
+  condition: selection
+level: informational
+---
+title: Kubernetes API Enumeration By One Identity
+id: 6397f034-58be-4a77-a96e-1afd5f1a9cce
+status: test
+description: DET-19 (K8s). 10 refused requests for the same identity within 60 seconds.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1613
+  - attack.t1580
+correlation:
+  type: event_count
+  rules:
+    - pfa_det19_k8s_refused
+  group-by:
+    - user.username
+  timespan: 1m
+  condition:
+    gte: 10
+falsepositives:
+  - A client retrying one forbidden call in a loop
+level: medium
+---
+title: Object Storage Request Refused
+id: 15901d36-484a-4673-95e8-070179f47189
+name: pfa_det19_minio_refused
+status: test
+description: One MinIO request refused (4xx). Base event of the DET-19 correlation.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1619
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.statusCode|startswith: '4'
+  condition: selection
+level: informational
+---
+title: Object Storage Enumeration By One Key
+id: 48892846-df87-47d3-a1ea-17c6d7046f75
+status: test
+description: DET-19 (MinIO). 10 refused requests for the same access key within 60 seconds.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1619
+correlation:
+  type: event_count
+  rules:
+    - pfa_det19_minio_refused
+  group-by:
+    - accessKey
+  timespan: 1m
+  condition:
+    gte: 10
+level: medium
+---
+title: AWS API Call Refused
+id: 6335f458-c0ed-4530-94d9-784bcef9ead1
+name: pfa_det19_aws_refused
+status: test
+description: One CloudTrail call refused, whatever its event name. Base event of the DET-19 correlation.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1580
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    errorCode|contains:
+      - AccessDenied
+      - Unauthorized
+      - Forbidden
+      - NotAuthorized
+  condition: selection
+level: informational
+---
+title: AWS API Enumeration By One Identity
+id: 2142db3d-0819-44f3-9c68-347615b8c169
+status: test
+description: DET-19 (AWS). 10 refused calls for the same identity within 5 minutes (CloudTrail delivers in 5-minute batches).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1580
+  - attack.t1087.004
+correlation:
+  type: event_count
+  rules:
+    - pfa_det19_aws_refused
+  group-by:
+    - userIdentity.arn
+  timespan: 5m
+  condition:
+    gte: 10
+falsepositives:
+  - A security scanner run with a read-only identity
+level: medium

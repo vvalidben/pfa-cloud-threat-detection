@@ -1,0 +1,131 @@
+# DET-03 Unusual privileged identity creation - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-03.xml (101030-101037). Metadata: detections/metadata/DET-03.yml.
+title: Local User Created On A Lab Server
+id: 27d5e657-17bd-4324-ac40-7ac609b9cf04
+status: test
+description: DET-03 (Linux). A local user is created (servers are built by Ansible only); UID 0 is critical.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1136.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  keywords:
+    - 'new user: name='
+  condition: keywords
+falsepositives:
+  - Ansible run in build mode
+level: high
+---
+title: User Added To A Privileged Group
+id: ff944914-75b2-4695-9a38-2f588428b2f3
+status: test
+description: DET-03 (Linux). usermod or gpasswd adds a user to sudo, admin, adm, wheel, root, docker, lxd, disk, shadow or systemd-journal.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.007
+logsource:
+  product: linux
+  service: auth
+detection:
+  keywords:
+    - "to group 'sudo'"
+    - "to group 'admin'"
+    - "to group 'adm'"
+    - "to group 'wheel'"
+    - "to group 'root'"
+    - "to group 'docker'"
+    - "to group 'lxd'"
+    - "to group 'disk'"
+    - "to group 'shadow'"
+    - 'to group sudo'
+    - 'to group docker'
+    - 'to group adm'
+  condition: keywords
+level: medium
+---
+title: Sudoers Changed
+id: 6faaac72-99a6-4be4-a939-a1a7ac9b4e14
+status: test
+description: DET-03 (auditd). Write to /etc/sudoers or /etc/sudoers.d/ (audit key privilege).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    key: privilege
+  condition: selection
+level: high
+---
+title: Kubernetes Privileged Identity Created
+id: d21a0450-5e87-4cf7-9957-9b766df3469f
+status: test
+description: DET-03 (K8s). ServiceAccount created in kube-system/monitoring/security, or a certificate signing request approved, by a non-controller identity.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.credential-access
+  - attack.t1649
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  sa:
+    objectRef.resource: serviceaccounts
+    verb: create
+    requestObject.kind: ServiceAccount
+    objectRef.namespace:
+      - kube-system
+      - monitoring
+      - security
+  csr:
+    objectRef.resource: certificatesigningrequests
+    objectRef.subresource: approval
+    verb:
+      - update
+      - patch
+  controllers:
+    - user.username|startswith:
+        - 'system:serviceaccount:kube-system:'
+        - 'system:k3s'
+    - user.username:
+        - 'system:kube-controller-manager'
+        - 'system:apiserver'
+  condition: (sa or csr) and not controllers
+level: high
+---
+title: AWS Role Trusted By Anyone Or Another Account
+id: cca976d4-06e1-4fda-ba73-7fd4905d0fe4
+status: test
+description: DET-03 (AWS). CreateRole or UpdateAssumeRolePolicy whose trust policy names Principal * or an AWS account.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateRole
+      - UpdateAssumeRolePolicy
+    requestParameters.assumeRolePolicyDocument|contains: '"AWS"'
+  condition: selection
+falsepositives:
+  - Same-account trusts and approved third-party vendors
+level: high

@@ -1,0 +1,130 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
+# Schema: detections/metadata/schema.json
+id: DET-24
+name: Firewall or security group modification
+status: tested
+priority: SHOULD
+track: local+aws
+threats:
+- TM-07
+description: 'A network boundary changes: the host firewall is disabled, flushed or edited, a Kubernetes NetworkPolicy is created, changed or deleted, or
+  an AWS security group / network ACL is modified (critical when ingress is opened to the whole Internet).'
+severity: Medium
+attack:
+  version: '20.1'
+  techniques:
+  - T1686
+  - T1686.001
+  tactics:
+  - Defense Impairment
+  legacy_techniques:
+  - T1562.004
+  - T1562.007
+log_sources:
+  ids:
+  - LS-01
+  - LS-02
+  - LS-06
+  - LS-14
+  - LS-15
+  names:
+  - Linux auth log (sudo, sshd, useradd)
+  - auditd
+  - Kubernetes API audit log
+  - AWS CloudTrail
+  - CloudTrail dataset replay
+collection:
+  producer: sudo; auditd root_cmd; kube-apiserver; AWS CloudTrail
+  path: auth.log / journald; audit.log; k3s audit.log; S3 trail or replay
+  transport: Wazuh agent; aws-s3 wodle or manager localfile
+  format: syslog; audit; JSON
+key_fields:
+- sudo command
+- audit.exe, audit.execve.a1
+- K8s objectRef.resource networkpolicies, verb, responseStatus.code
+- AWS eventName, requestParameters.ipPermissions (cidrIp), groupId
+telemetry:
+  required:
+  - LS-01 sudo log
+  - LS-02 auditd root_cmd
+  - LS-06 K8s audit (Request level for networkpolicies)
+  - LS-14/15 CloudTrail
+  missing:
+  - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
+  - Hyper-V host firewall and vSwitch changes (Windows host not monitored)
+logic: 'sudo: ufw disable/reset, iptables -F/-X/-P ACCEPT, nft flush ruleset, systemctl stop ufw/nftables (101240, level 12); ufw allow/deny/delete...,
+  iptables -A/-I/-D/-R/-N/-Z, nft add/delete (101241). auditd: iptables/nft executable with a modifying first argument (101242). K8s: NetworkPolicy create/update/patch
+  (101243), delete (101244), refused (101245). AWS: security group / NACL changes (101246), ingress to a /0 CIDR (101247), refused (101248).'
+decoder: built-in sudo, auditd; PFA K8s base 100110; built-in AWS base 80200
+wazuh:
+  rule_id: 101240
+  level: 12
+  variants:
+  - rule_id: 101240
+    level: 12
+    source: LS-01
+    summary: host firewall disabled or flushed
+  - rule_id: 101241
+    level: 10
+    source: LS-01
+    summary: host firewall rule changed
+  - rule_id: 101242
+    level: 10
+    source: LS-02
+    summary: iptables/nft modified by root (auditd)
+  - rule_id: 101244
+    level: 12
+    source: LS-06
+    summary: NetworkPolicy deleted
+  - rule_id: 101243
+    level: 10
+    source: LS-06
+    summary: NetworkPolicy created/updated/patched
+  - rule_id: 101245
+    level: 10
+    source: LS-06
+    summary: NetworkPolicy change refused
+  - rule_id: 101247
+    level: 12
+    source: LS-14
+    summary: security group ingress opened to a /0 CIDR
+  - rule_id: 101246
+    level: 10
+    source: LS-14
+    summary: security group / NACL changed
+  - rule_id: 101248
+    level: 10
+    source: LS-14
+    summary: security group change refused
+tuning:
+- 'Read-only commands are not matched: 24 real ''sudo ufw status'' and 2 ''sudo iptables -L'' of the lab'
+- 'Any CIDR with prefix /0 is the whole Internet: the real records open tcp/22 to ''7.240.82.247/0'', which a 0.0.0.0/0-only pattern missed'
+- 'No identity is excluded (as DET-16): approved changes must match a change record'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-24 (live: harmless ufw rule added and removed on vm-web)'
+false_positives: Ansible (ufw role) in build mode; Terraform applying envs/k8s-baseline NetworkPolicies; planned security-group changes.
+investigation:
+- What changed (rule, policy, group), by whom, planned?
+- Does the change open new exposure (port, CIDR, namespace)?
+- Any connection through the new opening afterwards (Suricata, ufw)?
+response:
+- Revert the change (ufw delete / Terraform re-apply / restore the security group).
+- Investigate the actor's session.
+- Follow PB-04 (manual).
+tests:
+  positive:
+  - sudo ufw disable, iptables -F, ufw allow, iptables -A (real sudo line, command replaced)
+  - auditd iptables -I (derived)
+  - NetworkPolicy create, delete, refused delete (derived)
+  - real flaws.cloud security-group ingress to x.x.x.x/0, security group created, change refused
+  negative:
+  - real sudo ufw status and iptables listing
+  - auditd iptables -L
+validation:
+  date: "2026-12-21"
+  logtest: "14/14 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "1 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-04 (optional) / manual

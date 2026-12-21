@@ -1,0 +1,1398 @@
+{
+ "detection": "DET-19",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "K8s: 10 refused requests by one ServiceAccount",
+   "origin": "derived: real k3s audit record (logging-probe list secrets 403, 2026-12-21) repeated 10 times",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-0",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-1",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-2",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-3",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-4",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-5",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-6",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-7",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-8",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    },
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6-9",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "list",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "secrets",
+      "namespace": "security",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101190"
+   ],
+   "expect_first_at": 10
+  },
+  {
+   "name": "MinIO: 10 refused requests by one key from inside a pod",
+   "origin": "derived: real MinIO audit record (shop-api 403, 2026-12-21) with api.name ListObjectsV2 and remotehost the shop-api pod, repeated 10 times",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0000",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0001",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0002",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0003",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0004",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0005",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0006",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0007",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0008",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F31E4ED27E0009",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "101191"
+   ],
+   "expect_first_at": 10
+  },
+  {
+   "name": "AWS: 10 AccessDenied for one IAM user (Level6)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "permission mapping with a stolen key",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "055540bec-0feb-4dff-8d8f-755dc3ef8cc8",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetAccountSettings",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetAccountSettings08306",
+      "eventSource": "lambda.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "3cb783bb-fd8b-11e6-ae2a-e9d631617803",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T07:55:14Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "2a00b1e3-7f8e-43b2-bb0c-ba13b0ff9681",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetFunction202224v2",
+      "eventSource": "lambda.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "4f7b7070-fd8b-11e6-8eef-02a3d76e15c4",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T07:55:45Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "2837c7d4-e536-4156-ba9c-51321f09d4ec",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level7",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetFunction202224v2",
+      "eventSource": "lambda.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "506102be-fd8b-11e6-9d9a-d4305db9e52e",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T07:55:52Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "e4d52b73-267c-4e63-9c6b-de575f25ffa7",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:GetFunction on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetFunction202224v2",
+      "eventSource": "lambda.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "5fb668d4-fd8b-11e6-baa1-353d749890",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T07:56:12Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "1af6b780-a8a2-47ed-a774-f035c2f62d21",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::811596193553:role/service-role/Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "AssumeRole",
+      "eventSource": "sts.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "17adbf26-fd8c-11e6-a65a-139ce263eae1",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T08:01:21Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "503fec03-3953-471c-95c6-0ce6a2e79f5d",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::811596193553:role/service-role/Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "AssumeRole",
+      "eventSource": "sts.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "28cd9839-fd8c-11e6-a8d4-0bb00d1703a9",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T08:01:50Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "6036b7f5-a6a5-41de-b528-3834fef9e174",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: lambda:ListAliases on resource: arn:aws:lambda:us-west-2:811596193553:function:Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "ListAliases202224",
+      "eventSource": "lambda.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "7684cef5-fd8d-11e6-a20a-c13fd6591488",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-28T08:11:10Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "9d4c1297-34c8-4610-8b90-897c95ec942f",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: apigateway:GET on resource: arn:aws:apigateway:us-west-2::/restapis",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetRestApis",
+      "eventSource": "apigateway.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "b4f02537-fd8e-11e6-9378-d5e91190f79",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-28T08:20:04Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "71a36a9d-ee13-4cc8-901f-ea0171834f36",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: apigateway:GET on resource: arn:aws:apigateway:us-west-2::/restapis",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetRestApis",
+      "eventSource": "apigateway.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "b79cf8ce-fd8e-11e6-93b1-113faaa4706a",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-28T08:20:08Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.56 Python/2.7.10 Darwin/16.4.0 botocore/1.5.19",
+      "eventID": "57c40e03-d7d4-4b81-804c-91b808319808",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: apigateway:GET on resource: arn:aws:apigateway:us-west-2::/restapis",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "137.53.124.9",
+      "eventName": "GetRestApis",
+      "eventSource": "apigateway.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "2a8fdadc-fd8f-11e6-8452-b710f7ea777c",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-28T08:23:21Z"
+     }
+    }
+   ],
+   "expect": [
+    "101192"
+   ],
+   "expect_first_at": 10
+  }
+ ]
+}

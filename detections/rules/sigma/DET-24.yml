@@ -1,0 +1,93 @@
+# DET-24 Firewall or security group modification - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-24.xml (101240-101248). Metadata: detections/metadata/DET-24.yml.
+title: Host Firewall Changed Through Sudo
+id: dba15dfb-ba7d-4cec-b532-c94f6c35a3c6
+status: test
+description: DET-24 (Linux). ufw/iptables/nft rule added, removed or flushed, or the firewall disabled; read-only commands excluded.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1686
+logsource:
+  product: linux
+  service: sudo
+detection:
+  keywords:
+    - 'ufw disable'
+    - 'ufw reset'
+    - 'ufw allow'
+    - 'ufw deny'
+    - 'ufw delete'
+    - 'ufw insert'
+    - 'iptables -F'
+    - 'iptables -X'
+    - 'iptables -A'
+    - 'iptables -I'
+    - 'iptables -D'
+    - 'nft flush ruleset'
+    - 'nft add'
+    - 'nft delete'
+    - 'systemctl stop ufw'
+  condition: keywords
+falsepositives:
+  - Ansible ufw role in build mode
+level: medium
+---
+title: Kubernetes NetworkPolicy Changed
+id: 1a0595d8-1a89-49a7-918f-477bbdd38962
+status: test
+description: DET-24 (K8s). NetworkPolicy created, updated, patched or deleted (any outcome).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1686.001
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: networkpolicies
+    verb:
+      - create
+      - update
+      - patch
+      - delete
+      - deletecollection
+  condition: selection
+falsepositives:
+  - Terraform applying envs/k8s-baseline
+level: medium
+---
+title: AWS Security Group Or Network ACL Changed
+id: 86863a5e-9c01-4324-9667-0ec006e81a30
+status: test
+description: DET-24 (AWS). Security group or NACL modified; ingress to a /0 CIDR (the whole Internet) is high.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1686.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName:
+      - AuthorizeSecurityGroupIngress
+      - AuthorizeSecurityGroupEgress
+      - RevokeSecurityGroupIngress
+      - RevokeSecurityGroupEgress
+      - CreateSecurityGroup
+      - DeleteSecurityGroup
+      - ModifySecurityGroupRules
+      - CreateNetworkAclEntry
+      - ReplaceNetworkAclEntry
+      - DeleteNetworkAclEntry
+      - DeleteNetworkAcl
+      - ReplaceNetworkAclAssociation
+  condition: selection
+falsepositives:
+  - Planned infrastructure changes
+level: medium

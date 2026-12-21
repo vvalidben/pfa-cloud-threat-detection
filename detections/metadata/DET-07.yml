@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-07
 name: Unauthorized privilege escalation
-status: validated
+status: verified
 priority: MUST
 track: local+aws
 threats: [TM-01]
@@ -29,6 +29,14 @@ key_fields:
   - "K8s: verb, objectRef.resource, objectRef.name, requestObject.roleRef.name, responseStatus.code, user.username"
   - "sudo: srcuser, command (full_log), hostname"
   - "AWS: eventName, requestParameters.policyArn, errorCode, userIdentity.arn, sourceIPAddress"
+telemetry:
+  required:
+    - LS-06 K8s audit at RequestResponse for RBAC writes (roleRef in requestObject)
+    - LS-01 sudo log
+    - LS-14/15 CloudTrail
+  missing:
+    - "AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only"
+    - "CloudTrail omits requestParameters on AccessDenied: the policy of a refused attach is unknown"
 logic: >-
   K8s: create/update of a (Cluster)RoleBinding to cluster-admin|admin|edit, response 2xx, by an
   identity other than system:admin, the control plane or kube-system ServiceAccounts; or any
@@ -79,7 +87,9 @@ tests:
     - "AWS (real records, replayed live): SecurityAudit attached to a user, ViewOnlyAccess attached to a role"
 validation:
   date: "2026-12-21"
-  logtest: "13/13"
+  logtest: "13/13 (regression 20261221T125426Z)"
   live: "11/11"
-  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
+  live_date: "2026-12-21"
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-03 (K8s) / PB-01 (cloud identity)

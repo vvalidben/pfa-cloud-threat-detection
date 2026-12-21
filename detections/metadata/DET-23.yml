@@ -1,0 +1,122 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
+# Schema: detections/metadata/schema.json
+id: DET-23
+name: Suspicious Linux process execution
+status: tested
+priority: SHOULD
+track: local
+threats:
+- TM-05
+- TM-07
+description: 'Root executes something an administrator does not: a reverse or bind shell, a program from a world-writable directory, a download piped into
+  a shell, a network scanner, or a command that wipes history or logs.'
+severity: High
+attack:
+  version: '20.1'
+  techniques:
+  - T1059.004
+  - T1105
+  - T1046
+  - T1070.003
+  - T1685.006
+  tactics:
+  - Execution
+  - Command and Control
+  - Discovery
+  - Stealth
+  - Defense Impairment
+  legacy_techniques:
+  - T1070.002
+log_sources:
+  ids:
+  - LS-01
+  - LS-02
+  names:
+  - Linux auth log (sudo, sshd, useradd)
+  - auditd
+collection:
+  producer: sudo (syslog); auditd rule root_cmd (execve, euid 0, auid >= 1000) and log_tamper
+  path: auth.log / journald; /var/log/audit/audit.log
+  transport: Wazuh agent on every VM
+  format: syslog; audit
+key_fields:
+- 'sudo: srcuser, command, pwd'
+- 'auditd: audit.key, audit.exe, audit.auid, audit.execve.a0..aN'
+telemetry:
+  required:
+  - LS-01 sudo log (command line in clear)
+  - LS-02 auditd root_cmd and log_tamper keys
+  missing:
+  - Executions by unprivileged users are not audited (root_cmd is euid 0 only)
+  - 'auditd EXECVE arguments containing spaces are hex-encoded: audit rules match on the executable path only'
+  - 'auditd records are not indexed (level 0, archives off): no baseline of normal root executions'
+logic: 'sudo command regexes (children of 5400): /dev/tcp, nc -e, socat exec, bash -i >, python pty/socket, mkfifo|nc (101230); command starting in /tmp,
+  /var/tmp, /dev/shm (101231); curl|wget piped into sh, base64 -d | sh (101232); history -c, unset HISTFILE, rm/truncate in /var/log (101233); nmap/masscan/zmap/hping3,
+  nc -z (101234). auditd: exe in a world-writable dir (101235), exe netcat/socat/scanner (101236), key log_tamper (101237).'
+decoder: built-in sudo and auditd
+wazuh:
+  rule_id: 101230
+  level: 12
+  variants:
+  - rule_id: 101230
+    level: 12
+    source: LS-01
+    summary: reverse or bind shell via sudo
+  - rule_id: 101231
+    level: 10
+    source: LS-01
+    summary: program from a world-writable directory via sudo
+  - rule_id: 101232
+    level: 10
+    source: LS-01
+    summary: download piped into a shell via sudo
+  - rule_id: 101233
+    level: 12
+    source: LS-01
+    summary: history or logs wiped via sudo
+  - rule_id: 101234
+    level: 10
+    source: LS-01
+    summary: network scanner via sudo
+  - rule_id: 101235
+    level: 12
+    source: LS-02
+    summary: root execution from a world-writable directory (auditd)
+  - rule_id: 101236
+    level: 10
+    source: LS-02
+    summary: root execution of netcat/socat/scanner (auditd)
+  - rule_id: 101237
+    level: 12
+    source: LS-02
+    summary: file in /var/log deleted/renamed/truncated by a human (auditd)
+tuning:
+- 'False-positive replay: the real sudo commands of the lab (grep, tail, journalctl, ufw status, k3s kubectl, sh -c...) produce no DET-23 alert (corpus
+  run)'
+- 'A command run through sudo can raise both a sudo and an auditd alert: two views of one act (documented duplicate)'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-23 (live: harmless marked commands via sudo on vm-web)'
+false_positives: An administrator running nmap or nc for troubleshooting; installers executed from /tmp; log cleanup done by hand.
+investigation:
+- Who (srcuser / auid), which session (sshd login), which command exactly?
+- What happened before and after in the same session (other sudo commands, outbound connections DET-22)?
+- 'For log/history wiping: what is now missing and since when?'
+response:
+- Isolate the host if a shell or download-and-run is confirmed; kill the process tree.
+- Collect the binary or script for analysis; rotate the user's credentials.
+- Follow PB-02.
+tests:
+  positive:
+  - 'sudo: /dev/tcp reverse shell, nc -e, /dev/shm binary, curl|sh, rm /var/log/auth.log, nmap (real sudo line, command replaced)'
+  - 'auditd: /tmp binary, nc, log_tamper (derived from a real audit record)'
+  negative:
+  - six real sudo commands of the lab
+  - 'auditd: root runs journalctl'
+validation:
+  date: "2026-12-21"
+  logtest: "16/16 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-02

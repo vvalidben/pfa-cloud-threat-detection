@@ -7,8 +7,9 @@ metadata/DET-xx.yml        SOURCE OF TRUTH per detection (validated against meta
 metadata/schema.json       JSON Schema of the metadata
 rules/sigma/DET-xx.yml     Sigma: portable specification (one rule per log source, + correlations)
 rules/wazuh/DET-xx.xml     Wazuh implementation, deployed by scripts/siem.py bootstrap
-catalogue.csv              GENERATED: one row per detection (all attributes, results, files)
-attack-coverage.csv        GENERATED: one row per ATT&CK technique (coverage level, detections)
+catalogue.csv              GENERATED: one row per detection (all attributes, stage reached, evidence)
+attack-coverage.csv        GENERATED: one row per ATT&CK technique (highest stage, detections, gaps)
+coverage-matrix.csv        GENERATED: detections x telemetry sources (alerting rules per source)
 ../tests/detections/DET-xx/{positive,negative}.json   test events (real where possible) + expected rule
 ```
 
@@ -25,38 +26,64 @@ One block of ten per detection, primary alert first:
 - an id outside its detection's block;
 - metadata `wazuh.variants` that differ from the XML.
 
-## Lifecycle (`status`)
+## Lifecycle (`status`): five stages, each proven
 
-| Status | Meaning | Enforced by |
+| Status | Proven by | Where the proof is |
 |---|---|---|
-| `planned` / `optional` | Designed (Sprint 1) | schema, unique ids, known TM/LS ids |
-| `implemented` | Sigma + Wazuh rules + tests exist, and **the tests pass in `wazuh-logtest`** | validate.py (files, variants = XML, every alerting rule has a positive case, negatives expect no alert); `test_detections.py logtest` |
-| `validated` | The tests also pass **end to end in the live SIEM**; results in `validation:` | `test_detections.py live`; schema requires `validation` |
-| `deprecated` | Kept for history | schema requires `superseded_by` |
+| `planned` / `optional` | designed (Sprint 1) | metadata only |
+| `documented` | complete metadata: description, severity, ATT&CK, telemetry (required and missing), logic, false positives, investigation, response, test plan | schema |
+| `implemented` | Sigma + Wazuh rules + positive/negative cases; validator-clean (variants = XML, every alerting rule has a positive case, no id collision) | `scripts/validate.py` |
+| `deployed` | every rule of the file is loaded by the running manager (API rule list + no load warning since the last ruleset load) | `test_detections.py deployed` |
+| `tested` | every wazuh-logtest case passes (rule engine, real or derived events) | `test_detections.py logtest` |
+| `verified` | the live scenarios pass end to end: real events in the lab, alert found (or rightly absent) in the index | `test_detections.py live` |
+| `deprecated` | kept for history; `superseded_by` names the replacement | schema |
 
-A rule is never "validated" because it parses: `validate.py` checks structure, `scripts/test_detections.py` proves behaviour.
+**Where the evidence goes:**
+- `reports/detection-test-results.csv` holds all results. It is generated from the evidence files (`test_detections.py report`), never typed by hand.
+- `catalogue.csv` shows the stage each detection reached, with that evidence.
+- The false-positive replay of real lab telemetry (`test_detections.py corpus`) is reported per detection.
 
-## Implemented detections (Sprint 7)
+A rule is never "tested" or "verified" because it parses: `validate.py` checks structure, `scripts/test_detections.py` proves behaviour.
 
-| Detection | Name | Severity | Sources | Status |
+## Detections built (Sprints 7-8)
+
+| Detection | Name | Severity | Sources | Stage |
 |---|---|---|---|---|
-| DET-01 | Multiple failed authentication attempts | Medium | LS-01 | validated |
-| DET-07 | Unauthorized privilege escalation | High | LS-06, LS-01, LS-14/15 | validated |
-| DET-12 | Public cloud storage exposure | High | LS-10, LS-14/15 | validated |
-| DET-15 | Suspicious IAM activity | Medium | LS-14/15, LS-10, LS-06 | validated |
-| DET-16 | Cloud audit logging disabled or modified | High | LS-14/15, LS-06, LS-10 | validated |
+| DET-01 | Multiple failed authentication attempts | Medium | LS-01 | verified |
+| DET-07 | Unauthorized privilege escalation | High | LS-06, LS-01, LS-14/15 | verified |
+| DET-12 | Public cloud storage exposure | High | LS-10, LS-14/15 | verified |
+| DET-15 | Suspicious IAM activity | Medium | LS-14/15, LS-10, LS-06 | verified |
+| DET-16 | Cloud audit logging disabled or modified | High | LS-14/15, LS-06, LS-10 | verified |
+| DET-19 | Suspicious cloud API enumeration | Medium | LS-06, LS-10, LS-14/15 | tested |
+| DET-03 | Unusual privileged identity creation | High | LS-01, LS-02, LS-06, LS-14/15 | tested |
+| DET-13 | Abnormal object storage access | Medium | LS-10 | tested |
+| DET-22 | Suspicious outbound network activity | Medium | LS-05 | tested |
+| DET-06 | Unusual cloud resource creation | High | LS-06, LS-14/15 | tested |
+| DET-23 | Suspicious Linux process execution | High | LS-01, LS-02 | tested |
+| DET-21 | Monitoring agent disabled | High | LS-12, LS-02, LS-01 | tested |
+| DET-24 | Firewall or security group modification | Medium | LS-01, LS-02, LS-06, LS-14/15 | tested |
+| DET-09 | Container runtime anomalies | High | LS-07 | tested |
+| DET-14 | Suspicious access patterns | Medium | LS-10, LS-06, LS-14/15 | tested |
 
-DET-A1 to A4 (AWS only) are `deprecated`: merged into DET-16, 15, 07 and 12, which cover AWS and the private cloud.
+The Sprint 8 detections are `tested`, not `verified`: the lab VMs were unreachable on 2026-12-21, so their live scenarios could not run ([docs/detection-engineering.md](../docs/detection-engineering.md)). DET-A1 to A5 (AWS only) are `deprecated`, merged into DET-16, 15, 07, 12 and 19.
 
 ## Adding or implementing a detection
 
 1. Edit `metadata/DET-xx.yml` (ids from its block, every Sprint 7 attribute: description, severity, fields, ATT&CK, false positives, investigation, response, tests).
 2. Write `rules/sigma/DET-xx.yml` and `rules/wazuh/DET-xx.xml` (conventions: [rules/README.md](rules/README.md)).
 3. Add `tests/detections/DET-xx/positive.json` and `negative.json` ([format](../tests/detections/README.md)).
-4. Deploy and test:
+4. Deploy and test (bootstrap reloads the ruleset without restarting the manager):
    ```
    python scripts/siem.py bootstrap
+   python scripts/test_detections.py deployed
    python scripts/test_detections.py logtest --only DET-xx
-   python scripts/test_detections.py live --only DET-xx
+   python scripts/test_detections.py live --only DET-xx      # lab VMs up
+   python scripts/test_detections.py corpus                  # false-positive replay of real telemetry
+   python scripts/test_detections.py report                  # -> reports/detection-test-results.csv
    ```
-5. Set the status and `validation`, then run `python scripts/build_detection_catalogue.py`, `python scripts/build_matrix.py` and `python scripts/validate.py`.
+5. Set the status the evidence supports and fill `validation`. Then run:
+   ```
+   python scripts/build_detection_catalogue.py
+   python scripts/build_matrix.py
+   python scripts/validate.py
+   ```

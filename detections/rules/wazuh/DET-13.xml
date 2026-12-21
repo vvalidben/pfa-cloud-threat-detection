@@ -1,0 +1,41 @@
+<!--
+  DET-13 Abnormal object storage access (Sprint 8). Spec: detections/rules/sigma/DET-13.yml,
+  metadata: detections/metadata/DET-13.yml, tests: tests/detections/DET-13/.
+    101130  MinIO: 30 object operations by the same key in 60 s (bulk download / wipe)   counts 100143
+    101131  MinIO: object read WITHOUT credentials on a bucket outside the public allow-list
+  Threshold (Sprint 8 baseline, the 23 hours of lab telemetry in the index): 233 object
+  operations, 221 by shop-api from its pod (10.42.0.34), peak 5 per key per minute; 30/60 s is
+  6x the peak.
+  ignore="300" on the correlation: one alert per 5 minutes (live analysis only).
+  Public allow-list: shop-public-assets (as DET-12).
+-->
+<group name="pfa_det,det_13,storage_access,">
+
+  <rule id="101130" level="10" frequency="30" timeframe="60" ignore="300">
+    <if_matched_sid>100143</if_matched_sid>
+    <same_field>accessKey</same_field>
+    <description>DET-13 Abnormal object storage access: 30 object operations by key '$(accessKey)' in 60 s (last: $(api.name) $(api.bucket)/$(api.object))</description>
+    <mitre>
+      <id>T1530</id>
+      <id>T1619</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,storage_access,</group>
+  </rule>
+
+  <rule id="101131" level="10">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^GetObject$|^HeadObject$|^ListObjectsV2$|^ListObjectsV1$|^SelectObjectContent$</field>
+    <field name="api.statusCode">^2\d\d$</field>
+    <!-- anonymous requests carry no accessKey at all (absent, not empty: checked on the 4 real
+         anonymous reads of 2026-12-21); a negated field never matches an absent one, so the
+         raw record is tested for the key's absence -->
+    <regex type="pcre2">^(?![\s\S]*"accessKey")</regex>
+    <field name="api.bucket" negate="yes">^shop-public-assets$</field>
+    <description>DET-13 Abnormal object storage access: anonymous $(api.name) on $(api.bucket)/$(api.object) from $(remotehost) succeeded (bucket not in the public allow-list)</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,storage_access,</group>
+  </rule>
+
+</group>

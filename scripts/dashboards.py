@@ -246,7 +246,7 @@ def build() -> Builder:
          ["agent.name", "data.srcip", "data.dstip", "data.protocol", "data.dstport"]),
         ("pfa-s-falco", "SOC - Falco runtime events", "rule.groups:falco",
          ["data.priority", "data.rule", "data.output_fields.k8s.ns.name", "data.output_fields.container.name"]),
-        ("pfa-s-health", "SOC - Agent and SIEM health events", "rule.id:(502 or 503 or 504 or 505 or 506)",
+        ("pfa-s-health", "SOC - Agent and SIEM health events", "rule.id:(502 or 503 or 504 or 505 or 506 or 101210)",
          ["agent.name", "rule.id", "rule.description"]),
         ("pfa-s-triage", "SOC - Suspicious activity triage queue",
          f"rule.level >= 7 or rule.groups:(access_denied or pod_exec or secret_access or rbac_change or falco) or {AUTH_FAIL}",

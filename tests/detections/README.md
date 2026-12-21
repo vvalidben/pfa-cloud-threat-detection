@@ -33,9 +33,23 @@ test_detection_framework.py   offline pytest: metadata, files, fixtures, validat
 ## Running
 
 ```
-python scripts/test_detections.py logtest            # every case through wazuh-logtest (one session per case)
-python scripts/test_detections.py live               # real events in the lab + CloudTrail replay, alerts required in the index
-python -m pytest tests/detections                    # offline consistency checks
+python scripts/test_detections.py deployed   # every rule loaded by the running manager
+python scripts/test_detections.py logtest    # every case through wazuh-logtest (one session per case) = regression suite
+python scripts/test_detections.py live       # real events in the lab + CloudTrail replay, alerts required in the index
+python scripts/test_detections.py corpus     # real lab telemetry from the index replayed: every DET alert is a false-positive candidate
+python scripts/test_detections.py report     # reports/detection-test-results.csv from the evidence files
+python -m pytest tests/detections            # offline consistency checks
 ```
 
-The SIEM must be up for `logtest` and `live`; the lab VMs (vm-web, vm-k3s) must also be up for `live`. Evidence goes to `reports/raw/detection-tests-*.json` (git-ignored). Results: [docs/detection-engineering.md](../../docs/detection-engineering.md).
+**Verdicts:**
+- PASS / FAIL are detection results.
+- ERROR means the rule engine gave no answer. It is retried and never counted as a result.
+- INCONCLUSIVE means a correlation case replayed slower than its time window (logtest correlates on processing time).
+
+**API rate limit:** the manager API allows 300 requests per minute, so the runner paces itself to 270.
+
+**Prerequisites:**
+- The SIEM must be up for `deployed`, `logtest` and `corpus`.
+- The lab VMs (vm-web, vm-k3s) must also be up for `live`.
+
+Evidence goes to `reports/raw/detection-*.json` (git-ignored), summarised in `reports/detection-test-results.csv` (committed). Results: [docs/detection-engineering.md](../../docs/detection-engineering.md).

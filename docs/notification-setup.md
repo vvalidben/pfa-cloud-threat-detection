@@ -31,12 +31,12 @@ wazuh-alerts-*  --(query monitor, every 2-5 min)-->  trigger (Painless on hit co
 | Monitor | Every | Window | Condition | Severity | Throttle | Dashboard link |
 |---|---|---|---|---|---|---|
 | High severity alert | 2 min | 5 min | `rule.level >= 12`, ≥ 1 hit | 1 | 10 min | Threat |
-| Detection rule fired (DET-xx) (Sprint 7) | 2 min | 5 min | `rule.groups: pfa_det` and `rule.level >= 10`, ≥ 1 hit | 2 | 10 min | Threat |
+| Detection rule fired (DET-xx) (Sprint 7, level 9 since Sprint 8) | 2 min | 5 min | `rule.groups: pfa_det` and `rule.level >= 9`, ≥ 1 hit | 2 | 10 min | Threat |
 | Authentication failure burst | 5 min | 10 min | auth failed / refused groups, ≥ 5 hits | 2 | 15 min | Authentication |
 | Kubernetes privileged activity | 2 min | 5 min | `pod_exec`, `rbac_change`, `secret_access` | 2 | 10 min | IAM |
 | Storage access denied / config change | 5 min | 10 min | `minio_audit` + (`access_denied` or `config_change`) | 2 | 15 min | Storage |
 | Container runtime threat | 2 min | 5 min | `falco` + priority Warning or higher | 2 | 10 min | Threat |
-| Agent disconnected or stopped | 2 min | 5 min | rule 504 or 506 | 1 | 10 min | Health |
+| Agent disconnected or stopped | 2 min | 5 min | rule 504, 506 or 101210 (DET-21 agent stop, Sprint 8) | 1 | 10 min | Health |
 | Ingestion stalled on vm-k3s | 5 min | 15 min | **0** events from vm-k3s | 1 | 30 min | Health |
 
 **Design choices:**

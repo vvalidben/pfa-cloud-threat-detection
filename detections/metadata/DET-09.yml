@@ -1,30 +1,93 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-09
-name: Interactive shell spawned in a container
-status: planned
+name: Container runtime anomalies
+status: tested
 priority: MUST
 track: local
-threats: [TM-05]
+threats:
+- TM-05
+description: 'A container does something its image should not: Falco reports a Warning-or-higher behaviour (sensitive file read, private key search, dropped
+  binary executed, fileless execution...), or an interactive shell is opened in a workload container.'
+severity: High
 attack:
-  techniques: [T1059.004, T1609]
-  tactics: [Execution]
+  version: '20.1'
+  techniques:
+  - T1609
+  - T1611
+  - T1059.004
+  tactics:
+  - Execution
+  - Privilege Escalation
 log_sources:
-  ids: [LS-07]
-  names: [Falco events]
+  ids:
+  - LS-07
+  names:
+  - Falco
 collection:
-  producer: Falco (modern eBPF) on vm-k3s
+  producer: Falco (eBPF) DaemonSet on vm-k3s
   path: /var/log/pfa/falco.json
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  transport: Wazuh agent on vm-k3s
   format: JSON
-key_fields: [rule, priority, output_fields.container.id, k8s.ns.name, k8s.pod.name, proc.cmdline, user.name]
-logic: Falco rule 'Terminal shell in container' (default ruleset) mapped to a Wazuh rule
-decoder: JSON + custom rules
+key_fields:
+- priority, rule
+- 'output_fields: k8s.ns.name, k8s.pod.name, proc.cmdline, user.name, container.image.repository'
+telemetry:
+  required:
+  - LS-07 Falco JSON alerts (stable ruleset)
+  missing:
+  - Falco runs the stable rules only (no sandbox/incubating rules, no K8s audit plugin)
+  - Containers on other hosts (vm-web legacy services are not containerised)
+logic: 'Children of the Falco base 100130: priority Critical/Alert/Emergency (101090), Warning/Error (101091), ''Terminal shell in container'' in namespaces
+  shop, data, storage (101092); the sanctioned test shells (command line with pfa-verify- or pfa-alert-test-) are expected (101099, level 3).'
+decoder: JSON + PFA Falco base 100130
 wazuh:
   rule_id: 101090
-  level: 10
-lab_precondition: —
-test_procedure: kubectl exec -it into any shop pod and run sh
-false_positives: Operator debugging (correlate with DET-05 identity)
+  level: 12
+  variants:
+  - rule_id: 101090
+    level: 12
+    source: LS-07
+    summary: Falco Critical or higher
+  - rule_id: 101091
+    level: 10
+    source: LS-07
+    summary: Falco Warning or Error
+  - rule_id: 101092
+    level: 10
+    source: LS-07
+    summary: terminal shell in a workload container
+  - rule_id: 101099
+    level: 3
+    source: LS-07
+    summary: 'expected (level 3): sanctioned test shells'
+tuning:
+- 'The 9 real Falco events of the lab are all terminal shells: 8 come from the verifier and the notification test (expected), 1 from a manual check (alerts,
+  by design)'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-09 (live: exec shell without marker, find id_rsa in shop-api)'
+false_positives: An operator debugging a pod with kubectl exec (expected to be rare and announced); images that legitimately read sensitive files.
+investigation:
+- Which pod, image, process and user; who ran kubectl exec (K8s audit 100114 at the same time)?
+- What did the process do next (network, files)?
+- Is the image digest the deployed one?
+response:
+- Delete the pod (the controller recreates a clean one) and keep its logs; revoke the identity that exec'd.
+- Check the node for escape traces.
+- Follow PB-03.
+tests:
+  positive:
+  - real manual shell in shop-api (no test marker)
+  - Falco Warning 'Read sensitive file untrusted' and Critical 'Drop and execute new binary' (derived from the real record)
+  negative:
+  - real verifier shell
+  - real notification-test shell
+  - shell in the monitoring namespace
+validation:
+  date: "2026-12-21"
+  logtest: "6/6 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-03

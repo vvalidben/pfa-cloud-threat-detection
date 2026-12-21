@@ -308,25 +308,41 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
              ("etc/decoders/pfa_decoders.xml", "wazuh:wazuh", "660"),
              ("etc/authd.pass", "root:wazuh", "640")]
     files += [(f"etc/shared/{g}/agent.conf", "wazuh:wazuh", "660") for g in AGENT_GROUPS]
-    script = "c=0; "
+    # Each changed file is reported by name: "R <file>" (rules/decoders: a ruleset reload is
+    # enough) or "C <file>" (configuration: the manager must restart). A full restart re-runs
+    # the vulnerability feed updater, which rewrote its 15 GB database at every start and filled
+    # the Docker disk on 2026-12-21 (docs/detection-engineering.md, Sprint 8): restart only when
+    # needed.
+    script = ""
     for rel, owner, mode in files:
         src, dst = f"/wazuh-config-mount/{rel}", f"/var/ossec/{rel}"
+        kind = "R" if rel.startswith(("etc/rules/", "etc/decoders/")) else "C"
         script += (f"d=$(dirname {dst}); [ -d $d ] || mkdir -p $d; "
-                   f"cmp -s {src} {dst} || {{ cp {src} {dst}; c=1; }}; chown {owner} {dst}; chmod {mode} {dst}; ")
+                   f"cmp -s {src} {dst} || {{ cp {src} {dst}; echo '{kind} {rel}'; }}; chown {owner} {dst}; chmod {mode} {dst}; ")
     # Detection rules (detections/rules/wazuh, mounted at /pfa-detections): copied as
     # etc/rules/zz_pfa_det_<file> so they load after the pfa_*.xml rules they extend (Wazuh
     # sorts rule files by name across directories); copies without a source are removed.
     script += ("for s in /pfa-detections/DET-*.xml; do [ -f \"$s\" ] || continue; "
                "d=/var/ossec/etc/rules/zz_pfa_det_$(basename $s); "
-               "cmp -s $s $d || { cp $s $d; c=1; }; chown wazuh:wazuh $d; chmod 660 $d; done; "
+               "cmp -s $s $d || { cp $s $d; echo \"R $d\"; }; chown wazuh:wazuh $d; chmod 660 $d; done; "
                "for d in /var/ossec/etc/rules/zz_pfa_det_*.xml; do [ -f \"$d\" ] || continue; "
-               "[ -f /pfa-detections/${d##*/zz_pfa_det_} ] || { rm -f $d; c=1; }; done; ")
+               "[ -f /pfa-detections/${d##*/zz_pfa_det_} ] || { rm -f $d; echo \"R removed $d\"; }; done; ")
     script += ("for g in " + " ".join(AGENT_GROUPS) + "; do d=/var/ossec/etc/shared/$g; "
-               '[ "$(stat -c %U $d)" = wazuh ] || c=1; chown wazuh:wazuh $d; chmod 770 $d; done; echo $c')
-    changed = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", script], quiet=True).stdout.strip()
-    if changed.endswith("1"):
+               '[ "$(stat -c %U $d)" = wazuh ] || echo "C owner of $d"; chown wazuh:wazuh $d; chmod 770 $d; done; true')
+    changes = [ln for ln in run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", script], quiet=True).stdout.splitlines() if ln.strip()]
+    for ln in changes:
+        print(f"    changed: {ln}")
+    if any(ln.startswith("C ") for ln in changes):
         run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/wazuh-control", "restart"], quiet=True)
-        print("  manager configuration: synced from config/siem + config/agents, manager restarted")
+        print("  manager configuration: synced, manager restarted (configuration changed)")
+    elif changes:
+        token = manager_token(env)
+        status, _ = http("PUT", f"{MANAGER_API}/manager/analysisd/reload", "", "", token=token) if token else (0, None)
+        if status == 200:
+            print("  manager configuration: rules synced, ruleset reloaded (no restart)")
+        else:
+            run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/wazuh-control", "restart"], quiet=True)
+            print(f"  manager configuration: rules synced, reload API answered {status}: manager restarted")
     else:
         print("  manager configuration: in sync")
     # Enrollment password file: must be readable by wazuh-authd only.

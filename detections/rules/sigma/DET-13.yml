@@ -1,0 +1,81 @@
+# DET-13 Abnormal object storage access - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-13.xml (101130-101131). Metadata: detections/metadata/DET-13.yml.
+title: Object Storage Object Operation
+id: aef55fe0-f280-4663-b6cc-fd29a975ee46
+name: pfa_det13_object_op
+status: test
+description: One object operation (Put/Get/Delete/List/Copy). Base event of the DET-13 correlation.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.collection
+  - attack.t1530
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.name:
+      - PutObject
+      - GetObject
+      - DeleteObject
+      - DeleteMultipleObjects
+      - CopyObject
+      - ListObjectsV2
+      - ListObjectsV1
+  condition: selection
+level: informational
+---
+title: Bulk Object Storage Access By One Key
+id: 897b1461-16ef-43ac-9233-09c626327db6
+status: test
+description: DET-13. 30 object operations by the same access key within 60 seconds (bulk download or wipe).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.collection
+  - attack.t1530
+  - attack.discovery
+  - attack.t1619
+correlation:
+  type: event_count
+  rules:
+    - pfa_det13_object_op
+  group-by:
+    - accessKey
+  timespan: 1m
+  condition:
+    gte: 30
+falsepositives:
+  - Backups or batch jobs
+level: medium
+---
+title: Anonymous Object Read On A Non-Public Bucket
+id: ef20cecb-60b0-43e3-8326-3f2235027152
+status: test
+description: DET-13. Object read without credentials (no accessKey) succeeded on a bucket outside the public allow-list.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.collection
+  - attack.t1530
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.name:
+      - GetObject
+      - HeadObject
+      - ListObjectsV2
+      - ListObjectsV1
+      - SelectObjectContent
+    api.statusCode|startswith: '2'
+  credentials:
+    accessKey|exists: true
+  public:
+    api.bucket: shop-public-assets
+  condition: selection and not credentials and not public
+falsepositives:
+  - A bucket meant to be public but not yet allow-listed
+level: medium

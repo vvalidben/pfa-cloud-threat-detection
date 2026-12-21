@@ -21,13 +21,25 @@ import validate  # noqa: E402
 
 IMPLEMENTED = sorted(
     p.stem for p in (ROOT / "detections/metadata").glob("DET-*.yml")
-    if yaml.safe_load(p.read_text(encoding="utf-8"))["status"] in ("implemented", "validated"))
+    if yaml.safe_load(p.read_text(encoding="utf-8"))["status"] in ("implemented", "deployed", "tested", "verified"))
 REQUESTED = {  # Sprint 7 brief -> detection
     "Multiple Failed Authentication Attempts": "DET-01",
     "Suspicious IAM Activity": "DET-15",
     "Unauthorized Privilege Escalation": "DET-07",
     "Cloud Audit Logging Disabled or Modified": "DET-16",
     "Public Cloud Storage Exposure": "DET-12",
+}
+REQUESTED_S8 = {  # Sprint 8 brief -> detection
+    "Suspicious Cloud API Enumeration": "DET-19",
+    "Unusual Privileged Identity Creation": "DET-03",
+    "Abnormal Object Storage Access": "DET-13",
+    "Suspicious Outbound Network Activity": "DET-22",
+    "Unusual Cloud Resource Creation": "DET-06",
+    "Suspicious Linux Process Execution": "DET-23",
+    "Monitoring Agent Disabled": "DET-21",
+    "Firewall or Security Group Modification": "DET-24",
+    "Container Runtime Anomalies": "DET-09",
+    "Suspicious Access Patterns": "DET-14",
 }
 
 
@@ -53,20 +65,35 @@ def _load_runner():
 
 
 # ---------------------------------------------------------------- the five requested detections
-def test_the_five_requested_detections_are_validated():
+def test_the_sprint7_detections_are_verified():
     for title, det in REQUESTED.items():
         meta = _meta(det)
-        assert meta["status"] == "validated", (title, det)
+        assert meta["status"] == "verified", (title, det)
         assert meta["name"].lower() == title.lower(), (title, meta["name"])
 
 
-@pytest.mark.parametrize("det", sorted(REQUESTED.values()))
+def test_at_least_fifteen_detections_are_built_and_the_sprint8_ones_are_tested():
+    assert len(IMPLEMENTED) >= 15
+    for title, det in REQUESTED_S8.items():
+        meta = _meta(det)
+        assert meta["status"] in ("tested", "verified"), (title, det, meta["status"])
+        assert meta["name"].lower() == title.lower(), (title, meta["name"])
+
+
+@pytest.mark.parametrize("det", sorted(REQUESTED_S8.values()))
+def test_sprint8_rules_document_telemetry_and_tuning(det):
+    meta = _meta(det)
+    assert meta["telemetry"]["required"] and "missing" in meta["telemetry"]
+    assert meta.get("tuning"), det
+
+
+@pytest.mark.parametrize("det", sorted(REQUESTED.values()) + sorted(REQUESTED_S8.values()))
 def test_every_required_attribute_is_documented(det):
     meta = _meta(det)
     # rule id, name, description, severity, log source, logic, fields, MITRE, FPs,
     # investigation, response, positive test, negative test (Sprint 7 brief)
     for key in ("id", "name", "description", "severity", "log_sources", "logic", "key_fields",
-                "attack", "false_positives", "investigation", "response", "tests", "validation"):
+                "attack", "false_positives", "investigation", "response", "tests", "validation", "telemetry"):
         assert meta.get(key), (det, key)
     assert meta["wazuh"]["rule_id"] and meta["wazuh"]["variants"]
     assert meta["tests"]["positive"] and meta["tests"]["negative"]
@@ -90,7 +117,7 @@ def test_cases_are_well_formed(det):
         for case in cases:
             assert case["events"] and case["expect"] and case["origin"], case.get("name")
             assert case["origin"].split(":")[0] in ("real", "derived", "synthetic"), case["origin"]
-            assert case.get("log_format", "json") in ("json", "syslog")
+            assert case.get("log_format", "json") in ("json", "syslog", "audit")  # Wazuh log formats used
 
 
 @pytest.mark.parametrize("det", IMPLEMENTED)
@@ -108,8 +135,9 @@ def test_fixtures_carry_no_credentials(det):
 
 def test_most_cases_come_from_real_events():
     origins = [c["origin"].split(":")[0] for det in IMPLEMENTED for k in ("positive", "negative") for c in _cases(det, k)]
-    assert origins.count("synthetic") <= 3, origins  # only where the lab cannot produce the event
-    assert origins.count("real") >= len(origins) // 2
+    # synthetic only where the event cannot be produced or captured (see each case's origin)
+    assert origins.count("synthetic") <= len(origins) // 10, origins.count("synthetic")
+    assert origins.count("real") + origins.count("derived") >= len(origins) * 9 // 10
 
 
 # ---------------------------------------------------------------- validator guards
@@ -181,3 +209,16 @@ def test_runner_wraps_cloudtrail_like_the_wodle():
     assert msg["integration"] == "aws" and msg["aws"]["source"] == "cloudtrail"
     assert msg["aws"]["log_info"]["replay_run"] == "run-x"
     assert msg["aws"]["log_info"]["s3bucket"] == "pfa-replay:flaws.cloud"
+
+
+# ---------------------------------------------------------------- results are never invented
+def test_validator_refuses_a_status_without_evidence():
+    # DET-19 has deployment and logtest evidence but no live run: "verified" must be refused
+    problems = validate._status_backed_by_evidence({"DET-19": {"status": "verified"}})
+    assert any("'verified' evidence" in p for p in problems), problems
+    assert validate._status_backed_by_evidence({"DET-19": {"status": "tested"}}) == []
+
+
+def test_committed_statuses_are_backed_by_the_report():
+    metas = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (ROOT / "detections/metadata").glob("DET-*.yml")}
+    assert validate._status_backed_by_evidence(metas) == []

@@ -1,0 +1,147 @@
+{
+ "detection": "DET-22",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "Lab host connects to a public IP on 443",
+   "origin": "derived: real Suricata flow record (lab host -> 9.9.9.9:53, 2026-12-21) with destination 203.0.113.10:443/TCP (documentation range)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:00.682974+0000",
+     "flow_id": 833721824903312,
+     "in_iface": "lab0",
+     "event_type": "flow",
+     "src_ip": "10.10.10.30",
+     "src_port": 38359,
+     "dest_ip": "203.0.113.10",
+     "dest_port": 443,
+     "proto": "TCP",
+     "app_proto": "dns",
+     "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 59,
+      "bytes_toclient": 0,
+      "start": "2026-12-21T02:07:22.849475+0000",
+      "end": "2026-12-21T02:07:22.849475+0000",
+      "age": 0,
+      "state": "new",
+      "reason": "timeout",
+      "alerted": false
+     },
+     "community_id": "1:MeQfQWShhJj0UU3KT/x4ARQDflk="
+    }
+   ],
+   "expect": [
+    "101220"
+   ]
+  },
+  {
+   "name": "Lab host connects to a public IP on 4444 (shell / C2 port)",
+   "origin": "derived: real Suricata flow record (lab host -> 9.9.9.9:53, 2026-12-21) with destination 203.0.113.10:4444/TCP",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:00.682974+0000",
+     "flow_id": 833721824903312,
+     "in_iface": "lab0",
+     "event_type": "flow",
+     "src_ip": "10.10.10.30",
+     "src_port": 38359,
+     "dest_ip": "203.0.113.10",
+     "dest_port": 4444,
+     "proto": "TCP",
+     "app_proto": "dns",
+     "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 59,
+      "bytes_toclient": 0,
+      "start": "2026-12-21T02:07:22.849475+0000",
+      "end": "2026-12-21T02:07:22.849475+0000",
+      "age": 0,
+      "state": "new",
+      "reason": "timeout",
+      "alerted": false
+     },
+     "community_id": "1:MeQfQWShhJj0UU3KT/x4ARQDflk="
+    }
+   ],
+   "expect": [
+    "101221"
+   ]
+  },
+  {
+   "name": "Lab host resolves a mining-pool domain",
+   "origin": "derived: real Suricata DNS query record with rrname pool.supportxmr.com",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:04.034685+0000",
+     "flow_id": 1274873288058792,
+     "in_iface": "lab0",
+     "event_type": "dns",
+     "src_ip": "10.10.10.30",
+     "src_port": 36332,
+     "dest_ip": "1.1.1.1",
+     "dest_port": 53,
+     "proto": "UDP",
+     "pkt_src": "wire/pcap",
+     "community_id": "1:dDGzLiXur0lQPHuZa0W7ytfn7VI=",
+     "dns": {
+      "type": "query",
+      "id": 52066,
+      "rrname": "pool.supportxmr.com",
+      "rrtype": "A",
+      "tx_id": 0,
+      "opcode": 0
+     }
+    }
+   ],
+   "expect": [
+    "101222"
+   ]
+  },
+  {
+   "name": "Lab host resolves a tunnelling domain",
+   "origin": "derived: real Suricata DNS query record with rrname a1b2.ngrok-free.app",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:04.034685+0000",
+     "flow_id": 1274873288058792,
+     "in_iface": "lab0",
+     "event_type": "dns",
+     "src_ip": "10.10.10.30",
+     "src_port": 36332,
+     "dest_ip": "1.1.1.1",
+     "dest_port": 53,
+     "proto": "UDP",
+     "pkt_src": "wire/pcap",
+     "community_id": "1:dDGzLiXur0lQPHuZa0W7ytfn7VI=",
+     "dns": {
+      "type": "query",
+      "id": 52066,
+      "rrname": "a1b2.ngrok-free.app",
+      "rrtype": "A",
+      "tx_id": 0,
+      "opcode": 0
+     }
+    }
+   ],
+   "expect": [
+    "101222"
+   ]
+  }
+ ]
+}

@@ -1,10 +1,25 @@
-# Detection engineering (Sprint 7)
+# Detection engineering (Sprints 7-8)
 
-Five detections, built as code, deployed in the SIEM (Wazuh 4.14.11) and proven with real events: every alerting rule fires on its positive tests and stays silent on look-alike benign events, both through Wazuh's own rule engine (`wazuh-logtest`) and end to end in the running SIEM.
+**Sprint 8** (sections 8-17) adds ten detections, a five-stage lifecycle with evidence per stage, threshold tuning, a false-positive replay of real telemetry, alert-storm controls, a coverage matrix, regression tests and a missing-telemetry inventory. **Sprint 7** (sections 1-7): five detections, built as code, deployed in the SIEM (Wazuh 4.14.11) and proven with real events: every alerting rule fires on its positive tests and stays silent on look-alike benign events, both through Wazuh's own rule engine (`wazuh-logtest`) and end to end in the running SIEM.
+
+**Sprint 8 at a glance (2026-12-21):**
+
+| | Result |
+|---|---|
+| Detections | **15** (78 alerting Wazuh rules + 9 expected-activity / context rules) |
+| Stage reached | 5 **verified** (live, Sprint 7) · 10 **tested** (rule engine): live verification of the ten new ones not run, lab VMs unreachable (§17 S9) |
+| Deployed | 15/15 detection files, 87 rules loaded by the running manager, no load warning |
+| Regression (`wazuh-logtest`) | **153/153** cases (77 real, 69 derived, 7 synthetic events) |
+| False-positive replay | 4 446 real lab events, 0 engine errors, **3 alerts**, all planned operator changes (§12); 6 before tuning |
+| Sigma | 15 files, 42 rules + 6 correlations, `sigma check`: 0 errors, 0 issues (ATT&CK 20.1) |
+| ATT&CK coverage | 44 techniques: 10 verified, 26 tested, 6 planned, 2 gaps |
+| Offline tests | 150 passed (pytest); `validate.py` refuses any status the evidence does not support |
+
+**Sprint 7 (sections 1-7):**
 
 | | Result (2026-12-21) |
 |---|---|
-| Detections validated | **5**: DET-01, DET-07, DET-12, DET-15, DET-16 (29 alerting Wazuh rules + 4 expected-activity rules at level 0) |
+| Sprint 7 detections (verified) | **5**: DET-01, DET-07, DET-12, DET-15, DET-16 (29 alerting Wazuh rules + 4 expected-activity rules at level 0) |
 | Rule-engine tests (`wazuh-logtest`) | **57/57** cases passed (36 positive, 21 negative) |
 | Live tests (real events in the lab, alert required in `wazuh-alerts-*`) | **41/41** scenarios passed (29 positive, 12 benign) |
 | Sigma specifications | 5 files, 14 rules + 1 correlation, `sigma check`: **0 errors, 0 issues** (ATT&CK 20.1) |
@@ -244,3 +259,187 @@ The four AWS-only designs DET-A1 to A4 are `deprecated`. Each was merged into th
 3. `python scripts/siem.py bootstrap` (deploy), then `python scripts/test_detections.py logtest --only DET-xx`. Set `status: implemented`.
 4. Add a live scenario in `test_detections.py` and run `python scripts/test_detections.py live --only DET-xx`. Record the results in `validation`, then set `status: validated`.
 5. `python scripts/build_matrix.py && python scripts/build_detection_catalogue.py && python scripts/validate.py`.
+
+---
+
+# Sprint 8: advanced detection rules
+
+## 8. Where every detection stands
+
+Five stages, each with its own proof (schema in `detections/metadata/schema.json`; evidence in
+[reports/detection-test-results.csv](../reports/detection-test-results.csv), generated from the
+evidence files by `test_detections.py report`, never typed by hand; `validate.py` refuses a status
+the evidence does not support):
+
+| Stage | Meaning | Proof |
+|---|---|---|
+| documented | complete metadata: description, severity, ATT&CK, required and missing telemetry, logic, false positives, investigation, response, test plan | schema |
+| implemented | Sigma + Wazuh rules + positive/negative cases, validator-clean | `validate.py` |
+| deployed | every rule loaded by the running manager | `test_detections.py deployed` (manager API + load log) |
+| tested | every wazuh-logtest case passes | `test_detections.py logtest` |
+| verified | live scenarios pass: real events in the lab, alert in the index | `test_detections.py live` |
+
+| Detection | Status | documented | implemented | deployed (rules loaded) | tested (logtest cases) | verified (live scenarios) | false-positive replay |
+|---|---|---|---|---|---|---|---|
+| DET-01 Multiple failed authentication attempts | **verified** | yes | yes | 1/1 (2026-12-21) | 7/7 (2026-12-21) | 2/2 (2026-12-21) | 0 alerts |
+| DET-07 Unauthorized privilege escalation | **verified** | yes | yes | 1/1 (2026-12-21) | 13/13 (2026-12-21) | 11/11 (2026-12-21) | 0 alerts |
+| DET-12 Public cloud storage exposure | **verified** | yes | yes | 1/1 (2026-12-21) | 13/13 (2026-12-21) | 12/12 (2026-12-21) | 0 alerts |
+| DET-15 Suspicious IAM activity | **verified** | yes | yes | 1/1 (2026-12-21) | 11/11 (2026-12-21) | 7/7 (2026-12-21) | 0 alerts |
+| DET-16 Cloud audit logging disabled or modified | **verified** | yes | yes | 1/1 (2026-12-21) | 14/14 (2026-12-21) | 9/9 (2026-12-21) | 1 alerts |
+| DET-19 Suspicious cloud API enumeration | **tested** | yes | yes | 1/1 (2026-12-21) | 7/7 (2026-12-21) | not run | 0 alerts |
+| DET-03 Unusual privileged identity creation | **tested** | yes | yes | 1/1 (2026-12-21) | 13/13 (2026-12-21) | not run | 0 alerts |
+| DET-13 Abnormal object storage access | **tested** | yes | yes | 1/1 (2026-12-21) | 5/5 (2026-12-21) | not run | 0 alerts |
+| DET-22 Suspicious outbound network activity | **tested** | yes | yes | 1/1 (2026-12-21) | 9/9 (2026-12-21) | not run | 0 alerts |
+| DET-06 Unusual cloud resource creation | **tested** | yes | yes | 1/1 (2026-12-21) | 9/9 (2026-12-21) | not run | 0 alerts |
+| DET-23 Suspicious Linux process execution | **tested** | yes | yes | 1/1 (2026-12-21) | 16/16 (2026-12-21) | not run | 0 alerts |
+| DET-21 Monitoring agent disabled | **tested** | yes | yes | 1/1 (2026-12-21) | 9/9 (2026-12-21) | not run | 1 alerts |
+| DET-24 Firewall or security group modification | **tested** | yes | yes | 1/1 (2026-12-21) | 14/14 (2026-12-21) | not run | 1 alerts |
+| DET-09 Container runtime anomalies | **tested** | yes | yes | 1/1 (2026-12-21) | 6/6 (2026-12-21) | not run | 0 alerts |
+| DET-14 Suspicious access patterns | **tested** | yes | yes | 1/1 (2026-12-21) | 7/7 (2026-12-21) | not run | 0 alerts |
+
+The five Sprint 7 detections are verified by their live run of 2026-12-21 (02:01 UTC). The ten Sprint 8 detections stop at **tested**: their live scenarios could not run because the lab VMs were unreachable (finding S9). They become verified only when `test_detections.py live` passes and the report is regenerated.
+
+DET-16 gained an expected-activity rule in Sprint 8 (101168, §12): its logtest cases were re-run (14/14); its live scenarios (kubectl changes, refused deletion, MinIO, CloudTrail replay) do not touch that rule, and their 2026-12-21 02:01 results stand until the next live run.
+
+## 9. The ten new detections
+
+Every attribute (severity, ATT&CK, telemetry, logic, fields, false positives, investigation,
+response, tests, tuning) is in `detections/metadata/DET-xx.yml` and in
+[detections/catalogue.csv](../detections/catalogue.csv); the portable form is in
+`detections/rules/sigma/` (15 files, `sigma check`: 0 errors, 0 issues against ATT&CK 20.1).
+
+| # (brief) | Detection | Severity | Telemetry | Rules (alerting) | ATT&CK v20.1 | What fires |
+|---|---|---|---|---|---|---|
+| 6 | DET-19 Suspicious cloud API enumeration | Medium | LS-06, LS-10, LS-14/15 | 101190-101192 | T1580, T1613, T1619, T1087.004 | 10 refused calls by one identity in 60 s (K8s, MinIO) / 300 s (AWS, any event name) |
+| 7 | DET-03 Unusual privileged identity creation | High | LS-01, LS-02, LS-06, LS-14/15 | 101030-101037 | T1136.001, T1098.007, T1548.003, T1649, T1098.003 | UID-0 or new local user, admin-group membership, sudoers write, SA in a privileged namespace, CSR approval, AWS role trusting * or another account |
+| 8 | DET-13 Abnormal object storage access | Medium | LS-10 | 101130-101131 | T1530, T1619 | 30 object operations by one key in 60 s; anonymous read of a non-public bucket |
+| 9 | DET-22 Suspicious outbound network activity | Medium | LS-05 | 101220-101222 | T1071, T1571, T1041, T1572 | lab host to a public IP (not the resolvers, not NTP); shell/C2/mining ports; tunnelling/paste/mining domains |
+| 10 | DET-06 Unusual cloud resource creation | High | LS-06, LS-14/15 | 101060-101063, 101065 | T1610, T1611, T1578.002, T1496.001 | privileged/host-access workload outside monitoring/kube-system; workload in kube-system; AWS compute/function/key creation; 20 refused creations in 300 s |
+| 11 | DET-23 Suspicious Linux process execution | High | LS-01, LS-02 | 101230-101237 | T1059.004, T1105, T1046, T1070.003, T1685.006 | reverse shells, binaries from /tmp, curl\|sh, history/log wiping, scanners (sudo log + auditd) |
+| 12 | DET-21 Monitoring agent disabled | High | LS-12, LS-02, LS-01 | 101210-101214 | T1685, T1685.004 | agent stopped, auditd stopped, audit/logging config written, command stopping a monitoring service |
+| 13 | DET-24 Firewall or security group modification | Medium | LS-01, LS-02, LS-06, LS-14/15 | 101240-101248 | T1686, T1686.001 | ufw/iptables/nft changes, NetworkPolicy changes, security group / NACL changes (ingress to a /0 CIDR is High) |
+| 14 | DET-09 Container runtime anomalies | High | LS-07 | 101090-101092 | T1609, T1611, T1059.004 | Falco Warning+ (Critical+ is High); interactive shell in a workload container |
+| 15 | DET-14 Suspicious access patterns | Medium | LS-10, LS-06, LS-14/15 | 101140-101142 | T1078.004, T1550.001 | workload key or ServiceAccount token used outside the pod network; AWS root user |
+
+DET-A5 (AWS-only enumeration) is `deprecated`, merged into DET-19.
+
+**SIEM alert.** Every alerting rule (level 9-12) reaches the analyst through the monitor
+*PFA - Detection rule fired (DET-xx)* (level >= 9 since Sprint 8; e-mail, 2-minute schedule,
+10-minute throttle) and the *High severity* monitor (level >= 12). The agent monitor and the
+Health dashboard's saved search also follow 101210, now that DET-21 owns the agent-stop event.
+
+## 10. Review of the first five rules
+
+| Finding | Change |
+|---|---|
+| The Sprint 7 "no organic alert" result covered only about 20 minutes of lab activity after the tests (the lab was shut down at 02:30) | not claimed as a false-positive rate; the Sprint 8 corpus replay (§12) is the measurement |
+| Nine Sprint 7 negative cases now end at a DET-14 rule (root user, workload key through the NodePort, ServiceAccount token from the host): the Sprint 7 rule still stays silent, DET-14 rightly fires | expectations record the overlap (`overlap` field in the case); regression 152/152 |
+| Refused-attempt rules (DET-07/12/15/16) alert once per event: a scripted burst would be one alert per call | the bursts now also feed DET-19 correlations; DET-14 hands bursts over to DET-19 with `ignore` (§13) |
+| DET-12's MinIO rule cannot see the policy body; DET-01 counts per failure family | unchanged, documented as limits (missing telemetry, §15) |
+
+## 11. Threshold tuning
+
+Baselines measured on the 23 hours of real lab telemetry in the index (2026-12-16 to 12-21),
+excluding the marked detection tests:
+
+| Rule | Threshold | Baseline (peak) | Margin |
+|---|---|---|---|
+| DET-01 101010-101012 | 8 failures / 120 s, same source | 15 benign failures in 23 h (PAM, su, the verifier's refused key), at most 4 in any 2 minutes, none on the counted sshd families (5710/5760/5716) | > 2x; not reached by benign activity |
+| DET-19 101190 (K8s) | 10 refusals / 60 s, same identity | 4 per identity per minute (verifier probe) | 2.5x |
+| DET-19 101191 (MinIO) | 10 refusals / 60 s, same key | 4 per key per minute (a Sprint 7 test key) | 2.5x |
+| DET-19 101192 (AWS) | 10 refusals / 300 s, same identity | no benign AWS telemetry (replay = attack data); 300 s = CloudTrail delivery batch | - |
+| DET-13 101130 | 30 object operations / 60 s, same key | 5 per key per minute (shop-api traffic CronJob) | 6x |
+| DET-06 101065 | 20 refused creations / 300 s, same identity | none benign; the flaws.cloud attackers made 1 323 103 refused RunInstances | - |
+
+Allow-lists derived from the same data: DNS to the configured resolvers 1.1.1.1 / 9.9.9.9
+(31 894 of the 31 902 public flows), NTP to public time servers (8 flows), the public bucket
+`shop-public-assets`, the approved namespaces `monitoring` / `kube-system` for host access, the
+sanctioned test shells (markers `pfa-verify-`, `pfa-alert-test-`), read-only firewall and audit
+commands (24 real `ufw status`, 2 `iptables -L`, 23 `auditctl -l`).
+
+## 12. False positives: replay of real lab telemetry
+
+`python scripts/test_detections.py corpus` takes the real events of the lab from the index (K8s
+audit, MinIO, Suricata, Falco, sudo, SSH, PAM, auditd canary, ufw, agent lifecycle, application
+logs), drops the marked attack simulations, replays them in time order through the full ruleset
+(one logtest session per 10 minutes of original time, so correlations are not inflated by
+replaying days in minutes) and lists every detection alert they raise.
+
+**Two runs, before and after tuning** (all verdicts below are my review of each alert):
+
+| Run | Ruleset | Events | Engine errors | Detection alerts |
+|---|---|---|---|---|
+| `detection-corpus-20261221T123539Z` | before tuning | 4 446 | 0 | 6 (DET-16 x4, DET-21, DET-24) |
+| `detection-corpus-20261221T125703Z` | final | 4 446 | 0 | 3 (DET-16, DET-21, DET-24) |
+
+The first run's DET-16 alerts were four Terraform-managed Helm upgrades of Falco and Fluent Bit (`fieldManager=terraform-provider-helm`). They led to the expected-activity rule 101168 (level 3, still indexed). An earlier run (`…T123051Z`) is discarded: 3 855 of its replays hit the API rate limit (finding S7), so its "0 alerts" proved nothing.
+
+Result (`reports/raw/detection-corpus-20261221T125703Z.json`): **4446 real events replayed, 0 engine errors, 3 detection alerts** (101162: 1, 101210: 1, 101241: 1).
+
+| Detection alert | Event | Verdict |
+|---|---|---|
+| DET-24 101241 (2026-12-16, vm-bastion) | `/usr/sbin/iptables -D OUTPUT -p tcp -d 10.10.10.1 --dport 1514 -j DROP` | benign, planned: the Sprint 5 agent-connectivity test removing its own DROP rule. A real firewall change: reported by design |
+| DET-21 101210 (2026-12-16, vm-bastion) | `ossec: Agent stopped: 'vm-bastion->any'.` | benign, planned: vm-bastion shut down to free memory (documented false-positive class: planned shutdown) |
+| DET-16 101162 (2026-12-20, vm-k3s) | `delete configmaps monitoring/falco-falcoctl by system:admin` | benign, planned: removed during the Sprint 6 Falco upgrade (Terraform/Helm). A delete carries no field manager, so 101168 cannot recognise it: reported by design |
+
+**Result:** no unexplained alert. All three remaining alerts are real, planned operator actions in documented false-positive classes. Over 23 hours of lab telemetry that is **0 alerts for 12 of the 15 detections** and one per planned change for the other three.
+
+Limits: only events that were indexed (level >= 3) can be replayed: auditd `root_cmd` records,
+token requests and other level-0 events are not in the corpus; CloudTrail has no benign corpus
+(the replay data is attack data).
+
+## 13. Alert storms
+
+| Mechanism | Where | Status |
+|---|---|---|
+| Correlation instead of one alert per event | DET-01, DET-19, DET-13, DET-06 (8 frequency rules) | tested (logtest: alert exactly at the threshold event) |
+| `ignore` after firing (300 s, 60 s on DET-22's port rule) | the correlations, DET-14, DET-22 | configured; **not verified**: wazuh-logtest does not keep `ignore` (tested: the same event fired twice in a row), so only live analysis can prove it |
+| Fall-through: during `ignore`, events drop to the visibility rule, where DET-19 still counts refusals | DET-14 -> DET-19 | configured, not verified (same reason) |
+| One alert per workload, not per pod | DET-06 excludes controller-created pods | tested |
+| Monitor throttle (10 min) and one e-mail per window with the 5 latest events | all monitors | verified (Sprints 6-7) |
+
+## 14. Coverage matrix
+
+[detections/coverage-matrix.csv](../detections/coverage-matrix.csv): detections x telemetry
+sources, number of alerting rules per source. [detections/attack-coverage.csv](../detections/attack-coverage.csv):
+44 techniques: gap 2, planned 6, tested 26, verified 10. Gaps: T1069 Permission Groups Discovery; T1537 Transfer Data to Cloud Account. The Sprint 1 design of DET-19 named T1069 (Permission Groups Discovery). The built rule detects bursts of refused calls in general, so T1069 is reported as a gap, not claimed.
+
+## 15. Missing telemetry
+
+| Missing | Consequence | Detections |
+|---|---|---|
+| Live AWS CloudTrail (optional track not activated, DEC-001) | AWS variants run on the replayed flaws.cloud records only | 03, 06, 07, 12, 14, 15, 16, 19, 24 |
+| S3 data events / server access logs (LS-18), VPC flow logs | no object-level or network AWS variant | 13, 22 |
+| MinIO policy body; client address behind the NodePort (SNAT 10.42.0.1) | every policy change reviewed; external clients not told apart | 12, 14, 19 |
+| auditd for unprivileged users (root_cmd is euid 0 only); hex-encoded EXECVE arguments | user-level malware and complex command lines are invisible to the audit rules | 23, 24 |
+| auditd and other level-0 events not indexed (archives off) | no baseline, no corpus replay for them | 03, 21, 23 |
+| Host / hypervisor egress firewall logs; CoreDNS query log (LS-08) | blocked egress is seen only by Suricata; the pod behind a DNS query is unknown | 22 |
+| Falco stable ruleset only; no K8s audit plugin | sandbox/incubating behaviours not covered | 09 |
+| Geolocation / threat intelligence (LS-16) | no impossible-travel or bad-IP patterns | 14, 18 |
+
+## 16. Regression tests
+
+- `test_detections.py logtest`: 152 cases over the 15 detections, every alerting rule exercised
+  by a positive case, every negative case checks the benign rule it falls to; run after every rule
+  change (it found the 9 cross-detection overlaps of §10).
+- `test_detections.py deployed`: every rule loaded, no load warning.
+- `pytest tests/detections`: offline consistency (status vs evidence, variants vs XML, fixture
+  hygiene, the Sprint 7/8 attribute lists).
+- Runner hardening: the manager API allows 300 requests per minute and answers HTTP 429 above it,
+  which earlier runs misread as "no rule"; calls are now paced to 270 per minute, engine errors
+  are reported as ERROR (retried, never counted), and correlation cases slower than their window
+  are INCONCLUSIVE.
+
+## 17. Sprint 8 findings
+
+| # | Finding | Fix |
+|---|---|---|
+| S1 | Wazuh's AWS error rules only see listed event names: the real flaws.cloud enumeration (CreateLogStream, GetFunction, AssumeRole, GetRestApis...) stayed at level 0 | DET-19 context rule 101194 on every refused CloudTrail call |
+| S2 | IAM trust policies are JSON strings inside the record: escaped quotes and literal `\n`, so `\s*` regexes never matched | regexes accept escaped whitespace |
+| S3 | Real security groups open SSH to `7.240.82.247/0`: a `0.0.0.0/0` pattern misses it | any CIDR with prefix /0 |
+| S4 | Anonymous MinIO requests carry no `accessKey` field (absent, not empty) | matched by the key's absence in the raw record |
+| S5 | `gpasswd` / `usermod` use generic rules 2946/2960 as well as the sudo-specific 2947/2961 | all four parents |
+| S6 | `ignore` is not applied by wazuh-logtest | storm control documented as configured, not verified |
+| S7 | Manager API rate limit (300/min, HTTP 429) | runner pacing and ERROR verdict |
+| S8 | Vulnerability feed rewrote 15 GB at every manager start: the Docker disk grew from 55 to 149 GB, C: filled up, the update starved the manager | feed disabled, ruleset reload instead of restart (siem-deployment.md defects 13-14); vhdx compaction needs administrator rights |
+| S9 | Lab VMs unreachable after the host restart (ARP incomplete on the lab switch; Hyper-V cmdlets refused in this session) | not fixed this sprint: live verification of the ten new detections pending |

@@ -11,6 +11,7 @@
     101165  MinIO: server configuration changed (holds the audit webhook target)
     101166  MinIO: same call denied
     101167  expected: status (subresource) writes in monitoring, level 0
+    101168  expected: Terraform-managed change by the operator (fieldManager terraform-provider-*), level 3
   MITRE: T1562.008 / T1562.001 here (pre-v20 ids, the only ones the MITRE database bundled with
   Wazuh 4.14.11 knows); ATT&CK v20 renamed them T1685.002 / T1685 (metadata and Sigma use those).
   The AWS event names are not in Wazuh's aws-eventnames list (DeleteTrail, UpdateTrail,
@@ -66,6 +67,20 @@
     <field name="objectRef.subresource">\.+</field>
     <description>Expected: status update of monitoring/$(objectRef.name) by $(user.username)</description>
     <group>pfa_expected,</group>
+  </rule>
+
+  <!-- Expected (Sprint 8 false-positive replay: 4 of the 6 alerts raised by 23 hours of real lab
+       telemetry were Terraform-managed Helm upgrades of Falco / Fluent Bit). A change by the
+       operator identity carrying the Terraform field manager is recorded at level 3 (indexed,
+       not paged). kubectl, deletes without a field manager and every other identity still alert.
+       Residual risk: a holder of the admin kubeconfig can set that field manager; accepted, as a
+       compromised administrator is out of scope (DET-07/DET-15). -->
+  <rule id="101168" level="3">
+    <if_sid>101162</if_sid>
+    <field name="user.username">^system:admin$</field>
+    <field name="requestURI" type="pcre2">[?&amp;]fieldManager=terraform-provider-</field>
+    <description>Expected: Terraform-managed change $(verb) $(objectRef.resource) monitoring/$(objectRef.name) (planned infrastructure change)</description>
+    <group>pfa_expected,pfa_ls06,k8s_audit,</group>
   </rule>
 
   <rule id="101163" level="12">

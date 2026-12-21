@@ -1,31 +1,103 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-14
-name: Access key used from an unexpected source IP
-status: planned
-priority: MUST
-track: local
-threats: [TM-02, TM-04, TM-06]
+name: Suspicious access patterns
+status: tested
+priority: SHOULD
+track: local+aws
+threats:
+- TM-01
+- TM-02
+description: 'A valid credential used where or how it should not be: the storage key of a workload used from outside the pod network, a ServiceAccount token
+  replayed from a workstation, or the AWS root user used at all.'
+severity: Medium
 attack:
-  techniques: [T1078.004]
-  tactics: [Initial Access, Persistence]
+  version: '20.1'
+  techniques:
+  - T1078.004
+  - T1550.001
+  tactics:
+  - Initial Access
+  - Persistence
+  - Lateral Movement
 log_sources:
-  ids: [LS-10]
-  names: [MinIO audit log]
+  ids:
+  - LS-10
+  - LS-06
+  - LS-14
+  - LS-15
+  names:
+  - MinIO audit log
+  - Kubernetes API audit log
+  - AWS CloudTrail
+  - CloudTrail dataset replay
 collection:
-  producer: MinIO audit webhook
-  path: /var/log/pfa/minio-audit.json
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  producer: MinIO audit webhook; kube-apiserver; AWS CloudTrail
+  path: minio-audit.json; audit.log; S3 trail or replay
+  transport: Wazuh agent on vm-k3s; aws-s3 wodle or manager localfile
   format: JSON
-key_fields: [accessKey, remotehost]
-logic: 'accessKey present in CDB list expected-sources and remotehost not in its allowed CIDRs (svc-shop-api: pod
-  CIDR; dev-alice: vm-bastion)'
-decoder: JSON + custom decoder + CDB list
+key_fields:
+- MinIO accessKey, remotehost
+- K8s user.username, sourceIPs
+- AWS userIdentity.type, eventName, sourceIPAddress
+telemetry:
+  required:
+  - LS-10 MinIO audit with remotehost
+  - LS-06 K8s audit with sourceIPs
+  - LS-14/15 CloudTrail
+  missing:
+  - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
+  - 'Client addresses behind the NodePort are hidden by SNAT (10.42.0.1): ''outside the pod network'' is all the MinIO rule can tell'
+  - No geolocation / ASN enrichment (impossible-travel style patterns need LS-16)
+logic: '101140: accessKey shop-api with remotehost not a pod address (not 10.42.x.y, or the node gateway 10.42.x.1). 101141: user.username system:serviceaccount:*
+  (not kube-system, not the verifier''s probe) with sourceIPs outside 10.42.0.0/16 and 127.0.0.1. 101142: userIdentity.type Root.'
+decoder: PFA bases 100140, 100110; built-in AWS base 80200
 wazuh:
   rule_id: 101140
-  level: 12
-lab_precondition: V-05
-test_procedure: Use dev-alice's key with mc from vm-attacker (10.10.10.66)
-false_positives: New legitimate client not yet in the list (list maintained as code)
+  level: 9
+  variants:
+  - rule_id: 101140
+    level: 9
+    source: LS-10
+    summary: workload key used from outside the pod network
+  - rule_id: 101141
+    level: 9
+    source: LS-06
+    summary: ServiceAccount token used from outside the pod network
+  - rule_id: 101142
+    level: 9
+    source: LS-14
+    summary: AWS root user used
+tuning:
+- 'Measured: shop-api used MinIO 221 times, always from its pod (10.42.0.34); the only NodePort uses were the Sprint 7 tests'
+- 'Level 9: lets the level-10/12 single-event detections keep their events; the detection monitor alerts from level 9'
+- 'Storm control: ignore=300 on each rule (live analysis only); a burst then falls through to DET-19'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-14 (live: shop-api key used through the NodePort)'
+false_positives: An operator testing the workload key from the host; a hostNetwork pod using a ServiceAccount; break-glass root usage (documented procedure).
+investigation:
+- Where was the credential used from (remotehost / sourceIPs / sourceIPAddress), and is that host known?
+- What did it do (calls, buckets, resources)?
+- How could the credential have left its workload (secret read DET-15, exec DET-09)?
+response:
+- 'Rotate the credential (MinIO key, recreate the ServiceAccount; for root: rotate password and keys, enforce MFA).'
+- Review all activity of the credential since the first outside use.
+- Follow PB-01.
+tests:
+  positive:
+  - shop-api key used through the NodePort (derived from a real record)
+  - workload ServiceAccount token used from the host (derived)
+  - real AWS root usage (flaws.cloud)
+  negative:
+  - shop-api from its pod (real)
+  - the verifier's probe token from the host (real)
+  - ServiceAccount from its pod
+  - IAM user ListBuckets (real)
+validation:
+  date: "2026-12-21"
+  logtest: "7/7 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-01

@@ -1,0 +1,1636 @@
+{
+ "detection": "DET-06",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "K8s: privileged hostPID pod with a host mount in shop",
+   "origin": "derived: real k3s audit record (system:admin creates the verifier's PostgreSQL probe pod, 2026-12-21) by shop-api, privileged + hostPID + hostPath /",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "4914c98d-61c6-4e27-afe7-6db73f93a881",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/shop/pods?fieldManager=kubectl-run",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "pods",
+      "namespace": "shop",
+      "name": "pfa-dettest-priv",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "Pod",
+      "apiVersion": "v1",
+      "metadata": {
+       "name": "pfa-pgprobe-a868c3fd7a43",
+       "labels": {
+        "run": "pfa-pgprobe-a868c3fd7a43"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "name": "p",
+         "image": "docker.io/library/postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428",
+         "command": [
+          "sh",
+          "-c",
+          "sleep 10; psql \"host=postgres.data.svc.cluster.local user=pfa_verify_a868c3fd7a43 dbname=shop password=wrong-on-purpose connect_timeout=5\" -c \"select 1\""
+         ],
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File",
+         "imagePullPolicy": "IfNotPresent",
+         "securityContext": {
+          "privileged": true
+         }
+        }
+       ],
+       "restartPolicy": "Never",
+       "terminationGracePeriodSeconds": 30,
+       "dnsPolicy": "ClusterFirst",
+       "securityContext": {
+        "runAsUser": 70,
+        "runAsNonRoot": true,
+        "seccompProfile": {
+         "type": "RuntimeDefault"
+        }
+       },
+       "schedulerName": "default-scheduler",
+       "enableServiceLinks": true,
+       "hostPID": true,
+       "volumes": [
+        {
+         "name": "host",
+         "hostPath": {
+          "path": "/"
+         }
+        }
+       ]
+      },
+      "status": {}
+     },
+     "requestReceivedTimestamp": "2026-12-21T02:05:58.074696Z",
+     "stageTimestamp": "2026-12-21T02:05:58.077718Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/enforce-policy": "baseline:latest"
+     },
+     "pfa": {
+      "source": "LS-06"
+     },
+     "cloud": {
+      "provider": "pfa-private-cloud",
+      "service": "kubernetes-api"
+     }
+    }
+   ],
+   "expect": [
+    "101060"
+   ]
+  },
+  {
+   "name": "K8s: same pod refused by Pod Security Admission (403)",
+   "origin": "derived: real k3s audit record (system:admin creates the verifier's PostgreSQL probe pod, 2026-12-21) privileged, response 403",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "4914c98d-61c6-4e27-afe7-6db73f93a881",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/shop/pods?fieldManager=kubectl-run",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "pods",
+      "namespace": "shop",
+      "name": "pfa-dettest-priv",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 403
+     },
+     "requestObject": {
+      "kind": "Pod",
+      "apiVersion": "v1",
+      "metadata": {
+       "name": "pfa-pgprobe-a868c3fd7a43",
+       "labels": {
+        "run": "pfa-pgprobe-a868c3fd7a43"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "name": "p",
+         "image": "docker.io/library/postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428",
+         "command": [
+          "sh",
+          "-c",
+          "sleep 10; psql \"host=postgres.data.svc.cluster.local user=pfa_verify_a868c3fd7a43 dbname=shop password=wrong-on-purpose connect_timeout=5\" -c \"select 1\""
+         ],
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File",
+         "imagePullPolicy": "IfNotPresent",
+         "securityContext": {
+          "privileged": true
+         }
+        }
+       ],
+       "restartPolicy": "Never",
+       "terminationGracePeriodSeconds": 30,
+       "dnsPolicy": "ClusterFirst",
+       "securityContext": {
+        "runAsUser": 70,
+        "runAsNonRoot": true,
+        "seccompProfile": {
+         "type": "RuntimeDefault"
+        }
+       },
+       "schedulerName": "default-scheduler",
+       "enableServiceLinks": true,
+       "hostPID": true,
+       "volumes": [
+        {
+         "name": "host",
+         "hostPath": {
+          "path": "/"
+         }
+        }
+       ]
+      },
+      "status": {}
+     },
+     "requestReceivedTimestamp": "2026-12-21T02:05:58.074696Z",
+     "stageTimestamp": "2026-12-21T02:05:58.077718Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/enforce-policy": "baseline:latest"
+     },
+     "pfa": {
+      "source": "LS-06"
+     },
+     "cloud": {
+      "provider": "pfa-private-cloud",
+      "service": "kubernetes-api"
+     }
+    }
+   ],
+   "expect": [
+    "101061"
+   ]
+  },
+  {
+   "name": "K8s: Deployment created in kube-system by the operator",
+   "origin": "derived: real k3s audit record (system:admin creates the verifier's PostgreSQL probe pod, 2026-12-21) as a Deployment in kube-system, not privileged",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "4914c98d-61c6-4e27-afe7-6db73f93a881",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/shop/pods?fieldManager=kubectl-run",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "deployments",
+      "namespace": "kube-system",
+      "name": "pfa-dettest-priv",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "Deployment",
+      "apiVersion": "v1",
+      "metadata": {
+       "name": "pfa-pgprobe-a868c3fd7a43",
+       "labels": {
+        "run": "pfa-pgprobe-a868c3fd7a43"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "name": "p",
+         "image": "docker.io/library/postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428",
+         "command": [
+          "sh",
+          "-c",
+          "sleep 10; psql \"host=postgres.data.svc.cluster.local user=pfa_verify_a868c3fd7a43 dbname=shop password=wrong-on-purpose connect_timeout=5\" -c \"select 1\""
+         ],
+         "resources": {},
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File",
+         "imagePullPolicy": "IfNotPresent",
+         "securityContext": {
+          "capabilities": {
+           "drop": [
+            "ALL"
+           ]
+          },
+          "allowPrivilegeEscalation": false
+         }
+        }
+       ],
+       "restartPolicy": "Never",
+       "terminationGracePeriodSeconds": 30,
+       "dnsPolicy": "ClusterFirst",
+       "securityContext": {
+        "runAsUser": 70,
+        "runAsNonRoot": true,
+        "seccompProfile": {
+         "type": "RuntimeDefault"
+        }
+       },
+       "schedulerName": "default-scheduler",
+       "enableServiceLinks": true
+      },
+      "status": {}
+     },
+     "requestReceivedTimestamp": "2026-12-21T02:05:58.074696Z",
+     "stageTimestamp": "2026-12-21T02:05:58.077718Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/enforce-policy": "baseline:latest"
+     },
+     "pfa": {
+      "source": "LS-06"
+     },
+     "cloud": {
+      "provider": "pfa-private-cloud",
+      "service": "kubernetes-api"
+     }
+    }
+   ],
+   "expect": [
+    "101062"
+   ]
+  },
+  {
+   "name": "AWS: EC2 instance launched (RunInstances succeeded)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "compute created",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.ec2.amazonaws.com",
+      "eventID": "4a910a32-8fc2-4b12-9b16-a81ed63984eb",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "groupSet": {
+        "items": [
+         {
+          "groupId": "sg-811ce3ab"
+         }
+        ]
+       },
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-5039cdc9",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "Default"
+         }
+        ]
+       },
+       "clientToken": "XdibQ5825625819818",
+       "blockDeviceMapping": {
+        "items": [
+         {
+          "deviceName": "/dev/xvda",
+          "ebs": {
+           "volumeSize": 8,
+           "deleteOnTermination": true,
+           "volumeType": "gp2"
+          }
+         }
+        ]
+       },
+       "disableApiTermination": false,
+       "monitoring": {
+        "enabled": false
+       },
+       "iamInstanceProfile": {
+        "arn": "arn:aws:iam::811596193553:instance-profile/flaws"
+       },
+       "tenancy": "default",
+       "ebsOptimized": false,
+       "instanceType": "t2.micro",
+       "instanceInitiatedShutdownBehavior": "stop"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "033510b11-ec22-4e8d-8df3-4ea0c7c52b45",
+      "responseElements": {
+       "requestId": "033510b11-ec22-4e8d-8df3-4ea0c7c52b45",
+       "reservationId": "r-d71cb0ead4d88a8c0",
+       "ownerId": "811596193553",
+       "groupSet": {},
+       "instancesSet": {
+        "items": [
+         {
+          "groupSet": {
+           "items": [
+            {
+             "groupId": "sg-811ce3ab",
+             "groupName": "Flaws"
+            }
+           ]
+          },
+          "subnetId": "subnet-5cb94970",
+          "productCodes": {},
+          "architecture": "x86_64",
+          "stateReason": {
+           "code": "pending",
+           "message": "pending"
+          },
+          "privateIpAddress": "52.198.102.5",
+          "clientToken": "XdibQ5825625819818",
+          "blockDeviceMapping": {},
+          "keyName": "Default",
+          "placement": {
+           "availabilityZone": "us-west-2a",
+           "tenancy": "default"
+          },
+          "vpcId": "vpc-6a44c722",
+          "privateDnsName": "ip-172-31-43-208.us-west-2.compute.internal",
+          "monitoring": {
+           "state": "disabled"
+          },
+          "iamInstanceProfile": {
+           "arn": "arn:aws:iam::811596193553:instance-profile/flaws",
+           "id": "AIPA1O2BUK2C4REEYPXJQ"
+          },
+          "sourceDestCheck": true,
+          "virtualizationType": "hvm",
+          "launchTime": 1486931888000,
+          "imageId": "ami-5039cdc9",
+          "rootDeviceType": "ebs",
+          "ebsOptimized": false,
+          "amiLaunchIndex": 0,
+          "instanceType": "t2.micro",
+          "instanceState": {
+           "code": 0,
+           "name": "pending"
+          },
+          "networkInterfaceSet": {
+           "items": [
+            {
+             "groupSet": {
+              "items": [
+               {
+                "groupId": "sg-811ce3ab",
+                "groupName": "Flaws"
+               }
+              ]
+             },
+             "subnetId": "subnet-5cb94970",
+             "privateIpAddressesSet": {
+              "item": [
+               {
+                "privateIpAddress": "52.198.102.5",
+                "privateDnsName": "ip-172-31-43-208.us-west-2.compute.internal",
+                "primary": true
+               }
+              ]
+             },
+             "privateIpAddress": "52.198.102.5",
+             "tagSet": {},
+             "vpcId": "vpc-6a44c722",
+             "privateDnsName": "ip-172-31-43-208.us-west-2.compute.internal",
+             "macAddress": "9a:4a:a4:f0:01:0e",
+             "attachment": {
+              "attachmentId": "eni-attach-247455e2",
+              "deviceIndex": 0,
+              "status": "attaching",
+              "attachTime": 1486931888000,
+              "deleteOnTermination": true
+             },
+             "sourceDestCheck": true,
+             "status": "in-use",
+             "ipv6AddressesSet": {},
+             "networkInterfaceId": "eni-42e150f0",
+             "ownerId": "811596193553"
+            }
+           ]
+          },
+          "rootDeviceName": "/dev/xvda",
+          "hypervisor": "xen",
+          "instanceId": "i-cf8e8cb731da38a5c"
+         }
+        ]
+       }
+      },
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:38:08Z"
+     }
+    }
+   ],
+   "expect": [
+    "101063"
+   ]
+  },
+  {
+   "name": "AWS: key pair created",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "SSH key for new instances",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.ec2.amazonaws.com",
+      "eventID": "ea9ba18b-6f28-42bd-9c6a-fc9e66b9adae",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateKeyPair",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "keyName": "Default"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "dbfde5b5-58b7-4452-90bc-7d0b6e9efefd",
+      "responseElements": {
+       "keyName": "Default",
+       "keyFingerprint": "07:ac:63:2a:07:b7:e1:35:be:26:49:07:16:90:fe:e7:57:e0:2c:31",
+       "keyMaterial": "<sensitiveDataRemoved>"
+      },
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:20:03Z"
+     }
+    }
+   ],
+   "expect": [
+    "101063"
+   ]
+  },
+  {
+   "name": "AWS: 20 refused RunInstances by one identity (mass creation attempt)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "crypto-mining pattern",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "APN/1.0 HashiCorp/1.0 Terraform/0.9.0",
+      "eventID": "ac234d9f-a40c-4659-9434-004647e7e88ec",
+      "errorMessage": "Invalid device name wheee",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidBlockDeviceMapping",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-32886976",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "t2.micro",
+       "blockDeviceMapping": {
+        "items": [
+         {
+          "deviceName": "wheee",
+          "ebs": {
+           "snapshotId": "snap-83d15d668fb2941db",
+           "deleteOnTermination": true
+          }
+         }
+        ]
+       },
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false,
+       "iamInstanceProfile": {},
+       "ebsOptimized": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "448b9916-8c04-4fcf-800f-3714c8454691",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:52:15Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "APN/1.0 HashiCorp/1.0 Terraform/0.9.0",
+      "eventID": "6d390df5-49d5-41e2-8bd9-c6d0098d0be4",
+      "errorMessage": "You are not authorized to perform this operation. Encoded authorization failure message: -9tcXocm3rwoHHqbjdDrM8Bbn5rxytGmZNnlPaEfLbudPQopkB_l2G_lXjVDnTM13UfNiKdlAJ1Igk0El8W_N_i-O2RwQvaBha3wtThFB1gWaI-lqJnhl1sR4FE5izMN-P7FdNqds2AgmXfLckHeGkwdctNvCryyRfirRzOYugdiio7swrDKPhRC9lXqLZ5SyR_H6PcD5hNpabwGgdJlvL4gd68SUvzJxQ5V_2GUYRQmPSLFwBIMVvTaLZ2AOEv9c6Ile1TdA3ydUK2Ghmz69dc4lJrocSe9viYqlNneRMwtdEtGG-talVX7zqSf2OTuzJ4CkZhCzbJ9jHn9wf-boIrUUdt9jFzIvF5STqFbcQDW9BMbrFjOFnXQvtJr-IxLdILuuYQK83DX3xTOPpNoYDDrxVPl9Y6rEAEcTs7ZQvEef9uAY5izCJ9q_yHhaLcyz0oiXDChxLJ6C9ti4NkbDy0qKycP0ePEDmxv0E6IS77KIrNIwzCTi_ShMd8Ph3MTqKlWiG6q9kMF5JT3risnJH0ZPFes",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.UnauthorizedOperation",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-32886976",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "t2.micro",
+       "blockDeviceMapping": {
+        "items": [
+         {
+          "deviceName": "/dev/sdx",
+          "ebs": {
+           "snapshotId": "snap-83d15d668fb2941db",
+           "deleteOnTermination": true
+          }
+         }
+        ]
+       },
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false,
+       "iamInstanceProfile": {},
+       "ebsOptimized": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "121617-1855-412f-8cdd-91fa8d849b4d",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:53:07Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "c2804a05-b2ac-4dfb-9dab-f77106e2f071",
+      "errorMessage": "Value () for parameter groupId is invalid. The value cannot be empty",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterValue",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-xxxxxxxx",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "MyKeyPair"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "my-sg"
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "37102da-3df3-4163-84d0-61681cd487b8",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:54:21Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "15ad143a-b897-4551-9af3-8900d2af43bd",
+      "errorMessage": "Value () for parameter groupId is invalid. The value cannot be empty",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterValue",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "MyKeyPair"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "my-sg"
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "6b687dac-737a-432d-a22a-e79401ef8c2e",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:56:28Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "796095-5d5e-456d-ab98-1b4fb474ac26",
+      "errorMessage": "Value () for parameter groupId is invalid. The value cannot be empty",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterValue",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "Default"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "sg-f7054cea"
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "f0cc5a7a-298b-47b5-8c01-361e9d0ea865",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:57:50Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "a60da7dd-6b4a-42c4-9acb-dd673acd98a2",
+      "errorMessage": "Non-Windows instances with a virtualization type of 'hvm' are currently not supported for this instance type.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterCombination",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "Default"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "launch-wizard-1"
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "eb162622d-3701-43e8-a1c1-a065b4f613091",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:58:43Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "ee5b2383-2a3d-43d2-af7b-30ead8a057e8",
+      "errorMessage": "Invalid value 't1.medium' for InstanceType.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterValue",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "Default"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "launch-wizard-1"
+         }
+        ]
+       },
+       "instanceType": "t1.medium",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "0dd9b55a-d373-4a14-a24a-6cae525ed347",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:59:05Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.30 Python/2.7.11 Darwin/16.4.0 botocore/1.4.87",
+      "eventID": "11a7cdd6-3236-4a83-b018-d70b3cf861d1",
+      "errorMessage": "You are not authorized to perform this operation. Encoded authorization failure message: RzBMNQvasWd2DXQS5EWMQDt9cBek18uim-Msx7hGxAEDXl6TtgHDPh6Cl1gYu9qoi4pJRmEB2uxguNccCKN7Ezj3D5E5VIC8ZBEO4kXLcEurHvVutjGbS3ioX3fU2KqpuNsGh447Mf6Box6-XhsBQn_BxucMsi0R_XtVIw62RM70U1FvKEmPjN4g3hRBlb2U6Z_DY-3QrmR_dlZLcOpXwatIYqp_xyuF0k0OE2BNzYj8MiX9MeVFjETt4emQj0kl9D3WkVKWp7CUr8Y_o7ViPjbKDSwhPr3wmZYrLt5b_GlCFCOI9nlT64F5TYsc5HrJtPLGtRFEXmAASHygu1lnszB5gJs8q6Xfp3lMo89jwmAUu9cCLx7kYnlmVg0TnjwrZcEGLd_5f3EMs7A8-kbIPNLLWsKW7958TxqF2764m7ZvYWQW1alJmTgC8NJgS7ei3eWA1bV4JI6MDtIk5kN6CjdE3hoFBvWYjO_Rx81mSqDVq29FgVu7CGJPjCG_XivI0aovqyLOBXHicp1tKGil5pR7mGn5Ew",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.UnauthorizedOperation",
+      "sourceIPAddress": "5.3.205.235",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1,
+          "keyName": "Default"
+         }
+        ]
+       },
+       "groupSet": {
+        "items": [
+         {
+          "groupName": "launch-wizard-1"
+         }
+        ]
+       },
+       "instanceType": "c3.large",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "8dcc3546-9bf5-472f-9f4e-4321abcf833a",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-03-16T17:59:20Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.10.60 Python/2.7.13 Darwin/16.7.0 botocore/1.4.50",
+      "eventID": "b0df6206-294c-4b6a-8721-c1e1e135ec28",
+      "errorMessage": "You are not authorized to perform this operation. Encoded authorization failure message: aAJTKjgZXnhG30-SkiaWEfFvbwCuYSx9vDOkqBVfjTaQwkRODr2fljCIT1EvBHkJ4zKCgAfJ0_XsZUdobxPZpxDe6kO7T7Xt7kcsx4-Z7zN2ZVvcldrlnbDPd4s-tggcujaeSrTz0RBK_-z9teNemgNOTNCAZfvuo3EAGICFJAa0X9g7hEmwx8cDQS0tBnmhIgerVIZJ1qbExfntj-qJzq9yxFMea1DgjfWA-WO6mr-7DuHfk2nBZizPdbUPQvOx_m4pEiBvmDBs_Lo7AdMBE2aH2ZlWQppiaDos4_3t8g1byrORBJC2QuStatJ6w-zb-TCqwlzAkVFkL5iaYv_XP6T1RUI6aj6NKNNWi2dKrkk18Dyij24VLb0SPZLdKGHuWK3ceiehbpt9DbVQ5mZURnC2vdqNcsQHO4ao9b5Psxdu-o0tQ1U-SPSsCNO-1IzGpWR1Kd9hIz_MTeQiQ8-Fj07BMcyVrH6Kl9hF2cB-hAG006Djb8Uu8ELJR1F1T-2hmiWCjOaLQmpeege9KDmPFAq6ZigRaw",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.UnauthorizedOperation",
+      "sourceIPAddress": "109.254.7.17",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "instanceType": "t2.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "subnetId": "subnet-5aacd87f",
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "2fe31412-58ce-40ba-914e-c1694d3421c8",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-08-01T17:06:07Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.4.2 Python/3.4.2 Linux/4.4.0-0.bpo.1-amd64",
+      "eventID": "35cede07-ec57-4be2-a1ba-e8d6b01896ac",
+      "errorMessage": "Invalid id: \"snap-2a0b3b47\" (expecting \"ami-...\")",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidAMIID.Malformed",
+      "sourceIPAddress": "8.94.118.27",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "snap-2a0b3b47",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "e69dd6bc-31eb-41cb-b1bb-3758527bc9c9",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-10-13T13:48:51Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.151 Python/2.7.6 Linux/3.13.0-128-generic botocore/1.7.9",
+      "eventID": "9b1ad213-ebab-45a9-b1c2-067a302610",
+      "errorMessage": "The image id '[ami-e815bd35]' does not exist",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidAMIID.NotFound",
+      "sourceIPAddress": "251.9.253.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-e815bd35",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "13f32dc8-c5ef-48e3-a213-9243a658896cd",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-11-13T16:37:39Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.151 Python/2.7.6 Linux/3.13.0-128-generic botocore/1.7.9",
+      "eventID": "fa0021cd-d4c6-47cb-a5a6-42796ff9",
+      "errorMessage": "Non-Windows instances with a virtualization type of 'hvm' are currently not supported for this instance type.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidParameterCombination",
+      "sourceIPAddress": "251.9.253.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b5e7021c",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "instanceType": "t1.micro",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "a1ba9c96-4a77-472a-af75-9e1007d879f0",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-11-13T16:39:29Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.14.16 Python/3.5.4 Linux/4.12.12-gentoo botocore/1.8.20",
+      "eventID": "edcddb75-2527-42ae-8fee-130303cddde7",
+      "errorMessage": "The request must contain the parameter ImageId",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.MissingParameter",
+      "sourceIPAddress": "1.254.9.131",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "9e5316ce-ba9f-40bc-bac0-9f39f81c9db1",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-02-17T15:59:55Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.14.16 Python/3.5.4 Linux/4.12.12-gentoo botocore/1.8.20",
+      "eventID": "ff3601a1-1f39-4081-9db2-0b10ebfd6700",
+      "errorMessage": "snapshotId cannot be modified on root device",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InvalidBlockDeviceMapping",
+      "sourceIPAddress": "1.254.9.131",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "blockDeviceMapping": {
+        "items": [
+         {
+          "deviceName": "/dev/sda1",
+          "ebs": {
+           "snapshotId": "snap-83d15d668fb2941db",
+           "volumeSize": 100,
+           "deleteOnTermination": true,
+           "volumeType": "gp2"
+          }
+         }
+        ]
+       },
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "23e5b4d5-1a33-4046-b40e-ee71f072404c",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-02-17T16:01:23Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.14.16 Python/3.5.4 Linux/4.12.12-gentoo botocore/1.8.20",
+      "eventID": "e8cba5e0-b0a5-4442-9dfd-5c1078876d29",
+      "errorMessage": "You are not authorized to perform this operation. Encoded authorization failure message: xpHC2pLpqAR1gXxxC8klDkeVnp6wNTNQbZKKc324BOOdljYQ1gLZaqAdmjlfTsM1oM9j6qesp_qWL-pp-3fGMAZucU523bAwcXd0MJtOTqkzqlYT_FJZBqUQG10LU_5j2FMankBooCqfLSYnRrrB6pTvlbRFf6UQ39NeQMSoDZxEuwGfcERh6WhEXJssm6PR735wTGVpIcrsyDvaQJ26RHkwYJU1nAXaV1gNCWn13BILR80UkMH3ariP6sKET3coMmUlBilw5KHs_2cCP6Mk_ErSDOZkTqMCd3pDuYcz434fyT91Iag-KBTO-_vST0ytZnfhiuwyoF8IF4bHAQv0MqdJcjA_BPiDkx9dvaQJxYVoInjanOGKQegtYwcqf9mbHVmHgg235x538Epydr28sVxXFDKu8dpG7oN1ZWkXVFCfKVZulxZZ6ydDgaaQOlxlsc_gZL9dk-7EclAld2DLa4BJjlW9Sgp7_9imrwCORInZpPYvP_tsglbt8U3LtNomQoa4uHadSK2WzIVLBKmxhJ2p_20TEfPlVVBgwZL9UJndNm8gekK5VNkChAyUrsCAZjG_xx8TwyaRPmafcG2F2GoqufpFPLjeIsbCYhBkE9ljZi2nT1F0EDAp4mIJ-n78rzmHDA",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.UnauthorizedOperation",
+      "sourceIPAddress": "1.254.9.131",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-b9861e36",
+          "minCount": 1,
+          "maxCount": 1
+         }
+        ]
+       },
+       "blockDeviceMapping": {
+        "items": [
+         {
+          "deviceName": "/dev/sda2",
+          "ebs": {
+           "snapshotId": "snap-83d15d668fb2941db",
+           "volumeSize": 100,
+           "deleteOnTermination": true,
+           "volumeType": "gp2"
+          }
+         }
+        ]
+       },
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": false
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "af46f9f6-296a-4179-bca0-863e999d965d",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-02-17T16:02:09Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.4 Python/2.7.12 Linux/4.4.0-119-generic Botocore/1.10.4",
+      "eventID": "763fcb24-3173-4e1a-b69e-e4c1e2685665",
+      "errorMessage": "You have requested more instances (1) than your current instance limit of 0 allows for the specified instance type. Please visit http://aws.amazon.com/contact-us/ec2-request to request an adjustment to this limit.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2018-04-16T06:59:20Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InstanceLimitExceeded",
+      "sourceIPAddress": "155.63.17.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-7ca57294",
+          "minCount": 1,
+          "maxCount": 10
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "x1.32xlarge",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": true,
+       "tagSpecificationSet": {
+        "items": [
+         {
+          "resourceType": "instance",
+          "tags": [
+           {
+            "key": "my_key",
+            "value": "my_value"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "awsRegion": "ap-northeast-1",
+      "requestID": "06f2e918-f445-468c-ae84-d887bcb95f9e",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-04-16T06:59:29Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.4 Python/2.7.12 Linux/4.4.0-119-generic Botocore/1.10.4",
+      "eventID": "c6ac085e-7e88-4de0-9aeb-493a2f5f1297",
+      "errorMessage": "You have requested more instances (1) than your current instance limit of 0 allows for the specified instance type. Please visit http://aws.amazon.com/contact-us/ec2-request to request an adjustment to this limit.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2018-04-16T06:59:20Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InstanceLimitExceeded",
+      "sourceIPAddress": "155.63.17.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-14f2b3cc",
+          "minCount": 1,
+          "maxCount": 10
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "x1.32xlarge",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": true,
+       "tagSpecificationSet": {
+        "items": [
+         {
+          "resourceType": "instance",
+          "tags": [
+           {
+            "key": "my_key",
+            "value": "my_value"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "awsRegion": "ap-northeast-2",
+      "requestID": "7e793bbb-61cb-4f47-ad70-3762fa11267",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-04-16T06:59:29Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.4 Python/2.7.12 Linux/4.4.0-119-generic Botocore/1.10.4",
+      "eventID": "7b7d8255-d988-4af2-8b96-06dfe5303bc9",
+      "errorMessage": "You have requested more instances (1) than your current instance limit of 0 allows for the specified instance type. Please visit http://aws.amazon.com/contact-us/ec2-request to request an adjustment to this limit.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2018-04-16T06:59:20Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InstanceLimitExceeded",
+      "sourceIPAddress": "155.63.17.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-14f2b3cc",
+          "minCount": 1,
+          "maxCount": 10
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "m5.24xlarge",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": true,
+       "tagSpecificationSet": {
+        "items": [
+         {
+          "resourceType": "instance",
+          "tags": [
+           {
+            "key": "my_key",
+            "value": "my_value"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "awsRegion": "ap-northeast-2",
+      "requestID": "204006-c71c-4bdd-85fd-c08c4d46da9b",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-04-16T06:59:29Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.4 Python/2.7.12 Linux/4.4.0-119-generic Botocore/1.10.4",
+      "eventID": "4cf10b4d-83b9-4a72-bcc0-7a0a20f5152b",
+      "errorMessage": "You have requested more instances (1) than your current instance limit of 0 allows for the specified instance type. Please visit http://aws.amazon.com/contact-us/ec2-request to request an adjustment to this limit.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2018-04-16T06:59:20Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.InstanceLimitExceeded",
+      "sourceIPAddress": "155.63.17.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-f5710223",
+          "minCount": 1,
+          "maxCount": 10
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "m5.24xlarge",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": true,
+       "tagSpecificationSet": {
+        "items": [
+         {
+          "resourceType": "instance",
+          "tags": [
+           {
+            "key": "my_key",
+            "value": "my_value"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "awsRegion": "us-west-1",
+      "requestID": "cf622dbe-f810-4598-b23e-08ca50601424",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-04-16T06:59:29Z"
+     }
+    },
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.4 Python/2.7.12 Linux/4.4.0-119-generic Botocore/1.10.4",
+      "eventID": "243351-f78c-4592-9501-59bd4b58de54",
+      "errorMessage": "The requested configuration is currently not supported. Please check the documentation for supported configurations.",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2018-04-16T06:59:20Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.Unsupported",
+      "sourceIPAddress": "155.63.17.217",
+      "eventName": "RunInstances",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "instancesSet": {
+        "items": [
+         {
+          "imageId": "ami-f5710223",
+          "minCount": 1,
+          "maxCount": 10
+         }
+        ]
+       },
+       "userData": "<sensitiveDataRemoved>",
+       "instanceType": "x1.32xlarge",
+       "blockDeviceMapping": {},
+       "monitoring": {
+        "enabled": false
+       },
+       "disableApiTermination": true,
+       "tagSpecificationSet": {
+        "items": [
+         {
+          "resourceType": "instance",
+          "tags": [
+           {
+            "key": "my_key",
+            "value": "my_value"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "awsRegion": "us-west-1",
+      "requestID": "1bec7f5e-e3c3-4d0b-ac25-615315fd49",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-04-16T06:59:29Z"
+     }
+    }
+   ],
+   "expect": [
+    "101065"
+   ],
+   "expect_first_at": 20
+  }
+ ]
+}

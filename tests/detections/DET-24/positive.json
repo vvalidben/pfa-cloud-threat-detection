@@ -1,0 +1,423 @@
+{
+ "detection": "DET-24",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "sudo: ufw disabled",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/ufw disable"
+   ],
+   "expect": [
+    "101240"
+   ]
+  },
+  {
+   "name": "sudo: iptables flushed",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/iptables -F"
+   ],
+   "expect": [
+    "101240"
+   ]
+  },
+  {
+   "name": "sudo: ufw rule added",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/ufw allow 4444/tcp"
+   ],
+   "expect": [
+    "101241"
+   ]
+  },
+  {
+   "name": "sudo: iptables rule appended",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/iptables -A INPUT -p tcp --dport 4444 -j ACCEPT"
+   ],
+   "expect": [
+    "101241"
+   ]
+  },
+  {
+   "name": "auditd: root runs iptables -I",
+   "origin": "derived: real auditd record (pfa_canary read, 2026-12-21) with key/exe/comm/syscall, exe xtables-nft-multi, args iptables -I replaced",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=SYSCALL msg=audit(1797810801.711:232): arch=c000003e syscall=59 success=yes exit=15 a0=ffffff9c a1=5e8dfa4bfa70 a2=0 a3=0 items=1 ppid=1 pid=1028 auid=1000 uid=0 gid=112 euid=0 suid=0 fsuid=0 egid=112 sgid=112 fsgid=112 tty=(none) ses=4294967295 comm=\"iptables\" exe=\"/usr/sbin/xtables-nft-multi\" subj=unconfined key=\"root_cmd\"\u001dARCH=x86_64 SYSCALL=execve AUID=\"ops\" UID=\"root\" GID=\"wazuh\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"wazuh\" SGID=\"wazuh\" FSGID=\"wazuh\" type=EXECVE msg=audit(1797810801.711:232): argc=6 a0=\"iptables\" a1=\"-I\" a2=\"INPUT\" a3=\"1\" a4=\"-j\" a5=\"ACCEPT\" type=CWD msg=audit(1797810801.711:232): cwd=\"/var/ossec\" type=PATH msg=audit(1797810801.711:232): item=0 name=\"/usr/bin/x\" inode=262295 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797810801.711:232): proctitle=\"/var/ossec/bin/wazuh-syscheckd\""
+   ],
+   "expect": [
+    "101242"
+   ]
+  },
+  {
+   "name": "K8s: NetworkPolicy created",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) set to a NetworkPolicy create in shop",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/networking.k8s.io/v1/namespaces/shop/networkpolicies",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "networkpolicies",
+      "namespace": "shop",
+      "name": "shop-api",
+      "apiGroup": "networking.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101243"
+   ]
+  },
+  {
+   "name": "K8s: NetworkPolicy deleted",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) set to a NetworkPolicy delete in shop",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/networking.k8s.io/v1/namespaces/shop/networkpolicies/shop-api",
+     "verb": "delete",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "networkpolicies",
+      "namespace": "shop",
+      "name": "shop-api",
+      "apiGroup": "networking.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101244"
+   ]
+  },
+  {
+   "name": "K8s: NetworkPolicy deletion refused for a workload identity",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) set to a NetworkPolicy delete by shop-api -> 403",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/networking.k8s.io/v1/namespaces/shop/networkpolicies/shop-api",
+     "verb": "delete",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "networkpolicies",
+      "namespace": "shop",
+      "name": "shop-api",
+      "apiGroup": "networking.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101245"
+   ]
+  },
+  {
+   "name": "AWS: SSH opened to the Internet (cidrIp x.x.x.x/0)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "ingress /0",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.ec2.amazonaws.com",
+      "eventID": "0c32ce4f-a53c-4e95-9567-ca111872d857",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "groupId": "sg-811ce3ab",
+       "ipPermissions": {
+        "items": [
+         {
+          "ipProtocol": "tcp",
+          "fromPort": 22,
+          "toPort": 22,
+          "groups": {},
+          "ipRanges": {
+           "items": [
+            {
+             "cidrIp": "7.240.82.247/0"
+            }
+           ]
+          },
+          "ipv6Ranges": {},
+          "prefixListIds": {}
+         },
+         {
+          "ipProtocol": "tcp",
+          "fromPort": 80,
+          "toPort": 80,
+          "groups": {},
+          "ipRanges": {
+           "items": [
+            {
+             "cidrIp": "7.240.82.247/0"
+            }
+           ]
+          },
+          "ipv6Ranges": {
+           "items": [
+            {
+             "cidrIpv6": "::/0"
+            }
+           ]
+          },
+          "prefixListIds": {}
+         }
+        ]
+       }
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "2253e1c2-76e1-4f1d-b9fa-483bebae4489",
+      "responseElements": {
+       "_return": true
+      },
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:38:07Z"
+     }
+    }
+   ],
+   "expect": [
+    "101247"
+   ]
+  },
+  {
+   "name": "AWS: security group created",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "network boundary change",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.ec2.amazonaws.com",
+      "eventID": "ccfac201-4990-4a51-8644-618afba4bce5",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateSecurityGroup",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "groupName": "Flaws",
+       "groupDescription": "Flaws level",
+       "vpcId": "vpc-6a44c722"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "d11be802-3784-48ac-9cbb-9662db2be7a1",
+      "responseElements": {
+       "_return": true,
+       "groupId": "sg-811ce3ab"
+      },
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:38:07Z"
+     }
+    }
+   ],
+   "expect": [
+    "101246"
+   ]
+  },
+  {
+   "name": "AWS: security group change refused",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "attempt",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.81 Python/2.7.5 Linux/3.10.0-514.2.2.el7.x86_64 botocore/1.8.28",
+      "eventID": "50f3e6fd-5338-491d-8ee7-6e003706a0a3",
+      "errorMessage": "You are not authorized to perform this operation. Encoded authorization failure message: AuR_r6o9LZaKsvR0QmTu7IaPV5ttEvazkWldZmO2VRjuf2gaEBuQ9V79NVMaaQ3u1UtjmEx613I_iCbvfLvnBlkr3WOLobo6woSH7_d6YpXko3EZQ60OibJtjeoeXB_akqvb7edur1FdYka-x_A28MTw89rk5AvkMm6_EF8Cn02tX789FrozGrzq_0gC5i0xVsPKt1xfkkmpTyXvNGFHzBcJYuw_ZNt1It92xRlmpWDLKNYbK3RB07GAwyLylHLeQDlrYGl16RvxU43lOrgzW99ttfdZ7kZOxxEv1nBMkC8M_pGZh7O3mO4XnrXLzkWjh2BtJS0i7EQCoF3Ri-B-3H_gau__fKFXluC8q0pCLbtY61oXFOZSCDgiqyFikcDDYh83e0K747zAENdU2OyOJxSleuEg_NULM_etC_T3HnGvu3J2AwmXJ6iGqT6LFhYFRJCKAgXeLJ7JApTqW20_0yHLcllmvptuRqIDEveHuTAGKjJAw7qIX0xrutqFNAEgs54VdtrWTVZlxtdqMirBfOj52epGGUGDVLPa2SaArPSQRH-G0rn6U4misTVPXFIks0aZIbg",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "Client.UnauthorizedOperation",
+      "sourceIPAddress": "166.140.209.2",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "eventSource": "ec2.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "ipPermissions": {
+        "items": [
+         {
+          "ipProtocol": "tcp",
+          "fromPort": 22,
+          "toPort": 22,
+          "groups": {},
+          "ipRanges": {
+           "items": [
+            {
+             "cidrIp": "7.240.82.247/32"
+            }
+           ]
+          },
+          "ipv6Ranges": {},
+          "prefixListIds": {}
+         }
+        ]
+       },
+       "groupName": "launch-wizard-1"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "1b9f7bca-2b3f-4cc0-9cd2-17ce12c35bbe",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-01-23T10:15:47Z"
+     }
+    }
+   ],
+   "expect": [
+    "101248"
+   ]
+  }
+ ]
+}

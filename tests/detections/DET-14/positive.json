@@ -1,0 +1,176 @@
+{
+ "detection": "DET-14",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "MinIO: workload key used through the NodePort (host network)",
+   "origin": "derived: real MinIO audit record (shop-api from 10.42.0.1, 2026-12-21) with api.name ListObjectsV2",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListObjectsV2",
+      "bucket": "shop-invoices",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED266D428",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "101140"
+   ]
+  },
+  {
+   "name": "K8s: workload ServiceAccount token used from a workstation",
+   "origin": "derived: real k3s audit record (probe from 10.10.10.1) with user shop-api SA, get configmaps 200",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "get",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "configmaps",
+      "namespace": "shop",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101141"
+   ]
+  },
+  {
+   "name": "AWS: root account used",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "CIS: avoid the root user",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "[S3Console/0.4]",
+      "eventID": "3038ebd2-c98a-4c65-9b6e-e22506292313",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "83A6C73FE87F51FF",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T19:57:06Z"
+     }
+    }
+   ],
+   "expect": [
+    "101142"
+   ]
+  }
+ ]
+}

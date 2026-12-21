@@ -1,0 +1,190 @@
+{
+ "detection": "DET-03",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "Linux: user added to an ordinary group",
+   "origin": "synthetic: Ubuntu 24.04 usermod syslog line (no user was created in the lab; to be captured live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 11:20:05 vm-web usermod[5110]: add 'backup2' to group 'users'"
+   ],
+   "expect": [
+    "2946"
+   ]
+  },
+  {
+   "name": "K8s: ServiceAccount created in an application namespace",
+   "origin": "derived: as the positive case, namespace shop",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/shop/serviceaccounts",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "shop",
+      "name": "pfa-dettest-sa",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "ServiceAccount",
+      "apiVersion": "v1",
+      "metadata": {
+       "name": "pfa-dettest-sa",
+       "namespace": "shop"
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "100113"
+   ]
+  },
+  {
+   "name": "K8s: kubelet token request at pod start",
+   "origin": "real: k3s audit 2026-12-21",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "11e6ccbf-7413-439c-b361-6d01ee24196c",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/monitoring/serviceaccounts/falco/token",
+     "verb": "create",
+     "user": {
+      "username": "system:node:vm-k3s",
+      "groups": [
+       "system:nodes",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=65bf487b7c568bd0ed56b5f37082a9d9aac2d06fae29bd4a14c16ea1571b15a7"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "127.0.0.1"
+     ],
+     "userAgent": "k3s/v1.36.6+k3s1 (linux/amd64) kubernetes/fa45d6a",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "monitoring",
+      "name": "falco",
+      "apiVersion": "v1",
+      "subresource": "token"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:46:09.796138Z",
+     "stageTimestamp": "2026-12-21T00:46:09.798572Z",
+     "annotations": {
+      "authentication.kubernetes.io/issued-credential-id": "JTI=7b898148-e5f8-4e05-8fe0-347be530a94b",
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "100162"
+   ]
+  },
+  {
+   "name": "AWS: role created for a service (Lambda)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "service principal, not an account",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "be4ad75e-6ed0-46a0-bb5f-efbc80a668da",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-02-26T17:48:22Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateRole",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "roleName": "lambda_basic_execution",
+       "assumeRolePolicyDocument": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Action\": \"sts:AssumeRole\",\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"Service\": \"lambda.amazonaws.com\"\n      }\n    }\n  ]\n}"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "de0e760d-fc7d-11e6-b645-4b2d1e5950ac",
+      "responseElements": {
+       "role": {
+        "assumeRolePolicyDocument": "%7B%0A%20%20%22Version%22%3A%20%74163-10-17%22%2C%0A%20%20%22Statement%22%3A%20%5B%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%22Action%22%3A%20%22sts%3AAssumeRole%22%2C%0A%20%20%20%20%20%20%22Effect%22%3A%20%22Allow%22%2C%0A%20%20%20%20%20%20%22Principal%22%3A%20%7B%0A%20%20%20%20%20%20%20%20%22Service%22%3A%20%22lambda.amazonaws.com%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%5D%0A%7D",
+        "arn": "arn:aws:iam::811596193553:role/lambda_basic_execution",
+        "roleId": "AROAKWN4HKXOCAI20TQVW",
+        "createDate": "Feb 26, 2017 11:47:00 PM",
+        "roleName": "lambda_basic_execution",
+        "path": "/"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-26T23:47:00Z"
+     }
+    }
+   ],
+   "expect": [
+    "101142",
+    "80200",
+    "80202"
+   ]
+  }
+ ]
+}

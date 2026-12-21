@@ -1,0 +1,117 @@
+<!--
+  DET-03 Unusual privileged identity creation (Sprint 8). Spec: detections/rules/sigma/DET-03.yml,
+  metadata: detections/metadata/DET-03.yml, tests: tests/detections/DET-03/.
+  A new identity that holds, or is given, administrative power: a root-equivalent local user, a
+  member of an admin group, a sudoers change, a ServiceAccount in a privileged namespace, an
+  approved Kubernetes client certificate, an AWS role that any principal may assume.
+    101030  Linux: local user created with UID 0                    child of 5902 (useradd)
+    101031  Linux: local user created (servers are built by Ansible only)  child of 5902
+    101032  Linux: user added to sudo/adm/wheel/docker/... group      child of 2946/2947 (usermod), 2960/2961 (gpasswd)
+    101033  Linux: sudoers changed (auditd key "privilege")           child of 80700
+    101034  K8s: ServiceAccount created in kube-system/monitoring/security by a non-controller
+    101035  K8s: certificate signing request approved by a non-controller identity (new client cert)
+    101036  AWS: role created with a trust policy open to any AWS principal
+    101037  AWS: role created with a trust policy naming an AWS account (cross-account access, e.g.
+            a third-party vendor; a same-account trust also matches: see false positives)
+-->
+<group name="pfa_det,det_03,iam,">
+
+  <rule id="101030" level="12">
+    <if_sid>5902</if_sid>
+    <field name="uid">^0$</field>
+    <description>DET-03 Unusual privileged identity creation: local user $(dstuser) created with UID 0 on $(hostname)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>adduser,account_changed,</group>
+  </rule>
+
+  <rule id="101031" level="10">
+    <if_sid>5902</if_sid>
+    <description>DET-03 Unusual privileged identity creation: local user $(dstuser) (uid $(uid), shell $(shell)) created on $(hostname)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>adduser,account_changed,</group>
+  </rule>
+
+  <rule id="101032" level="10">
+    <if_sid>2946, 2947, 2960, 2961</if_sid>
+    <field name="group">^sudo$|^admin$|^adm$|^wheel$|^root$|^docker$|^lxd$|^disk$|^shadow$|^systemd-journal$</field>
+    <description>DET-03 Unusual privileged identity creation: $(dstuser) added to privileged group $(group) on $(hostname)</description>
+    <mitre>
+      <!-- T1098.007 (metadata, Sigma) is newer than the MITRE database bundled with Wazuh -->
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <rule id="101033" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^privilege$</field>
+    <description>DET-03 Unusual privileged identity creation: sudoers changed by auid $(audit.auid) ($(audit.exe)) on $(hostname)</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <!-- Kubernetes (LS-06). requestObject.kind ServiceAccount excludes token requests
+       (serviceaccounts/token, audited without a request body). -->
+  <rule id="101034" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^serviceaccounts$</field>
+    <field name="verb">^create$</field>
+    <field name="requestObject.kind">^ServiceAccount$</field>
+    <field name="objectRef.namespace">^kube-system$|^monitoring$|^security$</field>
+    <field name="user.username" negate="yes">^system:kube-controller-manager$|^system:apiserver$|^system:serviceaccount:kube-system:|^system:k3s</field>
+    <description>DET-03 Unusual privileged identity creation: ServiceAccount $(objectRef.namespace)/$(objectRef.name) created by $(user.username)</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,rbac_change,</group>
+  </rule>
+
+  <rule id="101035" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^certificatesigningrequests$</field>
+    <field name="objectRef.subresource">^approval$</field>
+    <field name="verb">^update$|^patch$</field>
+    <field name="user.username" negate="yes">^system:kube-controller-manager$|^system:serviceaccount:kube-system:|^system:k3s</field>
+    <description>DET-03 Unusual privileged identity creation: certificate signing request $(objectRef.name) approved by $(user.username) (new cluster client identity)</description>
+    <mitre>
+      <id>T1649</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <!-- AWS CloudTrail (LS-14 / LS-15). CreateRole is not matched by DET-15 (users/keys). -->
+  <rule id="101036" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^CreateRole$|^UpdateAssumeRolePolicy$</field>
+    <!-- the trust policy is a JSON string inside the record: quotes are escaped (\") and its line
+         breaks are the two characters \n, so whitespace is (\s|\\[nrt])* (found by the Sprint 8 tests) -->
+    <regex type="pcre2">\\?"Principal\\?"(\s|\\[nrt])*:(\s|\\[nrt])*(\{(\s|\\[nrt])*\\?"AWS\\?"(\s|\\[nrt])*:(\s|\\[nrt])*)?(\[(\s|\\[nrt])*)?\\?"\*\\?"</regex>
+    <options>no_full_log</options>
+    <description>DET-03 Unusual privileged identity creation: $(aws.eventName) $(aws.requestParameters.roleName) with a trust policy open to any AWS principal (by $(aws.userIdentity.arn))</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101037" level="10">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^CreateRole$|^UpdateAssumeRolePolicy$</field>
+    <regex type="pcre2">\\?"AWS\\?"(\s|\\[nrt])*:(\s|\\[nrt])*(\[(\s|\\[nrt])*)?\\?"(arn:aws:iam::)?\d{12}</regex>
+    <options>no_full_log</options>
+    <description>DET-03 Unusual privileged identity creation: $(aws.eventName) $(aws.requestParameters.roleName) trusted by an AWS account principal (cross-account) (by $(aws.userIdentity.arn))</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+</group>

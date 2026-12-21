@@ -1,0 +1,151 @@
+{
+ "detection": "DET-09",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "The logging verifier's shell",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21)",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "02:06:11.481320210: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=<NA> user_uid=10001 user_loginuid=-1 process=sh proc_exepath=/usr/bin/dash parent=containerd-shim command=sh -c echo pfa-verify-a868c3fd7a43 terminal=34816 exe_flags=EXE_LOWER_LAYER container_id=cc2a40580c07 container_name=shop-api container_image_repository=docker.io/library/python container_image_tag=d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6 k8s_pod_name=shop-api-68fbc95788-kkf4v k8s_ns_name=shop",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.79781877148132e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "shop",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "sh -c echo pfa-verify-a868c3fd7a43",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Notice",
+     "rule": "Terminal shell in container",
+     "source": "syscall",
+     "tags": [
+      "T1059",
+      "container",
+      "maturity_stable",
+      "mitre_execution",
+      "shell"
+     ],
+     "time": "2026-12-21T02:06:11.481320210Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "101099"
+   ]
+  },
+  {
+   "name": "The notification test's shell",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21)",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "23:57:52.565125723: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=<NA> user_uid=10001 user_loginuid=-1 process=sh proc_exepath=/usr/bin/dash parent=containerd-shim command=sh -c echo pfa-alert-test-1797811071 terminal=34816 exe_flags=EXE_LOWER_LAYER container_id=cc2a40580c07 container_name=shop-api container_image_repository=docker.io/library/python container_image_tag=d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6 k8s_pod_name=shop-api-68fbc95788-kkf4v k8s_ns_name=shop",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.7978110725651256e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "shop",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "sh -c echo pfa-alert-test-1797811071",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Notice",
+     "rule": "Terminal shell in container",
+     "source": "syscall",
+     "tags": [
+      "T1059",
+      "container",
+      "maturity_stable",
+      "mitre_execution",
+      "shell"
+     ],
+     "time": "2026-12-20T23:57:52.565125723Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "101099"
+   ]
+  },
+  {
+   "name": "Shell in the monitoring namespace (operator debugging Falco)",
+   "origin": "derived: real Falco record (Terminal shell in container, shop, 2026-12-21) with rule/priority kept, namespace monitoring",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "00:35:00.441432189: Notice: Terminal shell in container",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.797813300441432e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "monitoring",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "sh",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Notice",
+     "rule": "Terminal shell in container",
+     "source": "syscall",
+     "tags": [
+      "container",
+      "maturity_stable"
+     ],
+     "time": "2026-12-21T00:35:00.441432189Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "100131"
+   ]
+  }
+ ]
+}

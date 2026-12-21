@@ -1,30 +1,88 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-13
-name: Mass object download
-status: planned
-priority: MUST
+name: Abnormal object storage access
+status: tested
+priority: SHOULD
 track: local
-threats: [TM-06]
+threats:
+- TM-06
+- TM-03
+description: 'Object storage accessed in an unusual way: a burst of object operations by one key (bulk download or wipe), or an object read without any
+  credentials on a bucket that is not meant to be public.'
+severity: Medium
 attack:
-  techniques: [T1530]
-  tactics: [Collection, Exfiltration]
+  version: '20.1'
+  techniques:
+  - T1530
+  - T1619
+  tactics:
+  - Collection
+  - Discovery
 log_sources:
-  ids: [LS-10]
-  names: [MinIO audit log]
+  ids:
+  - LS-10
+  names:
+  - MinIO audit log
 collection:
   producer: MinIO audit webhook
-  path: /var/log/pfa/minio-audit.json
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  path: Fluent Bit http :8888 -> /var/log/pfa/minio-audit.json
+  transport: Wazuh agent on vm-k3s
   format: JSON
-key_fields: [api.name, accessKey (or anonymous), remotehost, api.bucket]
-logic: At least 50 GetObject from the same accessKey or anonymous principal within 60 s
-decoder: JSON + custom decoder
+key_fields:
+- accessKey (absent for anonymous requests)
+- api.name, api.bucket, api.object, api.statusCode
+- remotehost
+telemetry:
+  required:
+  - LS-10 MinIO audit including object operations (Sprint 6 rule 100143)
+  missing:
+  - 'S3 data events / server access logs (LS-18 inactive): no object-level AWS variant'
+  - 'Bytes per request are logged (api.tx) but not used: volume-based thresholds left for later'
+logic: '101130: 30 object operations (100143) by the same accessKey in 60 s. 101131: GetObject/HeadObject/ListObjects 2xx on a bucket other than shop-public-assets
+  in a record that has no accessKey (anonymous).'
+decoder: PFA MinIO base 100140
 wazuh:
   rule_id: 101130
-  level: 12
-lab_precondition: V-05; V-06
-test_procedure: mc mirror lab/shop-invoices ./loot from vm-attacker
-false_positives: Backup or reporting jobs (svc-backup is write-only; thresholds tuned on baseline)
+  level: 10
+  variants:
+  - rule_id: 101130
+    level: 10
+    source: LS-10
+    summary: 30 object operations by one key in 60 s
+  - rule_id: 101131
+    level: 10
+    source: LS-10
+    summary: anonymous object read on a non-public bucket
+tuning:
+- 'Baseline (23 h): 233 object operations, peak 5 per key per minute (shop-api traffic CronJob); threshold 30 = 6x the peak'
+- 'Anonymous requests have no accessKey field at all (checked on the real anonymous reads): matched by the absence of the key in the raw record'
+- 'Storm control: ignore=300 on 101130 (live analysis only)'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-13 (live: 40 GETs on a test bucket, anonymous read of an exposed test bucket)'
+false_positives: Backups or batch jobs reading many objects with one key (allow-list the key or raise its threshold); a bucket intended to be public but
+  not yet in the allow-list.
+investigation:
+- Which key, which bucket(s) and objects, from where (remotehost)? Reads, writes or deletes?
+- 'Is the volume normal for this key (dashboard: storage operations by key)?'
+- 'For anonymous reads: is the bucket exposed (DET-12 alert earlier? mc anonymous get)?'
+response:
+- 'If unexpected: disable the key (mc admin user disable) or remove the anonymous policy (mc anonymous set none).'
+- List the objects read from the audit log and treat them as disclosed if sensitive.
+- Follow PB-01.
+tests:
+  positive:
+  - '30 real shop-api object operations replayed in a burst: alert at the 30th'
+  - real anonymous read of the Sprint 7 exposure-test bucket
+  negative:
+  - 29 operations
+  - authenticated read by the workload from its pod (real)
+  - anonymous read on the allow-listed public bucket
+validation:
+  date: "2026-12-21"
+  logtest: "5/5 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-01

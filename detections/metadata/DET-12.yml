@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-12
 name: Public cloud storage exposure
-status: validated
+status: verified
 priority: MUST
 track: local+aws
 threats: [TM-03, TM-06]
@@ -28,6 +28,13 @@ collection:
 key_fields:
   - "MinIO: api.name, api.bucket, api.statusCode, accessKey, userAgent, remotehost"
   - "AWS: eventName, requestParameters.bucketName, requestParameters.bucketPolicy (Principal), requestParameters.AccessControlPolicy (Grantee URI), x-amz-acl, errorCode, userIdentity.arn"
+telemetry:
+  required:
+    - LS-10 MinIO audit (PutBucketPolicy)
+    - LS-14/15 CloudTrail (policy and ACL bodies)
+  missing:
+    - "MinIO does not audit the policy document: every policy change outside the allow-list is reviewed"
+    - AWS CloudTrail from a live account (optional track not activated, DEC-001)
 logic: >-
   MinIO: api.name PutBucketPolicy with 2xx on a bucket other than shop-public-assets (the audit
   record has no policy body, so every change outside the allow-list alerts); 4xx = attempt.
@@ -74,7 +81,9 @@ tests:
     - "AWS (real records, replayed live): bucket policy without a public principal; ACL for the log-delivery group only"
 validation:
   date: "2026-12-21"
-  logtest: "13/13"
+  logtest: "13/13 (regression 20261221T125426Z)"
   live: "12/12"
-  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
+  live_date: "2026-12-21"
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-01 (revert policy + disable key)

@@ -1,0 +1,90 @@
+<!--
+  DET-06 Unusual cloud resource creation (Sprint 8). Spec: detections/rules/sigma/DET-06.yml,
+  metadata: detections/metadata/DET-06.yml, tests: tests/detections/DET-06/.
+    101060  K8s: workload created or changed with privileged / hostPID / hostIPC / hostNetwork /
+            hostPath outside the namespaces that need it (monitoring: Falco, Fluent Bit; kube-system)
+    101061  K8s: same request refused (Pod Security Admission or RBAC: 403)       child of 101060
+    101062  K8s: workload created in kube-system by an identity other than the control plane
+    101063  AWS: compute, function or key pair created (RunInstances, CreateFunction, ...)
+    101064  AWS: same call refused (context, not an alert: counted by 101065)    child of 101063
+    101065  AWS: 20 refused creation calls by the same identity in 300 s (mass creation attempt,
+            typically crypto-mining with a stolen key)                          counts 101064
+  Pods created by controllers (ReplicaSet, DaemonSet, Job...) are excluded: the alert is on the
+  workload object a person created, not on each of its pods (storm control).
+-->
+<group name="pfa_det,det_06,resource_creation,">
+
+  <rule id="101060" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^pods$|^deployments$|^daemonsets$|^statefulsets$|^replicasets$|^jobs$|^cronjobs$</field>
+    <field name="verb">^create$|^update$|^patch$</field>
+    <field name="objectRef.namespace" negate="yes">^monitoring$|^kube-system$</field>
+    <field name="user.username" negate="yes">^system:serviceaccount:kube-system:|^system:node:|^system:kube-controller-manager$|^system:k3s</field>
+    <regex type="pcre2">"(privileged|hostPID|hostIPC|hostNetwork)":true|"hostPath":\{</regex>
+    <description>DET-06 Unusual cloud resource creation: $(verb) $(objectRef.resource) $(objectRef.namespace)/$(objectRef.name) with host access (privileged/hostPID/hostNetwork/hostPath) by $(user.username) -> $(responseStatus.code)</description>
+    <mitre>
+      <id>T1610</id>
+      <id>T1611</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101061" level="10">
+    <if_sid>101060</if_sid>
+    <field name="responseStatus.code">^403$</field>
+    <description>DET-06 Unusual cloud resource creation refused: $(verb) $(objectRef.resource) $(objectRef.namespace)/$(objectRef.name) with host access by $(user.username) -> 403</description>
+    <mitre>
+      <id>T1610</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,access_denied,</group>
+  </rule>
+
+  <rule id="101062" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^pods$|^deployments$|^daemonsets$|^statefulsets$|^jobs$|^cronjobs$</field>
+    <field name="verb">^create$</field>
+    <field name="objectRef.namespace">^kube-system$</field>
+    <field name="user.username" negate="yes">^system:serviceaccount:kube-system:|^system:node:|^system:kube-controller-manager$|^system:k3s|^system:apiserver$</field>
+    <description>DET-06 Unusual cloud resource creation: $(objectRef.resource) kube-system/$(objectRef.name) created by $(user.username) -> $(responseStatus.code)</description>
+    <mitre>
+      <id>T1610</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101063" level="10">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^RunInstances$|^RequestSpotInstances$|^RequestSpotFleet$|^CreateFleet$|^CreateFunction20150331$|^CreateFunction$|^CreateKeyPair$|^ImportKeyPair$|^CreateCluster$|^RunTask$|^CreateNotebookInstance$</field>
+    <options>no_full_log</options>
+    <description>DET-06 Unusual cloud resource creation: $(aws.eventName) by $(aws.userIdentity.arn) from $(aws.sourceIPAddress)</description>
+    <mitre>
+      <id>T1578.002</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101064" level="5">
+    <if_sid>101063</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-06 context: $(aws.eventName) refused for $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1578.002</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,pfa_context,</group>
+  </rule>
+
+  <rule id="101065" level="12" frequency="20" timeframe="300" ignore="300">
+    <if_matched_sid>101064</if_matched_sid>
+    <same_field>aws.userIdentity.arn</same_field>
+    <options>no_full_log</options>
+    <description>DET-06 Unusual cloud resource creation: 20 refused creation calls by $(aws.userIdentity.arn) in 300 s (last: $(aws.eventName)) - mass creation attempt</description>
+    <mitre>
+      <id>T1578.002</id>
+      <id>T1496</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+</group>

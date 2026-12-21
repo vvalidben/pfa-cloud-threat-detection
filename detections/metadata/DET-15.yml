@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-15
 name: Suspicious IAM activity
-status: validated
+status: verified
 priority: MUST
 track: local+aws
 threats: [TM-01]
@@ -29,6 +29,13 @@ key_fields:
   - "AWS: eventName, requestParameters.userName, userIdentity.arn, errorCode, sourceIPAddress"
   - "MinIO: api.name, api.statusCode, accessKey, userAgent"
   - "K8s: objectRef.resource=serviceaccounts, objectRef.subresource=token, objectRef.namespace/name, verb, responseStatus.code, user.username"
+telemetry:
+  required:
+    - LS-14/15 CloudTrail (IAM)
+    - LS-10 MinIO audit (admin API)
+    - LS-06 K8s audit (serviceaccounts/token)
+  missing:
+    - AWS CloudTrail from a live account (optional track not activated, DEC-001)
 logic: >-
   AWS: CreateUser | CreateAccessKey | CreateLoginProfile | UpdateLoginProfile | UploadSSHPublicKey |
   CreateServiceSpecificCredential | AddUserToGroup, except by the PfaLabAdmin role; errorCode =
@@ -76,7 +83,9 @@ tests:
     - "MinIO: bucket listing by the administrator"
 validation:
   date: "2026-12-21"
-  logtest: "11/11"
+  logtest: "11/11 (regression 20261221T125426Z)"
   live: "7/7"
-  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
+  live_date: "2026-12-21"
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-01

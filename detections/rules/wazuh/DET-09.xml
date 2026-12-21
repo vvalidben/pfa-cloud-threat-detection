@@ -1,0 +1,55 @@
+<!--
+  DET-09 Container runtime anomalies (Sprint 8). Spec: detections/rules/sigma/DET-09.yml,
+  metadata: detections/metadata/DET-09.yml, tests: tests/detections/DET-09/.
+  Falco (LS-07, eBPF syscall monitoring of every container on vm-k3s); children of the Falco
+  base 100130, above the visibility rule 100131 (level 3).
+    101090  Falco Critical / Alert / Emergency (e.g. drop-and-execute, fileless execution)
+    101091  Falco Warning / Error (e.g. sensitive file read, private-key search, netcat RCE)
+    101092  Terminal shell in a container of a workload namespace (shop, data, storage)
+    101099  expected: the sanctioned test shells (command line carries "pfa-verify-" from
+            verify-cloud-logging.py or "pfa-alert-test-" from alerts.py test);
+            level 3, keeps the Falco visibility                         child of 101092
+-->
+<group name="pfa_det,det_09,container_runtime,">
+
+  <rule id="101090" level="12">
+    <if_sid>100130</if_sid>
+    <field name="priority">^Critical$|^Alert$|^Emergency$</field>
+    <description>DET-09 Container runtime anomaly: Falco $(priority) $(rule) in $(output_fields.k8s.ns.name)/$(output_fields.k8s.pod.name) ($(output_fields.proc.cmdline))</description>
+    <mitre>
+      <id>T1609</id>
+      <id>T1611</id>
+    </mitre>
+    <group>pfa_ls07,falco,</group>
+  </rule>
+
+  <rule id="101091" level="10">
+    <if_sid>100130</if_sid>
+    <field name="priority">^Warning$|^Error$</field>
+    <description>DET-09 Container runtime anomaly: Falco $(priority) $(rule) in $(output_fields.k8s.ns.name)/$(output_fields.k8s.pod.name) ($(output_fields.proc.cmdline))</description>
+    <mitre>
+      <id>T1609</id>
+    </mitre>
+    <group>pfa_ls07,falco,</group>
+  </rule>
+
+  <rule id="101092" level="10">
+    <if_sid>100130</if_sid>
+    <field name="rule">^Terminal shell in container$</field>
+    <field name="output_fields.k8s.ns.name">^shop$|^data$|^storage$</field>
+    <description>DET-09 Container runtime anomaly: interactive shell in $(output_fields.k8s.ns.name)/$(output_fields.k8s.pod.name) by $(output_fields.user.name) ($(output_fields.proc.cmdline))</description>
+    <mitre>
+      <id>T1609</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>pfa_ls07,falco,</group>
+  </rule>
+
+  <rule id="101099" level="3">
+    <if_sid>101092</if_sid>
+    <field name="output_fields.proc.cmdline">pfa-verify-|pfa-alert-test-</field>
+    <description>Expected: logging verifier shell in $(output_fields.k8s.ns.name)/$(output_fields.k8s.pod.name) (Falco $(priority): $(rule))</description>
+    <group>pfa_expected,pfa_ls07,falco,</group>
+  </rule>
+
+</group>

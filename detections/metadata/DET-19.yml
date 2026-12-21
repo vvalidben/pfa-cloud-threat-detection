@@ -1,31 +1,108 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-19
-name: Enumeration burst (forbidden API calls)
-status: planned
+name: Suspicious cloud API enumeration
+status: tested
 priority: SHOULD
-track: local
-threats: [TM-04]
+track: local+aws
+threats:
+- TM-04
+description: 'One identity collects a burst of refused API calls: someone holding a credential is mapping what it may do (Kubernetes, object storage or
+  AWS). Single refusals are normal; ten in a minute (five minutes on AWS) from the same identity are not.'
+severity: Medium
 attack:
-  techniques: [T1613, T1069, T1087]
-  tactics: [Discovery]
+  version: '20.1'
+  techniques:
+  - T1580
+  - T1613
+  - T1619
+  - T1087.004
+  tactics:
+  - Discovery
 log_sources:
-  ids: [LS-06, LS-10]
-  names: [Kubernetes API audit log, MinIO audit log]
+  ids:
+  - LS-06
+  - LS-10
+  - LS-14
+  - LS-15
+  names:
+  - Kubernetes API audit log
+  - MinIO audit log
+  - AWS CloudTrail
+  - CloudTrail dataset replay
 collection:
-  producer: kube-apiserver; MinIO
-  path: audit.log; minio-audit.json
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  producer: kube-apiserver (k3s); MinIO audit webhook; AWS CloudTrail
+  path: audit.log; minio-audit.json; S3 trail or cloudtrail-replay.json
+  transport: Wazuh agent on vm-k3s; aws-s3 wodle or manager localfile (replay)
   format: JSON
-key_fields: [responseStatus.code = 403, user.username, api.statusCode = 403, accessKey]
-logic: At least 10 HTTP 403 responses for the same identity within 60 s
-decoder: JSON + custom rules
+key_fields:
+- 'K8s: user.username, verb, objectRef.resource, responseStatus.code (401/403)'
+- 'MinIO: accessKey, api.name, api.statusCode (4xx)'
+- 'AWS: userIdentity.arn, eventName, errorCode'
+telemetry:
+  required:
+  - LS-06 K8s audit with responseStatus
+  - LS-10 MinIO audit
+  - LS-14/15 CloudTrail with errorCode
+  missing:
+  - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
+  - 'MinIO client address: every NodePort client appears as 10.42.0.1 (SNAT), so anonymous refusals cannot be grouped per client'
+logic: 'Frequency correlation per identity: 10 K8s refusals (100112) for the same user.username in 60 s; 10 MinIO refusals (100141) for the same accessKey
+  in 60 s; 10 refused CloudTrail calls (context rule 101194, any event name) for the same userIdentity.arn in 300 s.'
+decoder: PFA bases 100110 (K8s), 100140 (MinIO); built-in AWS base 80200
 wazuh:
   rule_id: 101190
   level: 10
-lab_precondition: V-03
-test_procedure: kubectl auth can-i --list and get across all namespaces with a low-privilege token; mc ls with an
-  unauthorised key
-false_positives: Misconfigured new client (short burst; threshold)
-playbook: PB-01 if tied to a key
+  variants:
+  - rule_id: 101190
+    level: 10
+    source: LS-06
+    summary: 10 K8s refusals for one user in 60 s
+  - rule_id: 101191
+    level: 10
+    source: LS-10
+    summary: 10 MinIO refusals for one key in 60 s
+  - rule_id: 101194
+    level: 5
+    source: LS-14
+    summary: 'context (level 5): any refused CloudTrail call, whatever its event name'
+  - rule_id: 101192
+    level: 10
+    source: LS-14
+    summary: 10 refused AWS calls for one identity in 300 s
+tuning:
+- 'Baseline (23 h of lab telemetry in the index): K8s refusals peak at 4 per identity per minute (the verifier''s probe), MinIO refusals at 4; threshold
+  10 = 2.5x the peak'
+- 'AWS window 300 s: CloudTrail delivers in 5-minute batches'
+- 'Storm control: ignore=300 (one alert per rule per 5 min; honoured by live analysis only, not by wazuh-logtest)'
+- Refusals claimed by single-event detections (DET-07/12/15/16, DET-14) are reported there and not counted here
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-19 (live scenario: probe SA and workload key bursts)'
+false_positives: 'A misconfigured client retrying a forbidden call in a loop (one identity, one call): visible as a single repeated eventName; a security
+  scanner (Prowler, kube-bench) run with a read-only identity.'
+investigation:
+- 'Which identity, from where, which calls (eventName / verb+resource / api.name): broad mapping or one call repeated?'
+- Is the identity expected to call these APIs at all (workload key, CI identity, human)?
+- Did any call of the same identity SUCCEED in the same window (what was found)?
+- How did the identity get its credential (recent token creation DET-15, key exposure)?
+response:
+- 'If unexplained: revoke the credential (rotate the key, recreate the ServiceAccount, deactivate the access key).'
+- Review the successful calls of the identity in the window.
+- Follow PB-01; tighten the identity's permissions if it was over-privileged.
+tests:
+  positive:
+  - '10 K8s refusals by the probe SA (real record repeated): alert at the 10th'
+  - 10 MinIO refusals by the workload key from its pod
+  - 10 real AccessDenied of user/Level6 on event names Wazuh does not list (flaws.cloud)
+  negative:
+  - 9 refusals (each source)
+  - 10 refusals by 10 different identities
+  - 9 AWS refusals
+validation:
+  date: "2026-12-21"
+  logtest: "7/7 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-01

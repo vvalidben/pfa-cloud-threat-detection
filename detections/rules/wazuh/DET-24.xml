@@ -1,0 +1,123 @@
+<!--
+  DET-24 Firewall or security group modification (Sprint 8). Spec: detections/rules/sigma/DET-24.yml,
+  metadata: detections/metadata/DET-24.yml, tests: tests/detections/DET-24/.
+    101240  Linux: host firewall disabled or flushed via sudo (ufw disable/reset, iptables -F/-X,
+            policy ACCEPT, nft flush ruleset, systemctl stop ufw)
+    101241  Linux: host firewall rule changed via sudo (ufw allow/deny/delete/..., iptables -A/-I/-D...)
+    101242  Linux: iptables/nft run by root with a modifying first argument (auditd root_cmd)
+    101243  K8s: NetworkPolicy created, updated or patched
+    101244  K8s: NetworkPolicy deleted
+    101245  K8s: NetworkPolicy change refused (403)                     child of 101243, 101244
+    101246  AWS: security group or network ACL changed
+    101247  AWS: security group ingress opened to the Internet (any IPv4/IPv6 CIDR with prefix /0)
+    101248  AWS: 101246/101247 refused                                   child of 101246, 101247
+  No identity is excluded (as DET-16): an approved change must match a change record.
+  Tuning (Sprint 8): read-only commands (ufw status, iptables -L/-S, nft list) are not matched;
+  the lab's 24 real "sudo ufw status" and 2 "sudo iptables -L" do not alert.
+-->
+<group name="pfa_det,det_24,firewall_change,">
+
+  <rule id="101240" level="12">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">\bufw\s+(--force\s+)?(disable|reset)\b|\bip6?tables(-legacy|-nft)?\b.*\s(-F|--flush|-X)(\s|$)|\bip6?tables(-legacy|-nft)?\b.*\s-P\s+(INPUT|FORWARD|OUTPUT)\s+ACCEPT|\bnft\s+flush\s+ruleset|systemctl\s+(stop|disable|mask)\s+.*\b(ufw|nftables|firewalld)\b</field>
+    <description>DET-24 Firewall or security group modification: host firewall disabled or flushed by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <!-- T1562.004 (pre-v20) = T1686 Disable or Modify System Firewall -->
+      <id>T1562.004</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101241" level="10">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">\bufw\s+(--force\s+)?(allow|deny|reject|limit|delete|insert|prepend|route|default|enable)\b|\bip6?tables(-legacy|-nft)?\b.*\s-(A|I|D|R|N|Z)\s|\bip6?tables-restore\b|\bnft\s+(add|insert|delete|replace|create)\s</field>
+    <description>DET-24 Firewall or security group modification: host firewall rule changed by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101242" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^root_cmd$</field>
+    <field name="audit.exe" type="pcre2">/(xtables-nft-multi|xtables-legacy-multi|iptables|ip6tables|nft)$</field>
+    <field name="audit.execve.a1" type="pcre2">^(-A|-I|-D|-R|-N|-F|-X|-P|-Z|--flush|flush|add|insert|delete|replace)$</field>
+    <description>DET-24 Firewall or security group modification: root ran $(audit.execve.a0) $(audit.execve.a1) (auid $(audit.auid)) on $(hostname)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101244" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^networkpolicies$</field>
+    <field name="verb">^delete$|^deletecollection$</field>
+    <description>DET-24 Firewall or security group modification: NetworkPolicy $(objectRef.namespace)/$(objectRef.name) deleted by $(user.username) -> $(responseStatus.code)</description>
+    <mitre>
+      <!-- T1562.007 (pre-v20) = T1686.001 Cloud Firewall -->
+      <id>T1562.007</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101243" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^networkpolicies$</field>
+    <field name="verb">^create$|^update$|^patch$</field>
+    <description>DET-24 Firewall or security group modification: NetworkPolicy $(objectRef.namespace)/$(objectRef.name) $(verb) by $(user.username) -> $(responseStatus.code)</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101245" level="10">
+    <if_sid>101243, 101244</if_sid>
+    <field name="responseStatus.code">^403$</field>
+    <description>DET-24 Firewall or security group modification refused: $(verb) NetworkPolicy $(objectRef.namespace)/$(objectRef.name) by $(user.username) -> 403</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,access_denied,</group>
+  </rule>
+
+  <rule id="101247" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^AuthorizeSecurityGroupIngress$|^ModifySecurityGroupRules$</field>
+    <!-- any CIDR with prefix /0 is the whole Internet: the real records open tcp/22 to "7.240.82.247/0" -->
+    <regex type="pcre2">"cidrIp(v6)?"\s*:\s*"[0-9a-fA-F.:]+/0"</regex>
+    <options>no_full_log</options>
+    <description>DET-24 Firewall or security group modification: $(aws.eventName) opens $(aws.requestParameters.groupId) to the Internet (by $(aws.userIdentity.arn))</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101246" level="10">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^AuthorizeSecurityGroupIngress$|^AuthorizeSecurityGroupEgress$|^RevokeSecurityGroupIngress$|^RevokeSecurityGroupEgress$|^CreateSecurityGroup$|^DeleteSecurityGroup$|^ModifySecurityGroupRules$|^CreateNetworkAclEntry$|^ReplaceNetworkAclEntry$|^DeleteNetworkAclEntry$|^DeleteNetworkAcl$|^ReplaceNetworkAclAssociation$</field>
+    <options>no_full_log</options>
+    <description>DET-24 Firewall or security group modification: $(aws.eventName) $(aws.requestParameters.groupId)$(aws.requestParameters.groupName)$(aws.requestParameters.networkAclId) by $(aws.userIdentity.arn)</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101248" level="10">
+    <if_sid>101246, 101247</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-24 Firewall or security group modification refused: $(aws.eventName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+</group>

@@ -1,0 +1,92 @@
+# DET-23 Suspicious Linux process execution - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-23.xml (101230-101237). Metadata: detections/metadata/DET-23.yml.
+title: Suspicious Root Command Through Sudo
+id: a9113f10-4f83-4058-8f18-ec2e4537da96
+status: test
+description: >-
+  DET-23 (sudo). Reverse or bind shell, program from a world-writable directory, download piped
+  into a shell, network scanner, or history/log wiping run as root.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.execution
+  - attack.t1059.004
+  - attack.command-and-control
+  - attack.t1105
+  - attack.discovery
+  - attack.t1046
+  - attack.stealth
+  - attack.t1070.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  keywords:
+    - '/dev/tcp/'
+    - '/dev/udp/'
+    - 'nc -e'
+    - 'ncat -e'
+    - 'bash -i >'
+    - 'COMMAND=/tmp/'
+    - 'COMMAND=/var/tmp/'
+    - 'COMMAND=/dev/shm/'
+    - '| sh'
+    - '| bash'
+    - 'history -c'
+    - 'unset HISTFILE'
+    - 'nmap '
+    - 'masscan '
+  condition: keywords
+falsepositives:
+  - Administrator troubleshooting with nmap or nc
+level: high
+---
+title: Root Execution From A World-Writable Directory Or Of Netcat
+id: 2f808016-770f-46ea-9ad4-3cdb947325a6
+status: test
+description: DET-23 (auditd). Root executes a binary from /tmp, /var/tmp or /dev/shm, or netcat/socat/a scanner (key root_cmd).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.execution
+  - attack.t1059.004
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    key: root_cmd
+  path:
+    exe|startswith:
+      - /tmp/
+      - /var/tmp/
+      - /dev/shm/
+  tools:
+    exe|endswith:
+      - /nc
+      - /nc.openbsd
+      - /ncat
+      - /netcat
+      - /socat
+      - /nmap
+      - /masscan
+  condition: selection and (path or tools)
+level: high
+---
+title: Log File Deleted Or Truncated By A Human
+id: 56f46cbe-b3a8-4b7f-ae8d-1f0b0e292e27
+status: test
+description: DET-23 (auditd). unlink, rename or truncate under /var/log by a human login (key log_tamper).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685.006
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    key: log_tamper
+  condition: selection
+level: high

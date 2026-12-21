@@ -1,30 +1,107 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-21
-name: Log source silence
-status: planned
-priority: SHOULD
+name: Monitoring agent disabled
+status: tested
+priority: MUST
 track: local
-threats: [TM-07]
+threats:
+- TM-07
+description: 'A host-side monitoring component is stopped or blinded: the Wazuh agent stopped, auditd stopped or aborted, audit rules or host logging configuration
+  changed, or a command that stops a monitoring service. Absence of data is covered separately by the ''Ingestion stalled'' monitor.'
+severity: High
 attack:
-  techniques: [T1562.001]
-  tactics: [Defense Evasion]
+  version: '20.1'
+  techniques:
+  - T1685
+  - T1685.004
+  tactics:
+  - Defense Impairment
+  legacy_techniques:
+  - T1562.001
+  - T1562.012
 log_sources:
-  ids: [LS-17]
-  names: [Source heartbeat]
+  ids:
+  - LS-12
+  - LS-02
+  - LS-01
+  names:
+  - Wazuh internal (agent status)
+  - auditd
+  - Linux auth log (sudo, sshd, useradd)
 collection:
-  producer: n8n scheduled check on the indexer
-  path: Wazuh indexer query (last event per source)
-  transport: n8n -> TheHive + Telegram (and Wazuh if an event-ingest API is available; to verify)
-  format: JSON
-key_fields: [source id, last_seen, gap]
-logic: No event from a critical source (LS-06, LS-07, LS-10, any agent) for 10 min while the lab is in run mode
-decoder: n/a (n8n workflow)
+  producer: Wazuh manager (agent status); auditd; sudo
+  path: manager internal; /var/log/audit/audit.log; auth.log / journald
+  transport: manager; Wazuh agent
+  format: Wazuh; audit; syslog
+key_fields:
+- agent.name (506)
+- audit.type DAEMON_END/ABORT, audit.key audit_config/logging_config, audit.auid
+- sudo command
+telemetry:
+  required:
+  - LS-12 agent lifecycle events
+  - LS-02 auditd keys audit_config and logging_config
+  - LS-01 sudo log
+  missing:
+  - Falco and Fluent Bit process health (covered indirectly by DET-16 on their DaemonSets and by source freshness)
+  - 'A disconnected agent (504) is not a DET alert: it also happens at every lab shutdown (monitor ''agent disconnected or stopped'')'
+logic: 101210 child of 506 (agent stopped); 101211 child of 80703/80704 (auditd end/abort); 101212/101213 auditd keys audit_config / logging_config; 101214
+  sudo command stopping/masking wazuh-agent, auditd, falco, fluent-bit, rsyslog, journald, suricata, auditctl -D / -e 0, wazuh-control stop, kill of their
+  processes.
+decoder: built-in ossec, auditd, sudo
 wazuh:
-  rule_id: null
-  level: 13
-lab_precondition: V-08
-test_procedure: Delete the Fluent Bit DaemonSet and wait 10 min
-false_positives: Lab intentionally stopped (maintenance flag)
-playbook: PB-04 (optional)
+  rule_id: 101210
+  level: 12
+  variants:
+  - rule_id: 101210
+    level: 12
+    source: LS-12
+    summary: Wazuh agent stopped
+  - rule_id: 101211
+    level: 12
+    source: LS-02
+    summary: auditd stopped or aborted
+  - rule_id: 101212
+    level: 12
+    source: LS-02
+    summary: audit configuration changed
+  - rule_id: 101213
+    level: 10
+    source: LS-02
+    summary: host logging configuration changed
+  - rule_id: 101214
+    level: 12
+    source: LS-01
+    summary: sudo command stopping or blinding monitoring
+tuning:
+- 'Read-only commands (systemctl status, auditctl -l: 23 real occurrences) are not matched'
+- The Sprint 6 health saved search and the 'agent disconnected or stopped' monitor now include 101210
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-21 (live: wazuh-agent stopped for 5 s on vm-web)'
+false_positives: A planned shutdown or reboot of the lab (agents and auditd stop); Ansible updating audit rules in build mode.
+investigation:
+- Planned (lab stop procedure, change record)? Was the host shut down (no further events) or did it keep running blind?
+- Who ran the command (srcuser / auid)? What did the session do before?
+- How long was the gap (last event before, first after)?
+response:
+- Restart the component and verify ingestion (verify-cloud-logging.py).
+- Review the gap with other sources (Suricata, K8s audit).
+- Follow PB-04.
+tests:
+  positive:
+  - real 'Agent stopped' event
+  - auditd DAEMON_END, audit_config and logging_config writes (derived)
+  - sudo systemctl stop wazuh-agent, auditctl -D
+  negative:
+  - real 'Agent started' event
+  - real sudo auditctl -l
+  - sudo systemctl status wazuh-agent
+validation:
+  date: "2026-12-21"
+  logtest: "9/9 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "1 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-04 (optional) / manual

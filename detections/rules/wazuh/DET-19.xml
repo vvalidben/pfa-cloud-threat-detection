@@ -1,0 +1,72 @@
+<!--
+  DET-19 Suspicious cloud API enumeration (Sprint 8). Spec: detections/rules/sigma/DET-19.yml,
+  metadata: detections/metadata/DET-19.yml, tests: tests/detections/DET-19/.
+  A burst of refused API calls by ONE identity: someone with a credential mapping what it may do.
+    101190  K8s: 10 requests refused (401/403) for the same user in 60 s      counts 100112
+    101191  MinIO: 10 requests refused (4xx) for the same access key in 60 s  counts 100141
+    101192  AWS: 10 refused calls (AccessDenied, UnauthorizedOperation...) for the same identity
+            in 300 s                                                          counts 101194
+    101194  context (level 5): any refused CloudTrail call, whatever its event name
+  Thresholds (Sprint 8 baseline, the 23 hours of lab telemetry in the index): K8s refusals peak
+  at 4 per identity per minute (the logging verifier's probe), MinIO refusals at 4 (a Sprint 7
+  test key); 10 per 60 s is 2.5x the peak. CloudTrail windows are 300 s because the trail delivers in 5-minute batches.
+  ignore="300": one alert per rule per 5 minutes (storm control; applied by live analysis only,
+  wazuh-logtest does not keep it).
+  Refusals already claimed by a single-event detection (DET-07/12/15/16 "refused" rules) are not
+  counted here: those are reported on their own.
+  Replaces the optional AWS-only DET-A5.
+-->
+<group name="pfa_det,det_19,discovery,">
+
+  <rule id="101190" level="10" frequency="10" timeframe="60" ignore="300">
+    <if_matched_sid>100112</if_matched_sid>
+    <same_field>user.username</same_field>
+    <description>DET-19 Suspicious cloud API enumeration: 10 Kubernetes API requests refused for $(user.username) in 60 s (last: $(verb) $(objectRef.resource))</description>
+    <mitre>
+      <id>T1613</id>
+      <id>T1580</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,access_denied,</group>
+  </rule>
+
+  <rule id="101191" level="10" frequency="10" timeframe="60" ignore="300">
+    <if_matched_sid>100141</if_matched_sid>
+    <same_field>accessKey</same_field>
+    <description>DET-19 Suspicious cloud API enumeration: 10 object-storage requests refused for key '$(accessKey)' in 60 s (last: $(api.name) $(api.bucket))</description>
+    <mitre>
+      <id>T1619</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,access_denied,</group>
+  </rule>
+
+  <!-- Context (level 5, not an alert): EVERY refused CloudTrail call. Wazuh's own error rules
+       (80203/80250) only see event names in etc/lists/amazon/aws-eventnames; the real flaws.cloud
+       enumeration (CreateLogStream, GetFunction, AssumeRole, GetRestApis...) stayed at the
+       level-0 base 80200 and was invisible (Sprint 8 logtest). Single-event detections at
+       level >= 9 still take their events first. -->
+  <rule id="101194" level="5">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.errorCode" type="pcre2">(?i)AccessDenied|Unauthorized|Forbidden|NotAuthorized</field>
+    <options>no_full_log</options>
+    <description>DET-19 context: AWS call refused: $(aws.eventSource) $(aws.eventName) for $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1580</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,amazon-error,pfa_context,</group>
+  </rule>
+
+  <rule id="101192" level="10" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>101194</if_matched_sid>
+    <same_field>aws.userIdentity.arn</same_field>
+    <options>no_full_log</options>
+    <description>DET-19 Suspicious cloud API enumeration: 10 AWS calls refused for $(aws.userIdentity.arn) in 300 s (last: $(aws.eventSource) $(aws.eventName) -> $(aws.errorCode))</description>
+    <mitre>
+      <id>T1580</id>
+      <id>T1087.004</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+
+</group>

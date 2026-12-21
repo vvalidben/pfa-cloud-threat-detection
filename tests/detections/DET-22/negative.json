@@ -1,0 +1,196 @@
+{
+ "detection": "DET-22",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "DNS to the configured resolver (flow)",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:00.682974+0000",
+     "flow_id": 833721824903312,
+     "in_iface": "lab0",
+     "event_type": "flow",
+     "src_ip": "10.10.10.30",
+     "src_port": 38359,
+     "dest_ip": "9.9.9.9",
+     "dest_port": 53,
+     "proto": "UDP",
+     "app_proto": "dns",
+     "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 59,
+      "bytes_toclient": 0,
+      "start": "2026-12-21T02:07:22.849475+0000",
+      "end": "2026-12-21T02:07:22.849475+0000",
+      "age": 0,
+      "state": "new",
+      "reason": "timeout",
+      "alerted": false
+     },
+     "community_id": "1:MeQfQWShhJj0UU3KT/x4ARQDflk="
+    }
+   ],
+   "expect": [
+    "100106"
+   ]
+  },
+  {
+   "name": "DNS query to the configured resolver",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:04.034685+0000",
+     "flow_id": 1274873288058792,
+     "in_iface": "lab0",
+     "event_type": "dns",
+     "src_ip": "10.10.10.30",
+     "src_port": 36332,
+     "dest_ip": "1.1.1.1",
+     "dest_port": 53,
+     "proto": "UDP",
+     "pkt_src": "wire/pcap",
+     "community_id": "1:dDGzLiXur0lQPHuZa0W7ytfn7VI=",
+     "dns": {
+      "type": "query",
+      "id": 52066,
+      "rrname": "",
+      "rrtype": "NS",
+      "tx_id": 0,
+      "opcode": 0
+     }
+    }
+   ],
+   "expect": [
+    "100107"
+   ]
+  },
+  {
+   "name": "NTP to a public time server",
+   "origin": "real: SIEM index (lab telemetry 2026-12-20)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-20T13:49:27.355650+0000",
+     "flow_id": 118709650665245,
+     "in_iface": "lab0",
+     "event_type": "flow",
+     "src_ip": "10.10.10.20",
+     "src_port": 43398,
+     "dest_ip": "185.125.190.57",
+     "dest_port": 123,
+     "proto": "UDP",
+     "app_proto": "ntp",
+     "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 90,
+      "bytes_toclient": 0,
+      "start": "2026-12-20T13:48:56.355319+0000",
+      "end": "2026-12-20T13:48:56.355319+0000",
+      "age": 0,
+      "state": "new",
+      "reason": "timeout",
+      "alerted": false
+     },
+     "community_id": "1:yqh1gBmFsnsbN6ZtDzHRlm1k/SY="
+    }
+   ],
+   "expect": [
+    "101228"
+   ]
+  },
+  {
+   "name": "Traffic between lab hosts",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:07:19.853811+0000",
+     "flow_id": 1825860650652894,
+     "in_iface": "lab0",
+     "event_type": "flow",
+     "src_ip": "10.10.10.1",
+     "src_port": 54525,
+     "dest_ip": "10.10.10.30",
+     "dest_port": 6443,
+     "proto": "TCP",
+     "app_proto": "tls",
+     "flow": {
+      "pkts_toserver": 28,
+      "pkts_toclient": 43,
+      "bytes_toserver": 4853,
+      "bytes_toclient": 37271,
+      "start": "2026-12-21T02:05:58.162972+0000",
+      "end": "2026-12-21T02:06:10.627599+0000",
+      "age": 12,
+      "state": "closed",
+      "reason": "timeout",
+      "alerted": false
+     },
+     "community_id": "1:0/Y8WBI8/O53BGlZwOehZUeYiN0=",
+     "tcp": {
+      "tcp_flags": "1e",
+      "tcp_flags_ts": "1e",
+      "tcp_flags_tc": "1a",
+      "syn": true,
+      "rst": true,
+      "psh": true,
+      "ack": true,
+      "state": "closed",
+      "ts_max_regions": 1,
+      "tc_max_regions": 1
+     }
+    }
+   ],
+   "expect": [
+    "100106"
+   ]
+  },
+  {
+   "name": "Lab host resolves ntp.ubuntu.com",
+   "origin": "derived: real Suricata DNS query record with rrname ntp.ubuntu.com (the most frequent real name)",
+   "source": "LS-05",
+   "log_format": "json",
+   "location": "/var/log/suricata/eve.json",
+   "events": [
+    {
+     "timestamp": "2026-12-21T02:08:04.034685+0000",
+     "flow_id": 1274873288058792,
+     "in_iface": "lab0",
+     "event_type": "dns",
+     "src_ip": "10.10.10.30",
+     "src_port": 36332,
+     "dest_ip": "1.1.1.1",
+     "dest_port": 53,
+     "proto": "UDP",
+     "pkt_src": "wire/pcap",
+     "community_id": "1:dDGzLiXur0lQPHuZa0W7ytfn7VI=",
+     "dns": {
+      "type": "query",
+      "id": 52066,
+      "rrname": "ntp.ubuntu.com",
+      "rrtype": "A",
+      "tx_id": 0,
+      "opcode": 0
+     }
+    }
+   ],
+   "expect": [
+    "100107"
+   ]
+  }
+ ]
+}

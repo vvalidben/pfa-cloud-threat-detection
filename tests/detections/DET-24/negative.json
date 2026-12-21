@@ -1,0 +1,48 @@
+{
+ "detection": "DET-24",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "sudo (real): ufw status",
+   "origin": "real: lab sudo log (SIEM index)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:04:51.777746+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/ufw status verbose"
+   ],
+   "expect": [
+    "5402",
+    "5403"
+   ]
+  },
+  {
+   "name": "sudo (real): iptables listing",
+   "origin": "real: lab sudo log (SIEM index)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-16T11:58:03.824821+00:00 vm-bastion sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/iptables -S OUTPUT"
+   ],
+   "expect": [
+    "5402",
+    "5403"
+   ]
+  },
+  {
+   "name": "auditd: root lists iptables rules",
+   "origin": "derived: real auditd record (pfa_canary read, 2026-12-21) with key/exe/comm/syscall, exe xtables-nft-multi, args iptables -L replaced",
+   "source": "LS-02",
+   "log_format": "audit",
+   "location": "/var/log/audit/audit.log",
+   "events": [
+    "type=SYSCALL msg=audit(1797810801.711:232): arch=c000003e syscall=59 success=yes exit=15 a0=ffffff9c a1=5e8dfa4bfa70 a2=0 a3=0 items=1 ppid=1 pid=1028 auid=1000 uid=0 gid=112 euid=0 suid=0 fsuid=0 egid=112 sgid=112 fsgid=112 tty=(none) ses=4294967295 comm=\"iptables\" exe=\"/usr/sbin/xtables-nft-multi\" subj=unconfined key=\"root_cmd\"\u001dARCH=x86_64 SYSCALL=execve AUID=\"ops\" UID=\"root\" GID=\"wazuh\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"wazuh\" SGID=\"wazuh\" FSGID=\"wazuh\" type=EXECVE msg=audit(1797810801.711:232): argc=3 a0=\"iptables\" a1=\"-L\" a2=\"-n\" type=CWD msg=audit(1797810801.711:232): cwd=\"/var/ossec\" type=PATH msg=audit(1797810801.711:232): item=0 name=\"/usr/bin/x\" inode=262295 dev=08:01 mode=0100644 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797810801.711:232): proctitle=\"/var/ossec/bin/wazuh-syscheckd\""
+   ],
+   "expect": [
+    "80700"
+   ]
+  }
+ ]
+}

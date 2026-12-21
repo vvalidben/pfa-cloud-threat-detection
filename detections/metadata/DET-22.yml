@@ -1,0 +1,100 @@
+# Detection metadata: source of truth for this detection.
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
+# Schema: detections/metadata/schema.json
+id: DET-22
+name: Suspicious outbound network activity
+status: tested
+priority: SHOULD
+track: local
+threats:
+- TM-06
+- TM-05
+description: A lab host talks to the Internet when it should not (egress is not expected in run mode), on a port typical of shells, C2 or mining pools,
+  or resolves a tunnelling, paste, dynamic-DNS or mining domain.
+severity: Medium
+attack:
+  version: '20.1'
+  techniques:
+  - T1071
+  - T1571
+  - T1041
+  - T1572
+  tactics:
+  - Command and Control
+  - Exfiltration
+log_sources:
+  ids:
+  - LS-05
+  names:
+  - Suricata EVE
+collection:
+  producer: Suricata on vm-web (lab segment)
+  path: /var/log/suricata/eve.json
+  transport: Wazuh agent on vm-web
+  format: JSON (EVE)
+key_fields:
+- src_ip, dest_ip, dest_port, proto, event_type
+- dns.rrname
+telemetry:
+  required:
+  - LS-05 Suricata flows and DNS (Sprint 6 rules 100106/100107)
+  missing:
+  - Host or hypervisor egress firewall logs (the Hyper-V host blocks egress in run mode without logging it)
+  - 'CoreDNS query logs (LS-08 planned): the pod that asked a name is not known, only the node'
+  - VPC flow logs (AWS track inactive)
+logic: 'Children of 100106/100107: src_ip in 10.10.10.0/24 and dest_ip public (not RFC 1918, loopback, link-local, multicast, IPv6) and not the configured
+  resolvers 1.1.1.1/9.9.9.9; port list for 101221; NTP (UDP/123) to public time servers is expected (101228, level 3); 101222 on dns.rrname of tunnelling/paste/dynamic-DNS/mining
+  domains.'
+decoder: built-in Suricata JSON + PFA 100106/100107
+wazuh:
+  rule_id: 101220
+  level: 10
+  variants:
+  - rule_id: 101221
+    level: 12
+    source: LS-05
+    summary: egress to a public IP on a shell/C2/mining port
+  - rule_id: 101220
+    level: 10
+    source: LS-05
+    summary: egress to any other public IP
+  - rule_id: 101228
+    level: 3
+    source: LS-05
+    summary: 'expected (level 3): NTP to a public time server'
+  - rule_id: 101222
+    level: 10
+    source: LS-05
+    summary: DNS query for a tunnelling/paste/dynamic-DNS/mining domain
+tuning:
+- 'Measured on all 33 584 Suricata events in the index: lab hosts reached public IPs 31 902 times: 31 894 DNS to the two resolvers (excluded) and 8 NTP
+  (expected child)'
+- None of the 15 DNS names seen in the lab matches 101222
+- 'Storm control: ignore=300 on 101220, 60 on 101221 (live analysis only)'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-22 (live: curl to 203.0.113.10 from vm-web, blocked by the host)'
+false_positives: Package updates or snap refreshes if run mode is left (build mode allows egress); a new resolver or time server not in the allow-lists.
+investigation:
+- Which host, which destination and port, which protocol; one attempt or a pattern?
+- Which process made it (Falco on vm-k3s, auditd root_cmd)?
+- Was the lab in build mode (egress allowed) at that time?
+response:
+- Keep egress blocked; isolate the host if the destination is unknown.
+- Find the process and its parent; check for dropped binaries (DET-23, DET-09).
+- Follow PB-02.
+tests:
+  positive:
+  - flow to 203.0.113.10:443 and :4444 (derived from a real flow)
+  - DNS for pool.supportxmr.com and an ngrok domain (derived from a real DNS record)
+  negative:
+  - real DNS flow and query to the resolvers
+  - real NTP flow
+  - real traffic between lab hosts
+  - query for ntp.ubuntu.com
+validation:
+  date: "2026-12-21"
+  logtest: "9/9 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-02 (adapted)

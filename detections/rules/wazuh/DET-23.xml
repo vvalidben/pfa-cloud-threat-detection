@@ -1,0 +1,111 @@
+<!--
+  DET-23 Suspicious Linux process execution (Sprint 8). Spec: detections/rules/sigma/DET-23.yml,
+  metadata: detections/metadata/DET-23.yml, tests: tests/detections/DET-23/.
+  Two sources: the sudo log (LS-01: the full command line, as typed) and auditd (LS-02: every
+  root execution by a human login, key root_cmd; the executable path is always plain text,
+  arguments may be hex-encoded, so audit rules match on the executable only).
+    101230  sudo: reverse or bind shell (/dev/tcp, nc -e, socat exec, bash -i >, python pty)
+    101231  sudo: program run from a world-writable directory (/tmp, /var/tmp, /dev/shm)
+    101232  sudo: download piped into a shell (curl|sh, wget|sh, base64 -d|sh)
+    101233  sudo: shell history or logs wiped (history -c, unset HISTFILE, rm/truncate in /var/log)
+    101234  sudo: network scanner (nmap, masscan, zmap, nc -z)
+    101235  auditd: root executed a binary from a world-writable directory
+    101236  auditd: root executed netcat / socat / a scanner
+    101237  auditd: a human deleted, renamed or truncated a file in /var/log (key log_tamper)
+  A command typed through sudo can raise both a sudo and an auditd alert (two views of one act).
+  Tuning (Sprint 8): none of the 689 real sudo commands of the lab (ops: grep, tail, journalctl,
+  ufw status, k3s kubectl, sh -c ...) matches.
+-->
+<group name="pfa_det,det_23,process_execution,">
+
+  <!-- sudo (children of the built-in sudo base 5400, above 5402/5403/5407) -->
+  <rule id="101230" level="12">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">/dev/(tcp|udp)/|\b(nc|ncat|netcat|nc\.traditional)\b.*\s-[a-z]*[ec]\s|\bsocat\b.*\b(exec|system):|bash\s+-i\s*>|\bpython[0-9.]*\s+-c\s.*(socket|pty\.spawn)|\bperl\s+-e\s.*\bsocket\b|\bmkfifo\b.*\b(nc|ncat|netcat)\b</field>
+    <description>DET-23 Suspicious Linux process execution: reverse or bind shell run as root by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101231" level="10">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">^/(tmp|var/tmp|dev/shm|run/shm)/</field>
+    <description>DET-23 Suspicious Linux process execution: $(srcuser) ran a program from a world-writable directory as root on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1105</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101232" level="10">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">\b(curl|wget)\b[^|;]*\|\s*(sudo\s+)?(ba|da|z)?sh\b|\bbase64\s+(-d|--decode)\b.*\|\s*(ba)?sh\b</field>
+    <description>DET-23 Suspicious Linux process execution: download piped into a shell as root by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101233" level="12">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">history\s+-c|unset\s+HISTFILE|HISTSIZE=0|\bshred\b.*(history|/var/log/)|\b(rm|truncate)\b.*\s/var/log/|>\s*/var/log/</field>
+    <description>DET-23 Suspicious Linux process execution: history or logs wiped as root by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <!-- pre-v20 ids for Wazuh's MITRE database: T1070.003 history, T1070.002 Linux logs (now T1685.006) -->
+      <id>T1070.003</id>
+      <id>T1070.002</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <rule id="101234" level="10">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">\b(nmap|masscan|zmap|rustscan|hping3)\b|\b(nc|ncat|netcat)\b.*\s-[a-z]*z</field>
+    <description>DET-23 Suspicious Linux process execution: network scanner run as root by $(srcuser) on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <!-- auditd (key root_cmd: execve with euid 0 by a human login, any path to root) -->
+  <rule id="101235" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^root_cmd$</field>
+    <field name="audit.exe" type="pcre2">^/(tmp|var/tmp|dev/shm|run/shm)/</field>
+    <description>DET-23 Suspicious Linux process execution: root executed $(audit.exe) from a world-writable directory (auid $(audit.auid)) on $(hostname)</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1105</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101236" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^root_cmd$</field>
+    <field name="audit.exe" type="pcre2">/(nc|nc\.openbsd|nc\.traditional|ncat|netcat|socat|nmap|masscan|zmap)$</field>
+    <description>DET-23 Suspicious Linux process execution: root executed $(audit.exe) (auid $(audit.auid)) on $(hostname)</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1046</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101237" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^log_tamper$</field>
+    <description>DET-23 Suspicious Linux process execution: file in /var/log deleted, renamed or truncated by auid $(audit.auid) ($(audit.exe)) on $(hostname)</description>
+    <mitre>
+      <id>T1070.002</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+</group>

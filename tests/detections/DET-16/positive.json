@@ -4,8 +4,8 @@
  "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
  "cases": [
   {
-   "name": "K8s: Fluent Bit DaemonSet patched (Helm upgrade by the operator)",
-   "origin": "real: k3s audit 2026-12-21 (Sprint 6 Fluent Bit filter change)",
+   "name": "K8s: Fluent Bit DaemonSet patched with kubectl (not through Terraform)",
+   "origin": "derived: real k3s audit record (Helm upgrade of Fluent Bit, 2026-12-21) with fieldManager kubectl-patch",
    "source": "LS-06",
    "log_format": "json",
    "location": "/var/lib/rancher/k3s/server/logs/audit.log",
@@ -16,7 +16,7 @@
      "level": "Request",
      "auditID": "11070352-dc68-47a5-b488-803925b408bf",
      "stage": "ResponseComplete",
-     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=kubectl-patch",
      "verb": "patch",
      "user": {
       "username": "system:admin",

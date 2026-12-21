@@ -1,0 +1,81 @@
+# DET-22 Suspicious outbound network activity - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-22.xml (101220-101228). Metadata: detections/metadata/DET-22.yml.
+title: Lab Host Egress To The Internet
+id: 621b367b-5172-4803-b6cd-8eef513d66f5
+status: test
+description: >-
+  DET-22. A lab host (10.10.10.0/24) talks to a public address that is not one of the configured
+  resolvers; NTP to public time servers is expected. Ports typical of shells, C2 or mining pools raise it to high.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.command-and-control
+  - attack.t1071
+  - attack.t1571
+  - attack.exfiltration
+  - attack.t1041
+logsource:
+  product: suricata
+  service: eve
+detection:
+  selection:
+    src_ip|cidr: 10.10.10.0/24
+  private:
+    dest_ip|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 169.254.0.0/16
+      - 224.0.0.0/3
+  resolvers:
+    dest_ip:
+      - 1.1.1.1
+      - 9.9.9.9
+  ntp:
+    dest_port: 123
+    proto: UDP
+  condition: selection and not private and not resolvers and not ntp
+falsepositives:
+  - Package updates when the lab is left in build mode
+level: medium
+---
+title: DNS Query For Tunnelling, Paste Or Mining Domains
+id: 83e4ba38-1969-475a-a2ad-c8044499ff4b
+status: test
+description: DET-22. A lab host resolves a tunnelling, paste, dynamic-DNS or mining-pool domain.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.command-and-control
+  - attack.t1071
+  - attack.t1572
+logsource:
+  product: suricata
+  service: eve
+detection:
+  selection:
+    event_type: dns
+    dns.rrname|endswith:
+      - ngrok.io
+      - ngrok-free.app
+      - ngrok.app
+      - pastebin.com
+      - paste.ee
+      - transfer.sh
+      - duckdns.org
+      - ddns.net
+      - serveo.net
+      - trycloudflare.com
+      - minexmr.com
+      - supportxmr.com
+      - nanopool.org
+      - moneroocean.stream
+      - c3pool.com
+      - hashvault.pro
+      - 2miners.com
+      - .onion
+  condition: selection
+falsepositives:
+  - Developers using ngrok for demos
+level: medium

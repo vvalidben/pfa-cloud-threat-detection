@@ -1,0 +1,148 @@
+{
+ "detection": "DET-09",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "Interactive shell in a workload container (manual exec)",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21): a manual kubectl exec without a test marker",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "00:35:00.441432189: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=<NA> user_uid=10001 user_loginuid=-1 process=sh proc_exepath=/usr/bin/dash parent=containerd-shim command=sh -c echo pfa-falco-check2 terminal=34816 exe_flags=EXE_LOWER_LAYER container_id=cc2a40580c07 container_name=shop-api container_image_repository=docker.io/library/python container_image_tag=d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6 k8s_pod_name=shop-api-68fbc95788-kkf4v k8s_ns_name=shop",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.797813300441432e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "shop",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "sh -c echo pfa-falco-check2",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Notice",
+     "rule": "Terminal shell in container",
+     "source": "syscall",
+     "tags": [
+      "T1059",
+      "container",
+      "maturity_stable",
+      "mitre_execution",
+      "shell"
+     ],
+     "time": "2026-12-21T00:35:00.441432189Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "101092"
+   ]
+  },
+  {
+   "name": "Falco Warning: sensitive file read in a container",
+   "origin": "derived: real Falco record (Terminal shell in container, shop, 2026-12-21) with rule/priority 'Read sensitive file untrusted' / Warning",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "00:35:00.441432189: Warning: Read sensitive file untrusted",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.797813300441432e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "shop",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "cat /etc/shadow",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Warning",
+     "rule": "Read sensitive file untrusted",
+     "source": "syscall",
+     "tags": [
+      "container",
+      "maturity_stable"
+     ],
+     "time": "2026-12-21T00:35:00.441432189Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "101091"
+   ]
+  },
+  {
+   "name": "Falco Critical: dropped binary executed in a container",
+   "origin": "derived: real Falco record (Terminal shell in container, shop, 2026-12-21) with rule/priority 'Drop and execute new binary in container' / Critical",
+   "source": "LS-07",
+   "log_format": "json",
+   "location": "/var/log/pfa/falco.json",
+   "events": [
+    {
+     "hostname": "vm-k3s",
+     "output": "00:35:00.441432189: Critical: Drop and execute new binary in container",
+     "output_fields": {
+      "container.id": "cc2a40580c07",
+      "container.image.repository": "docker.io/library/python",
+      "container.image.tag": "d497f3e5689c500c07dd6c13dee73cd21ed4da604e09ecd99059843c09ab8cd6",
+      "container.name": "shop-api",
+      "evt.arg.flags": "EXE_LOWER_LAYER",
+      "evt.time": 1.797813300441432e+18,
+      "evt.type": "execve",
+      "k8s.ns.name": "shop",
+      "k8s.pod.name": "shop-api-68fbc95788-kkf4v",
+      "proc.cmdline": "/tmp/x",
+      "proc.exepath": "/usr/bin/dash",
+      "proc.name": "sh",
+      "proc.pname": "containerd-shim",
+      "proc.tty": 34816,
+      "user.loginuid": -1,
+      "user.name": "<NA>",
+      "user.uid": 10001
+     },
+     "priority": "Critical",
+     "rule": "Drop and execute new binary in container",
+     "source": "syscall",
+     "tags": [
+      "container",
+      "maturity_stable"
+     ],
+     "time": "2026-12-21T00:35:00.441432189Z",
+     "pfa": {
+      "source": "LS-07"
+     }
+    }
+   ],
+   "expect": [
+    "101090"
+   ]
+  }
+ ]
+}

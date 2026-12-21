@@ -72,7 +72,7 @@ def implemented() -> list[str]:
     out = []
     for path in sorted(META.glob("DET-*.yml")):
         meta = yaml.safe_load(path.read_text(encoding="utf-8"))
-        if meta.get("status") in ("implemented", "validated"):
+        if meta.get("status") in ("implemented", "deployed", "tested", "verified"):
             out.append(meta["id"])
     return out
 
@@ -83,7 +83,13 @@ def alerting_ids(det: str) -> set[str]:
     if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():  # same guard as validate.py
         raise SystemExit(f"{det}.xml: DOCTYPE/ENTITY declarations are not allowed")
     tree = ET.fromstring(f"<root>{text}</root>")  # repository file, entity-free (checked above)
-    return {r.get("id") for r in tree.iter("rule") if int(r.get("level", "0")) > 0}
+    return {r.get("id") for r in tree.iter("rule") if is_alerting(r)}
+
+
+def is_alerting(rule: ET.Element) -> bool:
+    """Level > 0 and not an expected-activity or context rule (those keep visibility only)."""
+    groups = set((rule.findtext("group") or "").replace(" ", "").split(","))
+    return int(rule.get("level", "0")) > 0 and not groups & {"pfa_expected", "pfa_context"}
 
 
 def event_text(event, case: dict, run_id: str) -> str:
@@ -99,11 +105,36 @@ def cases(det: str, kind: str) -> list[dict]:
 
 # --------------------------------------------------------------------------- logtest
 class Logtest:
+    """wazuh-logtest through the manager API. The API allows 300 requests per minute
+    (api.yaml max_request_per_minute): above it every call answers HTTP 429, which earlier test
+    runs misread as "no rule". Calls are paced to 270 per minute and a 429 is waited out."""
+    RATE = 270
+
     def __init__(self) -> None:
         self.env = siem.load_env()
         self.token = siem.manager_token(self.env)
         if not self.token:
             raise SystemExit("manager API not reachable")
+        self._calls: list[float] = []
+
+    def _pace(self) -> None:
+        now = time.time()
+        self._calls = [c for c in self._calls if now - c < 60]
+        if len(self._calls) >= self.RATE:
+            time.sleep(60 - (now - self._calls[0]) + 0.5)
+        self._calls.append(time.time())
+
+    def _call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict | str]:
+        for attempt in range(8):
+            self._pace()
+            status, resp = siem.http(method, f"{siem.MANAGER_API}{path}", "", "", token=self.token, body=body, timeout=60)
+            if status == 401:  # token expired (15 min): renew
+                self.token = siem.manager_token(self.env)
+                continue
+            if status != 429:
+                return status, resp
+            time.sleep(15)
+        return status, resp
 
     def run(self, events: list[str], fmt: str, location: str) -> list[dict]:
         session, out = None, []
@@ -112,8 +143,7 @@ class Logtest:
                 body = {"event": ev, "log_format": fmt, "location": location}
                 if session:
                     body["token"] = session
-                status, resp = siem.http("PUT", f"{siem.MANAGER_API}/logtest", "", "", token=self.token,
-                                         body=body, timeout=60)
+                status, resp = self._call("PUT", "/logtest", body)
                 data = resp.get("data", {}) if isinstance(resp, dict) else {}
                 session = data.get("token") or session
                 rule = data.get("output", {}).get("rule", {})
@@ -122,18 +152,36 @@ class Logtest:
                             "warnings": [m for m in data.get("messages", []) if "WARNING" in m or "ERROR" in m]})
         finally:
             if session:
-                siem.http("DELETE", f"{siem.MANAGER_API}/logtest/sessions/{session}", "", "", token=self.token)
+                self._call("DELETE", f"/logtest/sessions/{session}")
         return out
 
 
+def _timeframe(det: str) -> int | None:
+    """Largest correlation window of a detection (seconds), or None."""
+    tree = ET.fromstring(f"<root>{(RULES / f'{det}.xml').read_text(encoding='utf-8')}</root>")
+    frames = [int(r.get("timeframe")) for r in tree.iter("rule") if r.get("timeframe")]
+    return max(frames) if frames else None
+
+
 def cmd_logtest(dets: list[str]) -> tuple[int, list[dict]]:
+    """Every case through wazuh-logtest. An answer without a rule (the manager overloaded or
+    restarting) is an infrastructure ERROR, retried twice, never counted as a detection result.
+    A correlation case that took longer than the rule's time window is INCONCLUSIVE: logtest
+    correlates on processing time, so a slow manager can make a correct rule miss."""
     lt, results = Logtest(), []
     for det in dets:
         alerting = alerting_ids(det)
+        window = _timeframe(det)
         for kind in ("positive", "negative"):
             for case in cases(det, kind):
                 evs = [event_text(e, case, "logtest") for e in case["events"]]
-                out = lt.run(evs, case.get("log_format", "json"), case.get("location", "/var/log/pfa/test.json"))
+                for attempt in range(3):
+                    started = time.time()
+                    out = lt.run(evs, case.get("log_format", "json"), case.get("location", "/var/log/pfa/test.json"))
+                    elapsed = round(time.time() - started, 1)
+                    if out and all(o["status"] == 200 and o["rule"] for o in out):
+                        break
+                    time.sleep(10 * (attempt + 1))
                 last = out[-1]["rule"] if out else None
                 fired = sorted({o["rule"] for o in out if o["rule"] in alerting})
                 if kind == "positive":
@@ -145,12 +193,169 @@ def cmd_logtest(dets: list[str]) -> tuple[int, list[dict]]:
                 else:
                     ok = last in case["expect"] and not fired
                     got, where = last, f"event {len(out)}/{len(out)}"
+                if not (out and all(o["status"] == 200 and o["rule"] for o in out)):
+                    verdict = "ERROR"      # no answer from the rule engine: not a detection result
+                elif ok:
+                    verdict = "PASS"
+                elif case.get("expect_first_at") and window and elapsed > window:
+                    verdict = "INCONCLUSIVE"  # replay slower than the correlation window
+                else:
+                    verdict = "FAIL"
                 results.append({"det": det, "kind": kind, "case": case["name"], "origin": case.get("origin", ""),
                                 "events": len(evs), "expect": case["expect"], "got": got, "where": where,
-                                "level": out[-1]["level"] if out else None,
-                                "det_alerts_fired": fired, "ok": ok,
+                                "level": out[-1]["level"] if out else None, "seconds": elapsed,
+                                "det_alerts_fired": fired, "ok": verdict == "PASS", "verdict": verdict,
                                 "warnings": sorted({w for o in out for w in o["warnings"]})})
     return (0 if results and all(r["ok"] for r in results) else 1), results
+
+
+# --------------------------------------------------------------------------- corpus (false positives)
+# Real lab telemetry from the index, replayed through the full ruleset: every detection alert it
+# raises is a false-positive candidate (the lab ran no attack outside the marked tests).
+CORPUS = {  # rule id -> max events (benign telemetry; Suricata, ufw and PAM are sampled)
+    "100110": 0, "100111": 400, "100112": 400, "100113": 400, "100114": 400, "100115": 400, "100116": 400,
+    "100141": 400, "100142": 400, "100143": 400, "100131": 400, "100151": 300, "100152": 300, "100120": 100,
+    "5402": 800, "5403": 100, "5407": 100, "5715": 500, "5501": 150, "5502": 150, "5503": 50,
+    "100101": 100, "100102": 100, "100103": 100, "80710": 100, "100104": 300, "100105": 50,
+    "100106": 900, "100107": 900, "501": 50, "502": 50, "503": 50, "504": 50, "506": 50,
+}
+TEST_MARKERS = ("pfa-dettest", "pfa-falco-check")  # attack simulations of Sprints 7-8, not benign
+
+
+def _format(src: dict) -> str:
+    name = (src.get("decoder") or {}).get("name", "")
+    return "json" if name == "json" else "audit" if name == "auditd" else "syslog"
+
+
+def cmd_corpus(window_minutes: int = 10) -> tuple[int, list[dict], dict]:
+    env = siem.load_env()
+    admin = ("admin", env["WAZUH_INDEXER_PASSWORD"])
+    events = []
+    for rid, limit in CORPUS.items():
+        if not limit:
+            continue
+        body = {"size": limit, "sort": [{"timestamp": "asc"}], "_source": ["timestamp", "full_log", "location", "decoder", "agent.name", "rule.id"],
+                "query": {"bool": {"filter": [{"term": {"rule.id": rid}}, {"exists": {"field": "full_log"}}],
+                                   "must_not": [{"term": {"rule.groups": "pfa_det"}}]}}}
+        if limit < 500:  # spread the sample over the whole period
+            body["sort"] = [{"_script": {"type": "number", "order": "asc", "script": {"source": "doc['timestamp'].value.toInstant().toEpochMilli() % 7919"}}}]
+        status, resp = siem.http("POST", f"{siem.INDEXER}/wazuh-alerts-*/_search", *admin, body=body, timeout=120)
+        for h in resp.get("hits", {}).get("hits", []) if status == 200 else []:
+            src = h["_source"]
+            if any(m in src.get("full_log", "") for m in TEST_MARKERS):
+                continue
+            events.append(src)
+    events.sort(key=lambda s: s["timestamp"])
+    windows: dict[tuple, list[dict]] = {}
+    for src in events:
+        ts = dt.datetime.fromisoformat(src["timestamp"].replace("Z", "+00:00").replace("+0000", "+00:00"))
+        key = (ts.strftime("%Y%m%d%H"), ts.minute // window_minutes, src.get("location", ""), _format(src))
+        windows.setdefault(key, []).append(src)
+    lt = Logtest()
+    alerting = {rid: det for det in sorted(f.stem for f in RULES.glob("DET-*.xml")) for rid in alerting_ids(det)}  # every deployed rule file
+    hits, errors, per_rule = [], 0, {}
+    for (_, _, location, fmt), group in sorted(windows.items()):
+        out = lt.run([s["full_log"] for s in group], fmt, location)
+        for src, o in zip(group, out):
+            if o["status"] != 200 or not o["rule"]:
+                errors += 1
+                continue
+            per_rule[src["rule"]["id"]] = per_rule.get(src["rule"]["id"], 0) + 1
+            if o["rule"] in alerting:
+                hits.append({"det": alerting[o["rule"]], "rule": o["rule"], "level": o["level"], "description": o["description"],
+                             "original_rule": src["rule"]["id"], "timestamp": src["timestamp"], "agent": (src.get("agent") or {}).get("name"),
+                             "event": src["full_log"][:600]})
+    summary = {"events": len(events), "windows": len(windows), "errors": errors, "replayed_by_rule": per_rule,
+               "det_alerts": len(hits), "by_rule": {}}
+    for h in hits:
+        summary["by_rule"][h["rule"]] = summary["by_rule"].get(h["rule"], 0) + 1
+    return (0 if not hits and not errors else 1), hits, summary
+
+
+# --------------------------------------------------------------------------- deployed / report
+MANAGER_CONTAINER = "pfa-siem-wazuh.manager-1"
+REPORT = ROOT / "reports" / "detection-test-results.csv"
+
+
+def cmd_deployed() -> tuple[int, list[dict]]:
+    """Is every rule of every detection file loaded by the running manager? The manager API
+    lists the rules it parsed (id, level, file); the manager log must show no rule-load warning
+    for them since the last ruleset (re)load."""
+    lt = Logtest()
+    log = subprocess.run(["docker", "exec", MANAGER_CONTAINER, "sh", "-c",
+                          "grep -n -E 'analysisd: INFO: (Started|Reloading ruleset)|analysisd: WARNING|analysisd: ERROR' /var/ossec/logs/ossec.log | tail -400"],
+                         capture_output=True, text=True, timeout=60).stdout.splitlines()
+    since = max((i for i, ln in enumerate(log) if "Started" in ln or "Reloading ruleset" in ln), default=0)
+    warnings = log[since:]
+    results = []
+    for path in sorted(RULES.glob("DET-*.xml")):
+        det = path.stem
+        tree = ET.fromstring(f"<root>{path.read_text(encoding='utf-8')}</root>")
+        want = {r.get("id"): r.get("level") for r in tree.iter("rule")}
+        status, resp = lt._call("GET", f"/rules?rule_ids={','.join(want)}&limit=500")
+        items = resp.get("data", {}).get("affected_items", []) if isinstance(resp, dict) else []
+        loaded = {str(i["id"]): i for i in items if i.get("filename") == f"zz_pfa_det_{det}.xml"}
+        missing = [r for r in want if r not in loaded]
+        wrong = [r for r, lv in want.items() if r in loaded and str(loaded[r].get("level")) != lv]
+        warn = [w for w in warnings if any(f"'{r}'" in w for r in want)]
+        ok = status == 200 and not missing and not wrong and not warn
+        results.append({"det": det, "kind": "deployment", "case": f"{len(want)} rules loaded from zz_pfa_det_{det}.xml",
+                        "expect": sorted(want), "got": sorted(loaded), "missing": missing, "level_mismatch": wrong,
+                        "warnings": warn[:5], "ok": ok, "verdict": "PASS" if ok else "FAIL"})
+    return (0 if all(r["ok"] for r in results) else 1), results
+
+
+def _latest(pattern: str) -> list[Path]:
+    return sorted((ROOT / "reports" / "raw").glob(pattern))
+
+
+def cmd_report() -> int:
+    """reports/detection-test-results.csv from the evidence files only (never typed by hand):
+    for each detection the newest deployment check, the newest logtest run that covered it,
+    the newest live run that covered it, and the newest false-positive corpus replay."""
+    import csv
+    rows: list[list] = []
+    def add(stage, det, r, run, evidence):
+        rows.append([det, stage, r.get("kind", ""), r.get("case", ""), (r.get("origin") or "").split(":")[0],
+                     "/".join(r.get("expect") or []) if isinstance(r.get("expect"), list) else r.get("expect", ""),
+                     r.get("got") if not isinstance(r.get("got"), list) else len(r["got"]),
+                     r.get("verdict") or ("PASS" if r.get("ok") else "FAIL"), r.get("seconds", ""), run, evidence])
+    dets = sorted(f.stem for f in RULES.glob("DET-*.xml"))
+    for mode, stage in (("deployed", "deployed"), ("logtest", "tested"), ("live", "verified")):
+        files = _latest(f"detection-tests-{mode}-*.json")
+        for det in dets:
+            for f in reversed(files):
+                data = json.loads(f.read_text(encoding="utf-8"))
+                mine = [r for r in data["results"] if r["det"] == det]
+                if mine:
+                    for r in mine:
+                        add(stage, det, r, data["utc"], f.name)
+                    break
+    corpus = _latest("detection-corpus-*.json")
+    if corpus:
+        data = json.loads(corpus[-1].read_text(encoding="utf-8"))
+        s = data["summary"]
+        by_det: dict[str, int] = {}
+        for h in data["det_alerts"]:
+            by_det[h["det"]] = by_det.get(h["det"], 0) + 1
+        clean = s["errors"] == 0
+        for det in dets:
+            n = by_det.get(det, 0)
+            add("fp-corpus", det, {"kind": "false-positive replay", "case": f"{s['events']} real lab events replayed ({s['errors']} engine errors)",
+                                   "origin": "real", "expect": ["0 alerts"], "got": f"{n} alerts",
+                                   "verdict": ("PASS" if n == 0 else "REVIEW") if clean else "INCONCLUSIVE"}, data["utc"], corpus[-1].name)
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    with REPORT.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["detection", "stage", "kind", "case", "origin", "expected", "observed", "verdict", "seconds", "run_utc", "evidence"])
+        w.writerows(rows)
+    summary: dict[tuple, int] = {}
+    for r in rows:
+        summary[(r[0], r[1], r[7])] = summary.get((r[0], r[1], r[7]), 0) + 1
+    for det in dets:
+        print(det, {f"{st}:{v}": n for (d, st, v), n in sorted(summary.items()) if d == det})
+    print(f"wrote {REPORT.relative_to(ROOT).as_posix()} ({len(rows)} rows)")
+    return 0
 
 
 # --------------------------------------------------------------------------- live
@@ -416,12 +621,33 @@ def cmd_live(dets: list[str], wait: float) -> tuple[int, list[dict], Live]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["logtest", "live"])
+    ap.add_argument("mode", choices=["logtest", "live", "corpus", "deployed", "report"])
     ap.add_argument("--only", default="", help="comma-separated DET ids (default: every implemented detection)")
     ap.add_argument("--wait", type=float, default=240, help="live: seconds to wait for alerts")
     args = ap.parse_args()
     dets = [d.strip() for d in args.only.split(",") if d.strip()] or implemented()
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if args.mode == "report":
+        return cmd_report()
+    if args.mode == "deployed":
+        rc, results = cmd_deployed()
+        for r in results:
+            print(f"{r['verdict']:5} {r['det']}  {r['case']}" + (f"  missing={r['missing']}" if r["missing"] else "") + (f"  warnings={r['warnings']}" if r["warnings"] else ""))
+        out = ROOT / "reports" / "raw" / f"detection-tests-deployed-{stamp}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"mode": "deployed", "utc": stamp, "results": results}, indent=1), encoding="utf-8")
+        print(f"evidence: {out.relative_to(ROOT).as_posix()} (git-ignored)")
+        return rc
+    if args.mode == "corpus":
+        rc, hits, summary = cmd_corpus()
+        out = ROOT / "reports" / "raw" / f"detection-corpus-{stamp}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"mode": "corpus", "utc": stamp, "summary": summary, "det_alerts": hits}, indent=1), encoding="utf-8")
+        print(json.dumps({k: v for k, v in summary.items() if k != "replayed_by_rule"}, indent=1))
+        for h in hits[:40]:
+            print(f"  {h['det']} {h['rule']} <- {h['original_rule']} {h['timestamp'][:19]} {h['agent']}: {h['description'][:110]}")
+        print(f"evidence: {out.relative_to(ROOT).as_posix()} (git-ignored)")
+        return rc
     if args.mode == "logtest":
         rc, results = cmd_logtest(dets)
         extra = {}
@@ -436,7 +662,7 @@ def main() -> int:
         extra_det = f"  DET ALERTS ON BENIGN: {[h['rule']['id'] for h in r['det_alerts_on_benign']]}" if r.get("det_alerts_on_benign") else ""
         fired = f"  DET fired: {r['det_alerts_fired']}" if r.get("det_alerts_fired") and r["kind"] == "negative" else ""
         where = f" ({r['where']})" if r.get("where") and r["kind"] == "positive" else ""
-        print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['det']}  {r['kind']:8}  {r['case']:<{width}}  expect {'/'.join(r['expect'])} got {r['got']}{where}{fired}{extra_det}{warn}")
+        print(f"{r.get('verdict', 'PASS' if r['ok'] else 'FAIL'):12} {r['det']}  {r['kind']:8}  {r['case']:<{width}}  expect {'/'.join(r['expect'])} got {r['got']}{where}{fired}{extra_det}{warn}")
     passed = sum(r["ok"] for r in results)
     print(f"{args.mode}: {passed}/{len(results)} passed")
     out = ROOT / "reports" / "raw" / f"detection-tests-{args.mode}-{stamp}.json"

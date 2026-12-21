@@ -1,0 +1,74 @@
+# DET-21 Monitoring agent disabled - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-21.xml (101210-101214). Metadata: detections/metadata/DET-21.yml.
+title: Audit Daemon Stopped Or Reconfigured
+id: 7ca955e3-650d-4e85-9cee-6765cf116fc2
+status: test
+description: DET-21 (auditd). auditd stopped or aborted, or audit / host logging configuration written.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685.004
+  - attack.t1685
+logsource:
+  product: linux
+  service: auditd
+detection:
+  daemon:
+    type:
+      - DAEMON_END
+      - DAEMON_ABORT
+  config:
+    key:
+      - audit_config
+      - logging_config
+  condition: daemon or config
+falsepositives:
+  - Planned shutdown or reboot
+level: high
+---
+title: Monitoring Service Stopped Through Sudo
+id: 804aa46b-1596-464f-bff8-f5cd96847d2f
+status: test
+description: DET-21 (sudo). systemctl stop/disable/mask of wazuh-agent, auditd, falco, fluent-bit, rsyslog, journald or suricata; auditctl -D / -e 0; wazuh-control stop.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685
+logsource:
+  product: linux
+  service: sudo
+detection:
+  keywords:
+    - 'systemctl stop wazuh-agent'
+    - 'systemctl disable wazuh-agent'
+    - 'systemctl stop auditd'
+    - 'systemctl stop falco'
+    - 'systemctl stop rsyslog'
+    - 'systemctl stop suricata'
+    - 'auditctl -D'
+    - 'auditctl -e 0'
+    - 'wazuh-control stop'
+  condition: keywords
+level: high
+---
+title: Wazuh Agent Stopped
+id: 29af5064-8e2c-4be3-8351-95fae0f5c886
+status: test
+description: DET-21 (Wazuh). The manager reports a graceful agent stop (rule 506).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685
+logsource:
+  product: wazuh
+  service: manager
+detection:
+  keywords:
+    - 'Agent stopped:'
+  condition: keywords
+falsepositives:
+  - Planned shutdown of the lab
+level: high

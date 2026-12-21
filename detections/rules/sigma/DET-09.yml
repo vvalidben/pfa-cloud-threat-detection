@@ -1,0 +1,57 @@
+# DET-09 Container runtime anomalies - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-09.xml (101090-101099). Metadata: detections/metadata/DET-09.yml.
+title: Falco Warning Or Higher In A Container
+id: adf1c790-3686-4a38-8a13-7823a46fba87
+status: test
+description: DET-09. Falco reports a Warning, Error, Critical, Alert or Emergency behaviour in a container.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.execution
+  - attack.t1609
+  - attack.privilege-escalation
+  - attack.t1611
+logsource:
+  product: falco
+  service: alerts
+detection:
+  selection:
+    priority:
+      - Warning
+      - Error
+      - Critical
+      - Alert
+      - Emergency
+  condition: selection
+falsepositives:
+  - Images that legitimately read sensitive files
+level: high
+---
+title: Interactive Shell In A Workload Container
+id: 6960b393-8b4b-4457-8ab1-292c6012c1e3
+status: test
+description: DET-09. Falco 'Terminal shell in container' in the shop, data or storage namespaces, except the sanctioned test shells.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.execution
+  - attack.t1609
+  - attack.t1059.004
+logsource:
+  product: falco
+  service: alerts
+detection:
+  selection:
+    rule: Terminal shell in container
+    output_fields.k8s.ns.name:
+      - shop
+      - data
+      - storage
+  sanctioned:
+    output_fields.proc.cmdline|contains:
+      - pfa-verify-
+      - pfa-alert-test-
+  condition: selection and not sanctioned
+falsepositives:
+  - Announced operator debugging
+level: medium

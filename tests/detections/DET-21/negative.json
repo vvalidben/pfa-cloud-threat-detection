@@ -1,0 +1,49 @@
+{
+ "detection": "DET-21",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "Wazuh agent started",
+   "origin": "real: SIEM index (lab telemetry 2026-12-20)",
+   "source": "LS-12",
+   "log_format": "syslog",
+   "location": "wazuh-agent",
+   "events": [
+    "ossec: Agent started: 'vm-k3s->any'."
+   ],
+   "expect": [
+    "501",
+    "503"
+   ]
+  },
+  {
+   "name": "sudo (real): auditctl -l",
+   "origin": "real: lab sudo log (SIEM index)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:04:51.560980+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/sbin/auditctl -l"
+   ],
+   "expect": [
+    "5402",
+    "5403"
+   ]
+  },
+  {
+   "name": "sudo: agent status check",
+   "origin": "derived: real auth.log sudo line (vm-k3s, 2026-12-21) with COMMAND replaced",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "/var/log/auth.log",
+   "events": [
+    "2026-12-21T02:06:11.371486+00:00 vm-k3s sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/bin/systemctl status wazuh-agent"
+   ],
+   "expect": [
+    "5402",
+    "5403"
+   ]
+  }
+ ]
+}

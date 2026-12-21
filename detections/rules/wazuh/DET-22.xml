@@ -1,0 +1,64 @@
+<!--
+  DET-22 Suspicious outbound network activity (Sprint 8). Spec: detections/rules/sigma/DET-22.yml,
+  metadata: detections/metadata/DET-22.yml, tests: tests/detections/DET-22/.
+  Suricata (LS-05) on the lab segment; children of the Sprint 6 network rules 100106 (flow, ssh,
+  anomaly, fileinfo) and 100107 (dns, tls, http).
+    101221  lab host -> public IP on a port typical of shells, C2 or mining pools
+    101220  lab host -> any other public IP (egress is not expected in run mode)
+    101222  DNS query for a tunnelling / paste / dynamic-DNS / mining domain (any resolver)
+    101228  expected: NTP (UDP/123) to a public time server, level 3        child of 101220
+  Tuning (Sprint 8, all 33 584 Suricata events in the index, 23 hours of lab telemetry): lab hosts
+  reached public IPs 31 902 times: 31 894 DNS to the two configured resolvers 1.1.1.1 and
+  9.9.9.9 (k3s upstream DNS; excluded below, any port) and 8 NTP (UDP/123, Ubuntu time servers;
+  expected child 101228, kept at the visibility level). IPv6 is excluded: the lab has link-local
+  IPv6 only. None of the 15 DNS names queried matches 101222. ignore="300" on 101220: one alert
+  per 5 minutes (live analysis only).
+-->
+<group name="pfa_det,det_22,network,">
+
+  <rule id="101221" level="12" ignore="60">
+    <if_sid>100106, 100107</if_sid>
+    <field name="src_ip">^10\.10\.10\.</field>
+    <field name="dest_ip" type="pcre2" negate="yes">^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|127\.|169\.254\.|22[4-9]\.|2[3-5]\d\.|0\.)|:|^1\.1\.1\.1$|^9\.9\.9\.9$</field>
+    <field name="dest_port" type="pcre2">^(4444|4445|1337|31337|666[5-9]|3333|5555|7777|14444|14433|45700|9001|9030|9050|9150)$</field>
+    <description>DET-22 Suspicious outbound network activity: $(src_ip) -> $(dest_ip):$(dest_port) $(proto) (port typical of shells, C2 or mining)</description>
+    <mitre>
+      <id>T1571</id>
+      <id>T1071</id>
+    </mitre>
+    <group>pfa_ls05,network,suricata,</group>
+  </rule>
+
+  <rule id="101220" level="10" ignore="300">
+    <if_sid>100106, 100107</if_sid>
+    <field name="src_ip">^10\.10\.10\.</field>
+    <field name="dest_ip" type="pcre2" negate="yes">^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|127\.|169\.254\.|22[4-9]\.|2[3-5]\d\.|0\.)|:|^1\.1\.1\.1$|^9\.9\.9\.9$</field>
+    <description>DET-22 Suspicious outbound network activity: $(src_ip) -> $(dest_ip):$(dest_port) $(proto) $(event_type) (egress to the Internet)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1041</id>
+    </mitre>
+    <group>pfa_ls05,network,suricata,</group>
+  </rule>
+
+  <rule id="101228" level="3">
+    <if_sid>101220</if_sid>
+    <field name="dest_port">^123$</field>
+    <field name="proto">^UDP$</field>
+    <description>Expected: NTP from $(src_ip) to $(dest_ip) (time synchronisation)</description>
+    <group>pfa_expected,pfa_ls05,network,suricata,</group>
+  </rule>
+
+  <rule id="101222" level="10">
+    <if_sid>100107</if_sid>
+    <field name="event_type">^dns$</field>
+    <field name="dns.rrname" type="pcre2">(?i)(^|\.)(ngrok\.io|ngrok-free\.app|ngrok\.app|pastebin\.com|paste\.ee|transfer\.sh|duckdns\.org|no-ip\.(org|com|biz)|ddns\.net|serveo\.net|trycloudflare\.com|minexmr\.com|supportxmr\.com|nanopool\.org|moneroocean\.stream|c3pool\.com|hashvault\.pro|2miners\.com|onion)$</field>
+    <description>DET-22 Suspicious outbound network activity: $(src_ip) resolved $(dns.rrname) (tunnelling, paste, dynamic-DNS or mining domain)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1572</id>
+    </mitre>
+    <group>pfa_ls05,network,suricata,</group>
+  </rule>
+
+</group>

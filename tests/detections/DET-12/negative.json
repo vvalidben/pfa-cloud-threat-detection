@@ -65,8 +65,10 @@
     }
    ],
    "expect": [
-    "100142"
-   ]
+    "100142",
+    "101140"
+   ],
+   "overlap": "the derived record uses the workload key through the NodePort: DET-14; DET-12 stays silent"
   },
   {
    "name": "MinIO: bucket policy removed",
@@ -130,8 +132,10 @@
     }
    ],
    "expect": [
-    "100142"
-   ]
+    "100142",
+    "101140"
+   ],
+   "overlap": "workload key through the NodePort: DET-14; DET-12 stays silent"
   },
   {
    "name": "MinIO: bucket listing by the administrator",
@@ -266,8 +270,10 @@
     }
    ],
    "expect": [
-    "80202"
-   ]
+    "80202",
+    "101142"
+   ],
+   "overlap": "made by the root user: DET-14; DET-12 stays silent"
   },
   {
    "name": "AWS: bucket ACL for the log-delivery group only",
@@ -351,8 +357,10 @@
     }
    ],
    "expect": [
-    "80202"
-   ]
+    "80202",
+    "101142"
+   ],
+   "overlap": "made by the root user: DET-14; DET-12 stays silent"
   }
  ]
 }

@@ -249,7 +249,7 @@ def check_detections() -> Result:
         problems += [f"{det}: unknown threat {t}" for t in meta.get("threats", []) if t not in threats]
         problems += [f"{det}: unknown log source {s}"
                      for s in (meta.get("log_sources") or {}).get("ids", []) if s not in sources]
-        if meta.get("status") in ("implemented", "validated"):
+        if meta.get("status") in ("implemented", "deployed", "tested", "verified"):
             problems += _implemented_files(det, meta, yaml)
 
     for folder, suffix in (("detections/rules/sigma", ".yml"), ("detections/rules/wazuh", ".xml")):
@@ -257,11 +257,34 @@ def check_detections() -> Result:
             if f.stem not in metas:
                 problems.append(f"{folder}/{f.name}: no matching metadata file")
     problems += _rule_id_collisions()
+    problems += _status_backed_by_evidence(metas)
 
     if problems:
         return Result("FAIL", "; ".join(problems[:15]) + (" …" if len(problems) > 15 else ""))
-    implemented = sum(m["status"] in ("implemented", "validated") for m in metas.values())
+    implemented = sum(m["status"] in ("implemented", "deployed", "tested", "verified") for m in metas.values())
     return Result("PASS", f"{len(metas)} detections ({implemented} implemented), rule ids unique")
+
+
+def _status_backed_by_evidence(metas: dict) -> list[str]:
+    """A status may not claim more than reports/detection-test-results.csv (generated from the
+    evidence files) proves: deployed -> every deployment row PASS, tested -> every logtest row
+    PASS, verified -> every live row PASS."""
+    report = ROOT / "reports" / "detection-test-results.csv"
+    rows: dict[tuple[str, str], list[str]] = {}
+    if report.exists():
+        with report.open(encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                rows.setdefault((r["detection"], r["stage"]), []).append(r["verdict"])
+    needs = {"deployed": ["deployed"], "tested": ["deployed", "tested"], "verified": ["deployed", "tested", "verified"]}
+    problems = []
+    for det, meta in metas.items():
+        for stage in needs.get(meta.get("status"), []):
+            verdicts = rows.get((det, stage))
+            if not verdicts:
+                problems.append(f"{det}: status {meta['status']} but no '{stage}' evidence in reports/detection-test-results.csv")
+            elif any(v != "PASS" for v in verdicts):
+                problems.append(f"{det}: status {meta['status']} but '{stage}' evidence has non-PASS rows")
+    return problems
 
 
 def _wazuh_rules(path: Path) -> list[ET.Element]:
@@ -332,13 +355,17 @@ def _implemented_files(det: str, meta: dict, yaml) -> list[str]:
                 problems.append(f"{det}: metadata variants {sorted(declared ^ actual)} differ from the Wazuh XML")
             block = range(meta["wazuh"]["rule_id"] // 10 * 10, meta["wazuh"]["rule_id"] // 10 * 10 + 10)
             problems += [f"{det}: rule id {i} outside its block {block.start}-{block.stop - 1}" for i in ids if i not in block]
+            def _alerting(r: ET.Element) -> bool:  # expected-activity / context rules keep visibility only
+                groups = set((r.findtext("group") or "").replace(" ", "").split(","))
+                return int(r.get("level", "0")) > 0 and not groups & {"pfa_expected", "pfa_context"}
+
             for r in rules:
-                if int(r.get("level", "0")) > 0:
+                if _alerting(r):
                     if not (r.findtext("description") or "").startswith(det):
                         problems.append(f"{det}: rule {r.get('id')} description must start with '{det}'")
                     if r.find("mitre") is None:
                         problems.append(f"{det}: rule {r.get('id')} has no <mitre>")
-            alerting = {r.get("id") for r in rules if int(r.get("level", "0")) > 0}
+            alerting = {r.get("id") for r in rules if _alerting(r)}
         except (ValueError, ET.ParseError) as exc:
             problems.append(f"{det}: Wazuh XML rejected ({exc})")
     covered = set()

@@ -4,6 +4,76 @@
  "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
  "cases": [
   {
+   "name": "K8s: Fluent Bit DaemonSet upgraded by Terraform/Helm (planned change)",
+   "origin": "real: k3s audit 2026-12-21 (Sprint 6 Fluent Bit filter change)",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "verb": "patch",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "daemonsets",
+      "namespace": "monitoring",
+      "name": "fluent-bit",
+      "apiGroup": "apps",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestObject": {
+      "spec": {
+       "template": {
+        "metadata": {
+         "annotations": {
+          "checksum/config": "5f2b1748f433b84fe378854eb64e8f70124bc7f1e8d5c6fc8ebd958de5a4195a"
+         }
+        },
+        "spec": {
+         "hostNetwork": false
+        }
+       }
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101168"
+   ],
+   "overlap": "Sprint 8 tuning: Terraform-managed changes by the operator are expected (level 3); this real record was a Sprint 7 positive"
+  },
+  {
    "name": "K8s: DaemonSet status update by its controller",
    "origin": "derived: real k3s audit record (DaemonSet patch) with subresource status by daemon-set-controller",
    "source": "LS-06",
@@ -270,10 +340,10 @@
    ],
    "expect": [
     "80200",
-    "80202"
+    "80202",
+    "101142"
    ],
-   "live": "silent",
-   "note": "not in Wazuh's aws-eventnames list: stays at the level-0 base rule, so no alert is indexed (live check: no DET alert, processing proven by a later record)"
+   "overlap": "made by the root user: DET-14; DET-16 stays silent"
   },
   {
    "name": "AWS: StartLogging",
@@ -320,10 +390,10 @@
    ],
    "expect": [
     "80200",
-    "80202"
+    "80202",
+    "101142"
    ],
-   "live": "silent",
-   "note": "not in Wazuh's aws-eventnames list: stays at the level-0 base rule, so no alert is indexed (live check: no DET alert, processing proven by a later record)"
+   "overlap": "made by the root user: DET-14; DET-16 stays silent"
   }
  ]
 }

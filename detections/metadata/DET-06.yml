@@ -1,35 +1,117 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-06
-name: Privileged, hostPID or hostPath pod created
-status: planned
-priority: MUST
-track: local
-threats: [TM-05]
+name: Unusual cloud resource creation
+status: tested
+priority: SHOULD
+track: local+aws
+threats:
+- TM-05
+description: 'A resource that gives host-level power or spends money is created where it should not be: a privileged, hostPID, hostNetwork or hostPath workload
+  outside the namespaces that need it, a workload in kube-system by a non-controller, an AWS instance, function or key pair, or a burst of refused creation
+  calls (mass creation with a stolen key, typically mining).'
+severity: High
 attack:
-  techniques: [T1610, T1611]
-  tactics: [Execution, Privilege Escalation]
+  version: '20.1'
+  techniques:
+  - T1610
+  - T1611
+  - T1578.002
+  - T1496.001
+  tactics:
+  - Execution
+  - Privilege Escalation
+  - Defense Impairment
+  - Impact
 log_sources:
-  ids: [LS-06]
-  names: [Kubernetes API audit log]
+  ids:
+  - LS-06
+  - LS-14
+  - LS-15
+  names:
+  - Kubernetes API audit log
+  - AWS CloudTrail
+  - CloudTrail dataset replay
 collection:
-  producer: kube-apiserver (k3s)
-  path: /var/lib/rancher/k3s/server/logs/audit.log
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  producer: kube-apiserver (k3s); AWS CloudTrail
+  path: audit.log (Request level for workloads); S3 trail or replay
+  transport: Wazuh agent on vm-k3s; aws-s3 wodle or manager localfile
   format: JSON
 key_fields:
-- requestObject.spec.containers[].securityContext.privileged
-- spec.hostPID
-- spec.volumes[].hostPath
-- objectRef.namespace
-- user.username
-logic: Pod create with privileged=true, hostPID=true or any hostPath volume, outside namespaces monitoring and kube-system
-decoder: JSON + custom rules
+- 'K8s: objectRef.resource/namespace/name, verb, user.username, responseStatus.code, requestObject (securityContext, hostPID, hostNetwork, hostPath)'
+- 'AWS: eventName, userIdentity.arn, errorCode'
+telemetry:
+  required:
+  - LS-06 K8s audit at Request level for pods and workloads (request body)
+  - LS-14/15 CloudTrail
+  missing:
+  - 'AWS CloudTrail from a live account (optional track not activated, DEC-001): the AWS variants run on the replayed flaws.cloud records only'
+  - Image provenance / admission decisions beyond Pod Security Admission (no Kyverno/Gatekeeper audit)
+logic: 'K8s 101060: create/update/patch of pods and workloads whose request body has privileged/hostPID/hostIPC/hostNetwork true or a hostPath volume, outside
+  monitoring and kube-system, not by controllers or nodes (child 101061 for 403). 101062: workload created in kube-system by a non-control-plane identity.
+  AWS 101063: RunInstances, RequestSpot*, CreateFleet, CreateFunction, CreateKeyPair, ImportKeyPair, CreateCluster, RunTask, CreateNotebookInstance; refused
+  ones are context (101064) and 20 in 300 s by one identity alert (101065).'
+decoder: PFA K8s base 100110; built-in AWS base 80200
 wazuh:
   rule_id: 101060
   level: 12
-lab_precondition: V-03; V-04
-test_procedure: Stratus Red Team k8s.privilege-escalation.privileged-pod and k8s.privilege-escalation.hostpath-volume
-false_positives: Falco and Fluent Bit DaemonSets (namespace excluded)
-playbook: PB-03
+  variants:
+  - rule_id: 101060
+    level: 12
+    source: LS-06
+    summary: workload with host access outside monitoring/kube-system
+  - rule_id: 101061
+    level: 10
+    source: LS-06
+    summary: same, refused (403)
+  - rule_id: 101062
+    level: 10
+    source: LS-06
+    summary: workload created in kube-system by a non-control-plane identity
+  - rule_id: 101063
+    level: 10
+    source: LS-14
+    summary: AWS compute/function/key pair created
+  - rule_id: 101064
+    level: 5
+    source: LS-14
+    summary: 'context (level 5): creation refused'
+  - rule_id: 101065
+    level: 12
+    source: LS-14
+    summary: 20 refused creations by one identity in 300 s
+tuning:
+- 'Pods created by controllers (ReplicaSet, DaemonSet, Job) are excluded: one alert for the workload a person created, not one per pod'
+- 'Mass-creation threshold 20/300 s: the flaws.cloud attackers made 1 323 103 refused RunInstances calls'
+- 'Storm control: ignore=300 on 101065 (live analysis only)'
+lab_precondition: none
+test_procedure: 'python scripts/test_detections.py logtest --only DET-06 (live: privileged pod in shop as a server dry run, refused by PSA)'
+false_positives: New system add-ons deployed by the operator in kube-system; a monitoring tool needing host access deployed outside monitoring; planned
+  AWS capacity changes.
+investigation:
+- Who created what, where, with which host access; was it admitted (2xx) or refused (403)?
+- Is the image known (registry, digest)?
+- 'For AWS: which region and instance type; key pair created just before (persistence)?'
+response:
+- Delete the workload / terminate the instance; revoke the identity that created it.
+- Check the node for escape traces (Falco DET-09, auditd).
+- Follow PB-03 (K8s) / PB-01 (cloud).
+tests:
+  positive:
+  - privileged hostPID hostPath pod in shop (derived from a real pod create)
+  - same refused (403)
+  - Deployment in kube-system
+  - real RunInstances and CreateKeyPair successes
+  - '20 real refused RunInstances by one identity: alert at the 20th'
+  negative:
+  - the verifier's restricted probe pod (real)
+  - privileged DaemonSet in monitoring
+  - 19 refused RunInstances
+validation:
+  date: "2026-12-21"
+  logtest: "9/9 (regression 20261221T125426Z)"
+  live: 'not run: lab VMs unreachable on 2026-12-21 (host network), see docs/detection-engineering.md'
+  fp_corpus: "0 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+playbook: PB-03 / PB-01

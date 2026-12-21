@@ -1,0 +1,68 @@
+<!--
+  DET-21 Monitoring agent disabled (Sprint 8; replaces the Sprint 1 "log source silence" design,
+  whose absence-of-data part is the "Ingestion stalled" monitor of Sprint 6).
+  Spec: detections/rules/sigma/DET-21.yml, metadata: detections/metadata/DET-21.yml,
+  tests: tests/detections/DET-21/.
+    101210  Wazuh agent stopped (graceful stop: systemctl stop / shutdown)   child of 506
+    101211  auditd stopped or aborted                                        child of 80703, 80704
+    101212  audit rules or auditd configuration changed (auditd key audit_config: /etc/audit/)
+    101213  host logging configuration changed (auditd key logging_config: rsyslog, journald)
+    101214  sudo command that stops or blinds a monitoring component (systemctl stop wazuh-agent,
+            auditd, falco, rsyslog...; auditctl -D / -e 0; wazuh-control stop)
+  The Sprint 6 health saved search and the "agent disconnected or stopped" monitor include
+  101210 (the stop event is now reported under this id).
+  False positive by design: a planned shutdown of the lab stops agents and auditd too.
+-->
+<group name="pfa_det,det_21,monitoring_tampering,">
+
+  <rule id="101210" level="12">
+    <if_sid>506</if_sid>
+    <description>DET-21 Monitoring agent disabled: Wazuh agent stopped on $(agent.name) ($(extra_data))</description>
+    <mitre>
+      <!-- T1562.001 (pre-v20) = T1685 Disable or Modify Tools -->
+      <id>T1562.001</id>
+    </mitre>
+    <group>wazuh,agent_stopped,</group>
+  </rule>
+
+  <rule id="101211" level="12">
+    <if_sid>80703, 80704</if_sid>
+    <description>DET-21 Monitoring agent disabled: auditd $(audit.type) on $(hostname) (auid $(audit.auid))</description>
+    <mitre>
+      <!-- T1562.012 (pre-v20) = T1685.004 Disable or Modify Linux Audit System Log -->
+      <id>T1562.012</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101212" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^audit_config$</field>
+    <description>DET-21 Monitoring agent disabled: audit configuration changed by auid $(audit.auid) ($(audit.exe)) on $(hostname)</description>
+    <mitre>
+      <id>T1562.012</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101213" level="10">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^logging_config$</field>
+    <description>DET-21 Monitoring agent disabled: host logging configuration changed by auid $(audit.auid) ($(audit.exe)) on $(hostname)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>audit,</group>
+  </rule>
+
+  <rule id="101214" level="12">
+    <if_sid>5400</if_sid>
+    <field name="command" type="pcre2">systemctl\s+(stop|disable|mask|kill)\s+.*\b(wazuh-agent|auditd|falco|fluent-bit|rsyslog|systemd-journald|suricata)\b|\bservice\s+(wazuh-agent|auditd|rsyslog|suricata)\s+stop\b|\bauditctl\s+(-D\b|-e\s*0\b)|wazuh-control\s+stop|\bkill(all)?\b.*\b(wazuh-agentd|wazuh-logcollector|auditd|falco|suricata)\b</field>
+    <description>DET-21 Monitoring agent disabled: $(srcuser) ran a command that stops or blinds monitoring on $(hostname): $(command)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+</group>

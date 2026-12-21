@@ -1,0 +1,1918 @@
+{
+ "detection": "DET-13",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "MinIO: 30 object operations by one key in a burst",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21): shop-api traffic from its pod, 30 records replayed in a burst",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:08:00.808373765Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "b2e55fab-cce1-4d85-b6d8-8e6cd285acf7.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1559900ns",
+      "timeToFirstByteInNS": "1559900",
+      "timeToResponse": "1572487ns",
+      "timeToResponseInNS": "1572487"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322BF30FACBF2",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/b2e55fab-cce1-4d85-b6d8-8e6cd285acf7.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "b7a081fee12116c517d09d9351d7a9dd06d837d302b597af18c3e772e3d2307a",
+      "X-Amz-Date": "20261221T020800Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "254308b9818271fa862c06f910c35a21",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322BF30FACBF2",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=b2e55fab-cce1-4d85-b6d8-8e6cd285acf7.json,pool=1,set=1",
+      "PutObject": "name=b2e55fab-cce1-4d85-b6d8-8e6cd285acf7.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:08:00.798066742Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "6591d853-d16d-41ba-82df-4bea33a09e5e.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2561139ns",
+      "timeToFirstByteInNS": "2561139",
+      "timeToResponse": "2576129ns",
+      "timeToResponseInNS": "2576129"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322BF304E3AE3",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/6591d853-d16d-41ba-82df-4bea33a09e5e.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "54270c8ead9296e1e5ac2d59e25dfde9059c186cb4d9c0eeb452942212056a7f",
+      "X-Amz-Date": "20261221T020800Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "644b165f22ab53f5e946d08a991d9271",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322BF304E3AE3",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=6591d853-d16d-41ba-82df-4bea33a09e5e.json,pool=1,set=1",
+      "PutObject": "name=6591d853-d16d-41ba-82df-4bea33a09e5e.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:08:00.786650823Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "573a344d-1205-42bb-a5d3-c687f2a7bdd7.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2402751ns",
+      "timeToFirstByteInNS": "2402751",
+      "timeToResponse": "2415201ns",
+      "timeToResponseInNS": "2415201"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322BF2FA27EF8",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/573a344d-1205-42bb-a5d3-c687f2a7bdd7.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "2be226c096cad7f27574b397310adcca580977b37ccf963c8dee0c24c5b48c05",
+      "X-Amz-Date": "20261221T020800Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "a0206f405819cd3b1aaef17460c65f2c",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322BF2FA27EF8",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=573a344d-1205-42bb-a5d3-c687f2a7bdd7.json,pool=1,set=1",
+      "PutObject": "name=573a344d-1205-42bb-a5d3-c687f2a7bdd7.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:06:11.015698813Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "ff00d5dd-f4ff-4953-86a9-77d00a4c4a97.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2278727ns",
+      "timeToFirstByteInNS": "2278727",
+      "timeToResponse": "2293335ns",
+      "timeToResponseInNS": "2293335"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322A5A0C88C03",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/ff00d5dd-f4ff-4953-86a9-77d00a4c4a97.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "571620cecb0193abae41a689cdfd725149463fb6429d5a096b01e03b5a9b08fa",
+      "X-Amz-Date": "20261221T020611Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "83326ece691d301e3769f0ee622d0014",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322A5A0C88C03",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=ff00d5dd-f4ff-4953-86a9-77d00a4c4a97.json,pool=1,set=1",
+      "PutObject": "name=ff00d5dd-f4ff-4953-86a9-77d00a4c4a97.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:06:00.814162379Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "b600fc3e-a93a-4adb-b6dd-0e767d0bbc5b.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1950663ns",
+      "timeToFirstByteInNS": "1950663",
+      "timeToResponse": "1961680ns",
+      "timeToResponseInNS": "1961680"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322A340BE826E",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/b600fc3e-a93a-4adb-b6dd-0e767d0bbc5b.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "9fb2d29e76cf4d1bb8af9a272fbf07e62985562fd25ff7fe51cacc413ec2e7bf",
+      "X-Amz-Date": "20261221T020600Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "63e25c91a531286f21964cfcd7e1ed14",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322A340BE826E",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=b600fc3e-a93a-4adb-b6dd-0e767d0bbc5b.json,pool=1,set=1",
+      "PutObject": "name=b600fc3e-a93a-4adb-b6dd-0e767d0bbc5b.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:06:00.805459194Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "05968b15-7488-4cd2-b5f9-2a3dc5e79bf2.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1767146ns",
+      "timeToFirstByteInNS": "1767146",
+      "timeToResponse": "1780292ns",
+      "timeToResponseInNS": "1780292"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322A3403C7D7C",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/05968b15-7488-4cd2-b5f9-2a3dc5e79bf2.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "0b31dc299c46f50a0265fcad661f4f11b6a612fafa92106247e51ffa959eac51",
+      "X-Amz-Date": "20261221T020600Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "1f2c2749af2507f864390249021f2814",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322A3403C7D7C",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=05968b15-7488-4cd2-b5f9-2a3dc5e79bf2.json,pool=1,set=1",
+      "PutObject": "name=05968b15-7488-4cd2-b5f9-2a3dc5e79bf2.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:04:00.825388226Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "d64fc63c-f1b1-4cc7-8afb-7f7554ff793c.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1955644ns",
+      "timeToFirstByteInNS": "1955644",
+      "timeToResponse": "1968595ns",
+      "timeToResponseInNS": "1968595"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3228750DB041D",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/d64fc63c-f1b1-4cc7-8afb-7f7554ff793c.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "e04aaa6aecc7a746b3f47aed80237f1c385fa315a3c81e7f688c7a2a95170211",
+      "X-Amz-Date": "20261221T020400Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "daf9d843ad015a563a3917d49f36f7b1",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3228750DB041D",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=d64fc63c-f1b1-4cc7-8afb-7f7554ff793c.json,pool=1,set=1",
+      "PutObject": "name=d64fc63c-f1b1-4cc7-8afb-7f7554ff793c.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:04:00.813877814Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "8a757cbc-c73f-4c9c-8e9b-dc127fca4dd4.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2016716ns",
+      "timeToFirstByteInNS": "2016716",
+      "timeToResponse": "2027197ns",
+      "timeToResponseInNS": "2027197"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F32287502A7BC1",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/8a757cbc-c73f-4c9c-8e9b-dc127fca4dd4.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "48c35966164de550ae65c0d9a50c1afdad1addfdb4a653cff15b91a87dc784ac",
+      "X-Amz-Date": "20261221T020400Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "ff2789276de80a692e5b83b13e2e273c",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F32287502A7BC1",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=8a757cbc-c73f-4c9c-8e9b-dc127fca4dd4.json,pool=1,set=1",
+      "PutObject": "name=8a757cbc-c73f-4c9c-8e9b-dc127fca4dd4.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:02:00.807860835Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "155ac912-0d5b-4066-9f91-68e76a14e467.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2063865ns",
+      "timeToFirstByteInNS": "2063865",
+      "timeToResponse": "2079591ns",
+      "timeToResponseInNS": "2079591"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3226B5F3F30B7",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/155ac912-0d5b-4066-9f91-68e76a14e467.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "64e1bd77881ee4035cf25ffd93c533410931389935d0f69a5410cdedab5444e9",
+      "X-Amz-Date": "20261221T020200Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "5fb5b9098844017b036b418b240be22d",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3226B5F3F30B7",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=155ac912-0d5b-4066-9f91-68e76a14e467.json,pool=1,set=1",
+      "PutObject": "name=155ac912-0d5b-4066-9f91-68e76a14e467.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:02:00.798571571Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "b14b02f9-93e3-4931-b92a-57fe48e16620.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1685788ns",
+      "timeToFirstByteInNS": "1685788",
+      "timeToResponse": "1696623ns",
+      "timeToResponseInNS": "1696623"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3226B5EB748A7",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/b14b02f9-93e3-4931-b92a-57fe48e16620.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "dbcb6913884dec56e8d45277895a01eed90979b589c04fcf07903cc30602a022",
+      "X-Amz-Date": "20261221T020200Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "edc694c8f735d9e93ba538fc1fa09a44",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3226B5EB748A7",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=b14b02f9-93e3-4931-b92a-57fe48e16620.json,pool=1,set=1",
+      "PutObject": "name=b14b02f9-93e3-4931-b92a-57fe48e16620.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:02:00.789029765Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "678142ff-5b27-44f5-89e3-cef9f8aea329.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1851932ns",
+      "timeToFirstByteInNS": "1851932",
+      "timeToResponse": "1863951ns",
+      "timeToResponseInNS": "1863951"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3226B5E2311F0",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/678142ff-5b27-44f5-89e3-cef9f8aea329.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "d2928199764675fd5625fd1cf650286bdda01fa5c8d1b30dd67779371c225f12",
+      "X-Amz-Date": "20261221T020200Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "7bef4de170c81b01cc379eb507ec23ac",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3226B5E2311F0",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=678142ff-5b27-44f5-89e3-cef9f8aea329.json,pool=1,set=1",
+      "PutObject": "name=678142ff-5b27-44f5-89e3-cef9f8aea329.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:00:00.876183072Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "d02c6a1e-72dd-4f2a-a4c4-96dda259a04c.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1935353ns",
+      "timeToFirstByteInNS": "1935353",
+      "timeToResponse": "1951482ns",
+      "timeToResponseInNS": "1951482"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3224F72C4FB44",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/d02c6a1e-72dd-4f2a-a4c4-96dda259a04c.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "9d509d37b8ac8eaa29718884bbf0ffa33d7afe6783dcc9dd822468ddc74ef52d",
+      "X-Amz-Date": "20261221T020000Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "6ea5a914d71065b62e8112bbe9ade627",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3224F72C4FB44",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=d02c6a1e-72dd-4f2a-a4c4-96dda259a04c.json,pool=1,set=1",
+      "PutObject": "name=d02c6a1e-72dd-4f2a-a4c4-96dda259a04c.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:00:00.867981454Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "bec771d4-e639-407a-9bd3-f2cdb7aca876.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "7408259ns",
+      "timeToFirstByteInNS": "7408259",
+      "timeToResponse": "7423901ns",
+      "timeToResponseInNS": "7423901"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3224F71F453DE",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/bec771d4-e639-407a-9bd3-f2cdb7aca876.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "dabf0c40f40264901921c0bc3a2394d4f6b51625314346227c251dbbf77f4ecc",
+      "X-Amz-Date": "20261221T020000Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "82d7e67a68c6a391103cd37b00b36f1b",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3224F71F453DE",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=bec771d4-e639-407a-9bd3-f2cdb7aca876.json,pool=1,set=1",
+      "PutObject": "name=bec771d4-e639-407a-9bd3-f2cdb7aca876.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:00:00.854042841Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "32b60924-6fbc-4925-b209-5f7c5188ba56.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2058372ns",
+      "timeToFirstByteInNS": "2058372",
+      "timeToResponse": "2070157ns",
+      "timeToResponseInNS": "2070157"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3224F71714F62",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/32b60924-6fbc-4925-b209-5f7c5188ba56.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "8c529e18ab84f78feb9fa6a67c7b89d52b7625698678d7ee6d61f745aff21c39",
+      "X-Amz-Date": "20261221T020000Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "a32d4de2bcc617bc9e13675d2b7b3a46",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3224F71714F62",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=32b60924-6fbc-4925-b209-5f7c5188ba56.json,pool=1,set=1",
+      "PutObject": "name=32b60924-6fbc-4925-b209-5f7c5188ba56.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:00:00.843807206Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "3fe789ef-f6e8-466f-b2d9-91f568208d38.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1967857ns",
+      "timeToFirstByteInNS": "1967857",
+      "timeToResponse": "1982439ns",
+      "timeToResponseInNS": "1982439"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3224F70D67D33",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/3fe789ef-f6e8-466f-b2d9-91f568208d38.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "efe8b1b0fe17b2033928f3633be9bf0d978c4d709d7657ea448d87a74a0048d8",
+      "X-Amz-Date": "20261221T020000Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "1945f455e1129bfcceecb5c59ca23199",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3224F70D67D33",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=3fe789ef-f6e8-466f-b2d9-91f568208d38.json,pool=1,set=1",
+      "PutObject": "name=3fe789ef-f6e8-466f-b2d9-91f568208d38.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:00:00.835052168Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "527d4a01-6887-4ea6-8e51-20a56b1215a4.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1922289ns",
+      "timeToFirstByteInNS": "1922289",
+      "timeToResponse": "1934479ns",
+      "timeToResponseInNS": "1934479"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3224F70519DD5",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/527d4a01-6887-4ea6-8e51-20a56b1215a4.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "2e77fd9ad172e5a9851f7e94571dca5c63b9613387e2affd4835837523995427",
+      "X-Amz-Date": "20261221T020000Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "137f157a8932364b2af063d9569add27",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3224F70519DD5",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=527d4a01-6887-4ea6-8e51-20a56b1215a4.json,pool=1,set=1",
+      "PutObject": "name=527d4a01-6887-4ea6-8e51-20a56b1215a4.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:58:00.790550235Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "c2d5ee26-8547-4f9b-ba0b-6aa3f04bf2f3.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2523050ns",
+      "timeToFirstByteInNS": "2523050",
+      "timeToResponse": "2534008ns",
+      "timeToResponseInNS": "2534008"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322337D12C084",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/c2d5ee26-8547-4f9b-ba0b-6aa3f04bf2f3.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "b858589c5cfe0d025c9ddb15fc97f6eb83e49484535c9f33831586889275bfb8",
+      "X-Amz-Date": "20261221T015800Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "009891eca86a8bfaf954910d1ea721c2",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322337D12C084",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=c2d5ee26-8547-4f9b-ba0b-6aa3f04bf2f3.json,pool=1,set=1",
+      "PutObject": "name=c2d5ee26-8547-4f9b-ba0b-6aa3f04bf2f3.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:58:00.779675777Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "f535cefd-7e51-4ae0-b899-5e367463db0f.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2336794ns",
+      "timeToFirstByteInNS": "2336794",
+      "timeToResponse": "2351653ns",
+      "timeToResponseInNS": "2351653"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322337C6F995D",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/f535cefd-7e51-4ae0-b899-5e367463db0f.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "ecaed7586b1551c308ae9534b3c15aace814f2f92c354f83edc955aafbe0aaea",
+      "X-Amz-Date": "20261221T015800Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "856a960b475c1ada06bc1b0d47622607",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322337C6F995D",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=f535cefd-7e51-4ae0-b899-5e367463db0f.json,pool=1,set=1",
+      "PutObject": "name=f535cefd-7e51-4ae0-b899-5e367463db0f.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:56:03.672710879Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "9b108884-c46e-41f9-aee5-3b80c928eb88.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2168978ns",
+      "timeToFirstByteInNS": "2168978",
+      "timeToResponse": "2183068ns",
+      "timeToResponseInNS": "2183068"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F322183853B19B",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/9b108884-c46e-41f9-aee5-3b80c928eb88.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "f555e9535f5ac5280d10a5c6250db9bf221579e7fb4cb1c8e029acedcd973c1c",
+      "X-Amz-Date": "20261221T015603Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "4a0114de779b11fdc408af235b98f1b6",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F322183853B19B",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=9b108884-c46e-41f9-aee5-3b80c928eb88.json,pool=1,set=1",
+      "PutObject": "name=9b108884-c46e-41f9-aee5-3b80c928eb88.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:56:03.663987272Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "30e1f985-20ac-4712-a202-ff9436842317.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "15231291ns",
+      "timeToFirstByteInNS": "15231291",
+      "timeToResponse": "15247001ns",
+      "timeToResponseInNS": "15247001"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3221837073B74",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/30e1f985-20ac-4712-a202-ff9436842317.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "f11b244f6bd162ce4caf21581c5fb56b90638b019f2a9cedbbedb2031fff8060",
+      "X-Amz-Date": "20261221T015603Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "3f480f21615371ab30d39f959eb379e6",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3221837073B74",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=30e1f985-20ac-4712-a202-ff9436842317.json,pool=1,set=1",
+      "PutObject": "name=30e1f985-20ac-4712-a202-ff9436842317.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:56:03.63752603Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "d802f5e1-5f16-4a1f-a877-ea44ba0bb176.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "761847332ns",
+      "timeToFirstByteInNS": "761847332",
+      "timeToResponse": "761865324ns",
+      "timeToResponseInNS": "761865324"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F3221808F2F946",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/d802f5e1-5f16-4a1f-a877-ea44ba0bb176.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "5fce645fd3b34491a162841265cf72a68b9132ddc9a5d393676217127099cfb5",
+      "X-Amz-Date": "20261221T015602Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "bc487d9f725484a2e6c0486d63553410",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3221808F2F946",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=d802f5e1-5f16-4a1f-a877-ea44ba0bb176.json,pool=1,set=1",
+      "PutObject": "name=d802f5e1-5f16-4a1f-a877-ea44ba0bb176.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:54:09.119804682Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "99c07dfa-83d2-434a-9c7e-ef86e6db45fe.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "333841084ns",
+      "timeToFirstByteInNS": "333841084",
+      "timeToResponse": "333857617ns",
+      "timeToResponseInNS": "333857617"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321FD78AC1F10",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/99c07dfa-83d2-434a-9c7e-ef86e6db45fe.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "a0b0464aefb3e9e7d1782526c0d5e1acb4dfe6d9c734ece5d1364fb7fdf9461d",
+      "X-Amz-Date": "20261221T015408Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "837559039530e68ab49cb4c1ade43297",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321FD78AC1F10",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=99c07dfa-83d2-434a-9c7e-ef86e6db45fe.json,pool=1,set=1",
+      "PutObject": "name=99c07dfa-83d2-434a-9c7e-ef86e6db45fe.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:54:08.777183092Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "f8ff9c6a-b70e-4f27-adf7-cef3e852ae98.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "739986864ns",
+      "timeToFirstByteInNS": "739986864",
+      "timeToResponse": "740012665ns",
+      "timeToResponseInNS": "740012665"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321FD4C0AB6C6",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/f8ff9c6a-b70e-4f27-adf7-cef3e852ae98.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "cd321eb3f332ff80b1133fc273ce0377ef05f44e1340b5c6501e8e19be2ef5ec",
+      "X-Amz-Date": "20261221T015408Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "6847eecfe1def7fabc31699c0634f105",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321FD4C0AB6C6",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=f8ff9c6a-b70e-4f27-adf7-cef3e852ae98.json,pool=1,set=1",
+      "PutObject": "name=f8ff9c6a-b70e-4f27-adf7-cef3e852ae98.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:52:03.671435571Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "0dd616c9-e97b-4fd7-a3c8-5b2fa66c47b2.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "9101602ns",
+      "timeToFirstByteInNS": "9101602",
+      "timeToResponse": "9118244ns",
+      "timeToResponseInNS": "9118244"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321E056B908BD",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/0dd616c9-e97b-4fd7-a3c8-5b2fa66c47b2.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "7c857394103355a2dc89107a9c844caf7ade47eb62ca3ca359663e05be71e881",
+      "X-Amz-Date": "20261221T015203Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "bc263c6da853fe7ff18f0a9bdb180fd6",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321E056B908BD",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=0dd616c9-e97b-4fd7-a3c8-5b2fa66c47b2.json,pool=1,set=1",
+      "PutObject": "name=0dd616c9-e97b-4fd7-a3c8-5b2fa66c47b2.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:52:03.65367321Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "b782e3ea-dc22-4985-9f10-ff4d171b562d.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "7029382ns",
+      "timeToFirstByteInNS": "7029382",
+      "timeToResponse": "7072509ns",
+      "timeToResponseInNS": "7072509"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321E055C93910",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/b782e3ea-dc22-4985-9f10-ff4d171b562d.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "1a39ab4c9e5bf343d826198ffbdc25cf68f2f07e5b85be597428a91e30936405",
+      "X-Amz-Date": "20261221T015203Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "7a0fd719861e91fd1d0a4df10861f9b7",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321E055C93910",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=b782e3ea-dc22-4985-9f10-ff4d171b562d.json,pool=1,set=1",
+      "PutObject": "name=b782e3ea-dc22-4985-9f10-ff4d171b562d.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:52:03.640183353Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "20682931-9f83-47d5-86d1-293fc467d4ae.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "171251380ns",
+      "timeToFirstByteInNS": "171251380",
+      "timeToResponse": "171270536ns",
+      "timeToResponseInNS": "171270536"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321E04B31E8AB",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/20682931-9f83-47d5-86d1-293fc467d4ae.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "00bb14e639f54e3453f3b25f98b91d7f4623e5ecf76abd015e7d068d4d4484f4",
+      "X-Amz-Date": "20261221T015203Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "eecac576f48829d79026042a71ecaf24",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321E04B31E8AB",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=20682931-9f83-47d5-86d1-293fc467d4ae.json,pool=1,set=1",
+      "PutObject": "name=20682931-9f83-47d5-86d1-293fc467d4ae.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:52:03.462116044Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "83e5a3cb-71ab-435d-8897-f803b722b356.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "22204175ns",
+      "timeToFirstByteInNS": "22204175",
+      "timeToResponse": "22222409ns",
+      "timeToResponseInNS": "22222409"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321E049772073",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/83e5a3cb-71ab-435d-8897-f803b722b356.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "d4ccc7816eb2c470d2ecfe61a34c0097292b5642cd6f4b018a659d71324c1c3d",
+      "X-Amz-Date": "20261221T015203Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "0c9f6d21219de5a455d6c721b509ffc9",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321E049772073",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=83e5a3cb-71ab-435d-8897-f803b722b356.json,pool=1,set=1",
+      "PutObject": "name=83e5a3cb-71ab-435d-8897-f803b722b356.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:52:03.431782218Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "e2149aaf-4757-4f8b-ad8f-074018cfb4a8.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 133,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "1039565094ns",
+      "timeToFirstByteInNS": "1039565094",
+      "timeToResponse": "1039583419ns",
+      "timeToResponseInNS": "1039583419"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321E00B049380",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/e2149aaf-4757-4f8b-ad8f-074018cfb4a8.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "133",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "4e7b44008777e56164ad3e884c8858ef64d611fef29c09be7bc0ae2e4ed2627c",
+      "X-Amz-Date": "20261221T015202Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "f996c4f8250882918171ee71729d3e48",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321E00B049380",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=e2149aaf-4757-4f8b-ad8f-074018cfb4a8.json,pool=1,set=1",
+      "PutObject": "name=e2149aaf-4757-4f8b-ad8f-074018cfb4a8.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:50:04.420798586Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "e442bc02-76e6-43a0-9988-6c62f69f199a.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 143,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "10322935ns",
+      "timeToFirstByteInNS": "10322935",
+      "timeToResponse": "10340043ns",
+      "timeToResponseInNS": "10340043"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321C492C2113E",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/e442bc02-76e6-43a0-9988-6c62f69f199a.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "143",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "bdce25dfec95e80cc369e9fd9837297ece48a801c1af46908719ee0134e2e095",
+      "X-Amz-Date": "20261221T015004Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "ff776725f7c382f2ab81381194699132",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321C492C2113E",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=e442bc02-76e6-43a0-9988-6c62f69f199a.json,pool=1,set=1",
+      "PutObject": "name=e442bc02-76e6-43a0-9988-6c62f69f199a.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    },
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T01:50:04.400874031Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutObject",
+      "bucket": "shop-invoices",
+      "object": "2d052a71-9dbb-48b4-b7fb-7780d36c242f.json",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 123,
+      "tx": 0,
+      "txHeaders": 403,
+      "timeToFirstByte": "2095135ns",
+      "timeToFirstByteInNS": "2095135",
+      "timeToResponse": "2110390ns",
+      "timeToResponseInNS": "2110390"
+     },
+     "remotehost": "10.42.0.34",
+     "requestID": "18F321C4920F9749",
+     "userAgent": "Python-urllib/3.12",
+     "requestPath": "/shop-invoices/2d052a71-9dbb-48b4-b7fb-7780d36c242f.json",
+     "requestHost": "minio.storage.svc.cluster.local:9000",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "123",
+      "Content-Type": "application/json",
+      "User-Agent": "Python-urllib/3.12",
+      "X-Amz-Content-Sha256": "32101c1a7e587313f3fe686035d6f2dd0c1426eee0af8db805520fea3dc53af3",
+      "X-Amz-Date": "20261221T015004Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "0",
+      "ETag": "876ad28663850969ec0c4860eda7f5b7",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F321C4920F9749",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObjectInfo": "name=2d052a71-9dbb-48b4-b7fb-7780d36c242f.json,pool=1,set=1",
+      "PutObject": "name=2d052a71-9dbb-48b4-b7fb-7780d36c242f.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "101130"
+   ],
+   "expect_first_at": 30
+  },
+  {
+   "name": "MinIO: anonymous object read on a non-public bucket",
+   "origin": "real: SIEM index (lab telemetry 2026-12-21): the Sprint 7 exposure test bucket read without credentials",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T02:02:02.345738787Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "GetObject",
+      "bucket": "pfa-dettest-3cd96483",
+      "object": "exposure-test.txt",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 0,
+      "tx": 36,
+      "txHeaders": 497,
+      "timeToFirstByte": "430182ns",
+      "timeToFirstByteInNS": "430182",
+      "timeToResponse": "444180ns",
+      "timeToResponseInNS": "444180"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F3226BBB024199",
+     "userAgent": "pfa-lab-s3",
+     "requestPath": "/pfa-dettest-3cd96483/exposure-test.txt",
+     "requestHost": "10.10.10.30:30900",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Connection": "close",
+      "User-Agent": "pfa-lab-s3"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "36",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "ETag": "2f35ec4b0c0b34e8779ace4b54e5ee9a",
+      "Last-Modified": "Mon, 21 Dec 2026 02:02:02 GMT",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F3226BBB024199",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObject": "name=exposure-test.txt,pool=1,set=1"
+     },
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "101131"
+   ]
+  }
+ ]
+}

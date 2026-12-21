@@ -137,8 +137,10 @@
     }
    ],
    "expect": [
-    "100113"
-   ]
+    "100113",
+    "101141"
+   ],
+   "overlap": "DET-14 flags the workload token used from the host (the derived record's source); DET-07 stays silent"
   },
   {
    "name": "Linux: sudo by the administrator",
@@ -199,8 +201,10 @@
     }
    ],
    "expect": [
-    "80202"
-   ]
+    "80202",
+    "101142"
+   ],
+   "overlap": "the call was made by the AWS root user: DET-14 flags root usage; DET-07 stays silent"
   },
   {
    "name": "AWS: ViewOnlyAccess attached to a role",
@@ -249,8 +253,10 @@
     }
    ],
    "expect": [
-    "80202"
-   ]
+    "80202",
+    "101142"
+   ],
+   "overlap": "made by the root user: DET-14; DET-07 stays silent"
   }
  ]
 }
