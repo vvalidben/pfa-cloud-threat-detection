@@ -1,32 +1,85 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-07
-name: Binding to cluster-admin or a wildcard role
-status: planned
+name: Unauthorized privilege escalation
+status: validated
 priority: MUST
-track: local
+track: local+aws
 threats: [TM-01]
+description: >-
+  An identity outside the approved administrators grants itself or another identity more
+  privileges, or tries to: a Kubernetes binding to cluster-admin / admin / edit, a refused
+  RBAC write, sudo by a user who is not in sudoers, an admin-equivalent AWS managed policy,
+  a rewritten IAM policy or role trust, or a refused IAM policy change.
+severity: High
 attack:
-  techniques: [T1098.006]
-  tactics: [Persistence, Privilege Escalation]
+  version: "20.1"
+  techniques: [T1098.006, T1098.003, T1548.003]
+  tactics: [Privilege Escalation, Persistence]
 log_sources:
-  ids: [LS-06]
-  names: [Kubernetes API audit log]
+  ids: [LS-06, LS-01, LS-14, LS-15]
+  names: [Kubernetes API audit log, Linux auth log (sudo), AWS CloudTrail, CloudTrail dataset replay]
 collection:
-  producer: kube-apiserver (k3s)
-  path: /var/lib/rancher/k3s/server/logs/audit.log
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
-  format: JSON
-key_fields: [objectRef.resource, verb, requestObject.roleRef.name, requestObject.subjects, user.username]
-logic: create/update/patch of a RoleBinding or ClusterRoleBinding whose roleRef is cluster-admin or a role listed
-  as wildcard
-decoder: JSON + custom rules
+  producer: kube-apiserver (k3s); sudo; AWS CloudTrail
+  path: /var/lib/rancher/k3s/server/logs/audit.log; journald; S3 trail bucket or /var/pfa/replay/cloudtrail-replay.json
+  transport: Wazuh agent (vm-k3s, all VMs) -> 1514/tcp; aws-s3 wodle or manager localfile (replay)
+  format: JSON; syslog; JSON
+key_fields:
+  - "K8s: verb, objectRef.resource, objectRef.name, requestObject.roleRef.name, responseStatus.code, user.username"
+  - "sudo: srcuser, command (full_log), hostname"
+  - "AWS: eventName, requestParameters.policyArn, errorCode, userIdentity.arn, sourceIPAddress"
+logic: >-
+  K8s: create/update of a (Cluster)RoleBinding to cluster-admin|admin|edit, response 2xx, by an
+  identity other than system:admin, the control plane or kube-system ServiceAccounts; or any
+  RBAC write answered 403. Linux: built-in 5405 (user NOT in sudoers). AWS: Attach*Policy of
+  AdministratorAccess|IAMFullAccess|PowerUserAccess, or CreatePolicyVersion / SetDefaultPolicyVersion /
+  Put*Policy / UpdateAssumeRolePolicy, by an identity other than the PfaLabAdmin role; any of
+  these refused (errorCode).
+decoder: JSON (K8s audit, CloudTrail) + built-in sudo
 wazuh:
-  rule_id: 100107
-  level: 13
-lab_precondition: V-03
-test_procedure: Stratus Red Team k8s.persistence.create-admin-clusterrole; kubectl create clusterrolebinding with
-  --clusterrole=cluster-admin using the ci-runner token
-false_positives: Terraform applies by the operator identity (excluded)
-playbook: PB-03 (+ manual RBAC rollback)
+  rule_id: 101070
+  level: 12
+  variants:
+    - {rule_id: 101070, level: 12, source: LS-06, summary: "K8s binding to cluster-admin/admin/edit by a non-admin identity"}
+    - {rule_id: 101071, level: 10, source: LS-06, summary: "K8s RBAC write refused (403): escalation attempt"}
+    - {rule_id: 101072, level: 10, source: LS-01, summary: "sudo by a user not in sudoers (child of 5405)"}
+    - {rule_id: 101073, level: 12, source: LS-14, summary: "AWS admin-equivalent managed policy attached"}
+    - {rule_id: 101074, level: 12, source: LS-14, summary: "AWS policy version / inline policy / role trust rewritten"}
+    - {rule_id: 101075, level: 10, source: LS-14, summary: "AWS 101073/101074 refused"}
+    - {rule_id: 101076, level: 10, source: LS-14, summary: "AWS Attach*Policy refused (CloudTrail omits the policy)"}
+    - {rule_id: 101078, level: 0, source: LS-14, summary: "expected: change by the approved PfaLabAdmin role"}
+lab_precondition: none for the tests (attempts are refused; the K8s success case is a server-side dry run or logtest)
+test_procedure: python scripts/test_detections.py live --only DET-07
+false_positives: >-
+  A new administrator identity not yet in the approved list; a deployment tool running with a
+  too-narrow ServiceAccount (403s); a new team member whose sudo access is not provisioned yet;
+  infrastructure-as-code running under an identity other than PfaLabAdmin.
+investigation:
+  - "Who (user.username / srcuser / userIdentity.arn), from where (sourceIPs / srcip / sourceIPAddress), with which client (userAgent)?"
+  - "What was granted (roleRef.name, policyArn, policy document) and to whom (subjects, userName, roleName)? Successful or refused?"
+  - "Was it planned? Match against the change log and Terraform/Helm runs (operators use system:admin / PfaLabAdmin)."
+  - "Earlier activity of the same identity: exec, secret reads, token requests (DET-15), denied calls (enumeration)."
+  - "For sudo: the session of that user (sshd login 5715) and the command attempted (COMMAND= in full_log)."
+response:
+  - "Remove the grant: delete the binding (kubectl delete clusterrolebinding <name>), detach the policy / restore the previous default version, restore the role trust policy."
+  - "Disable the identity that made it (revoke ServiceAccount tokens by deleting/recreating the SA, deactivate the access key, lock the Linux account)."
+  - "Review what the identity did with the elevated rights while they existed (K8s audit, CloudTrail)."
+  - "Follow PB-03 (K8s) / PB-01 (cloud identity); document the timeline."
+tests:
+  positive:
+    - "K8s: workload SA binds itself to cluster-admin (derived from a real audit record), logtest"
+    - "K8s: low-privilege probe SA tries to create a ClusterRoleBinding to cluster-admin -> 403, live"
+    - "Linux: sudo as pfa-probe (not in sudoers) on vm-web, live and logtest (real line)"
+    - "AWS (real flaws.cloud records, replayed live): AdministratorAccess attached, CreatePolicyVersion, UpdateAssumeRolePolicy, refused PutUserPolicy, refused AttachUserPolicy"
+  negative:
+    - "K8s: approved administrator binds cluster-admin (live: server-side dry run, nothing stored)"
+    - "K8s: workload SA bound to the read-only role view"
+    - "Linux: sudo by the administrator (live)"
+    - "AWS (real records, replayed live): SecurityAudit attached to a user, ViewOnlyAccess attached to a role"
+validation:
+  date: "2026-12-21"
+  logtest: "13/13"
+  live: "11/11"
+  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
+playbook: PB-03 (K8s) / PB-01 (cloud identity)

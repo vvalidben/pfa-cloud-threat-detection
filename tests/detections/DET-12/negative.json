@@ -1,0 +1,358 @@
+{
+ "detection": "DET-12",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "MinIO: policy set on the allow-listed public bucket",
+   "origin": "derived: real MinIO audit record (shop-api PutBucketPolicy 403, 2026-12-21) with status 204, bucket shop-public-assets",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutBucketPolicy",
+      "bucket": "shop-public-assets",
+      "status": "No Content",
+      "statusCode": 204,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED266D428",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "100142"
+   ]
+  },
+  {
+   "name": "MinIO: bucket policy removed",
+   "origin": "derived: real MinIO audit record (shop-api PutBucketPolicy 403, 2026-12-21) with api.name DeleteBucketPolicy, status 204",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.137406045Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "DeleteBucketPolicy",
+      "bucket": "shop-invoices",
+      "status": "No Content",
+      "statusCode": 204,
+      "rx": 39,
+      "tx": 306,
+      "txHeaders": 401,
+      "timeToFirstByte": "203992ns",
+      "timeToFirstByteInNS": "203992",
+      "timeToResponse": "207525ns",
+      "timeToResponseInNS": "207525"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED266D428",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/shop-invoices/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "39",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "8f907b489532ad56fb7c52f3acc89b27680ed51296bf03984ce78d2b7b96076a",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "306",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED266D428",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "100142"
+   ]
+  },
+  {
+   "name": "MinIO: bucket listing by the administrator",
+   "origin": "real: MinIO audit 2026-12-21",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.179363822Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListBuckets",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 0,
+      "tx": 472,
+      "txHeaders": 394,
+      "timeToFirstByte": "315067ns",
+      "timeToFirstByteInNS": "315067",
+      "timeToResponse": "320944ns",
+      "timeToResponseInNS": "320944"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED4E51715",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/",
+     "requestHost": "10.10.10.30:30900",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "472",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED4E51715",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "lab-root-key"
+    }
+   ],
+   "expect": [
+    "100140"
+   ]
+  },
+  {
+   "name": "AWS: bucket policy without a public principal",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "account-scoped policy",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "[AWSCloudTrail, aws-internal/3]",
+      "eventID": "7770c491-624b-4973-91fa-269607853290",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "AWS Internal",
+      "eventName": "PutBucketPolicy",
+      "eventSource": "s3.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "bucketName": "flaws-logs",
+       "bucketPolicy": {
+        "Version": "2012-10-17",
+        "Statement": [
+         {
+          "Sid": "AWSCloudTrailAclCheck61327",
+          "Effect": "Allow",
+          "Principal": {
+           "Service": "cloudtrail.amazonaws.com"
+          },
+          "Action": "s3:GetBucketAcl",
+          "Resource": "arn:aws:s3:::flaws-logs"
+         },
+         {
+          "Sid": "AWSCloudTrailWrite61327",
+          "Effect": "Allow",
+          "Principal": {
+           "Service": "cloudtrail.amazonaws.com"
+          },
+          "Action": "s3:PutObject",
+          "Resource": "arn:aws:s3:::flaws-logs/cloudtrail/AWSLogs/811596193553/*",
+          "Condition": {
+           "StringEquals": {
+            "s3:x-amz-acl": "bucket-owner-full-control"
+           }
+          }
+         }
+        ]
+       },
+       "policy": [
+        ""
+       ]
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "474F67D23CE37B80",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-12T20:03:24Z"
+     }
+    }
+   ],
+   "expect": [
+    "80202"
+   ]
+  },
+  {
+   "name": "AWS: bucket ACL for the log-delivery group only",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "server access logging setup",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "[S3Console/0.4]",
+      "eventID": "9526af89-a835-43c3-8d39-d7e4bf97d062",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-02-18T19:20:48Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "PutBucketAcl",
+      "eventSource": "s3.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "bucketName": "flaws-logs",
+       "AccessControlPolicy": {
+        "AccessControlList": {
+         "Grant": [
+          {
+           "Grantee": {
+            "xsi:type": "CanonicalUser",
+            "DisplayName": "0xdabbad00",
+            "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+            "ID": "7d79b9616666995a08fc65840d243ee59b2db2e7ae658207c69aa2ae138f6e22"
+           },
+           "Permission": "FULL_CONTROL"
+          },
+          {
+           "Grantee": {
+            "xsi:type": "Group",
+            "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+            "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+           },
+           "Permission": "WRITE"
+          },
+          {
+           "Grantee": {
+            "xsi:type": "Group",
+            "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+            "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+           },
+           "Permission": "READ_ACP"
+          }
+         ]
+        },
+        "xmlns": "http://s3.amazonaws.com/doc/2006-03-01/",
+        "Owner": {
+         "DisplayName": "0xdabbad00",
+         "ID": "7d79b9616666995a08fc65840d243ee59b2db2e7ae658207c69aa2ae138f6e22"
+        }
+       },
+       "acl": [
+        ""
+       ]
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "42CB39F1DE925AF0",
+      "responseElements": null,
+      "eventVersion": "1.04",
+      "eventTime": "2017-02-18T19:40:53Z"
+     }
+    }
+   ],
+   "expect": [
+    "80202"
+   ]
+  }
+ ]
+}

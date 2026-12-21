@@ -1,0 +1,119 @@
+<!--
+  DET-16 Cloud audit logging disabled or modified (Sprint 7). Spec: detections/rules/sigma/DET-16.yml,
+  metadata: detections/metadata/DET-16.yml, tests: tests/detections/DET-16/.
+  Any change to the components that record or ship audit evidence. No identity is excluded:
+  even an administrator's change must be seen and matched to a planned change (playbook).
+    101160  AWS: CloudTrail / Config / flow logs / GuardDuty logging stopped, deleted or changed
+    101161  AWS: same calls denied (attempt)
+    101162  K8s: logging workload or its configuration (namespace monitoring) changed or deleted
+    101163  K8s: same request denied
+    101164  K8s: the monitoring namespace itself deleted
+    101165  MinIO: server configuration changed (holds the audit webhook target)
+    101166  MinIO: same call denied
+    101167  expected: status (subresource) writes in monitoring, level 0
+  MITRE: T1562.008 / T1562.001 here (pre-v20 ids, the only ones the MITRE database bundled with
+  Wazuh 4.14.11 knows); ATT&CK v20 renamed them T1685.002 / T1685 (metadata and Sigma use those).
+  The AWS event names are not in Wazuh's aws-eventnames list (DeleteTrail, UpdateTrail,
+  PutEventSelectors are absent), so the built-in 80202 never fires for them: these rules
+  hang under 80200.
+-->
+<group name="pfa_det,det_16,logging_tampering,">
+
+  <!-- AWS CloudTrail (LS-14 live track / LS-15 replay) -->
+  <rule id="101160" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^StopLogging$|^DeleteTrail$|^UpdateTrail$|^PutEventSelectors$|^PutInsightSelectors$|^DeleteEventDataStore$|^StopEventDataStoreIngestion$|^StopConfigurationRecorder$|^DeleteConfigurationRecorder$|^DeleteDeliveryChannel$|^DeleteFlowLogs$|^DeleteDetector$</field>
+    <options>no_full_log</options>
+    <description>DET-16 Cloud audit logging disabled or modified: $(aws.eventName) $(aws.requestParameters.name) by $(aws.userIdentity.arn) from $(aws.sourceIPAddress)</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101161" level="12">
+    <!-- child of 101160: a negated field never matches a missing errorCode -->
+    <if_sid>101160</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-16 Attempt to disable cloud audit logging denied: $(aws.eventName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+  <!-- Kubernetes (LS-06): Falco and Fluent Bit run in namespace monitoring (DaemonSets +
+       ConfigMaps). Status writes (subresource) and the control plane are not changes. -->
+  <rule id="101162" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.namespace">^monitoring$</field>
+    <field name="objectRef.resource">^daemonsets$|^deployments$|^statefulsets$|^configmaps$</field>
+    <field name="verb">^update$|^patch$|^delete$</field>
+    <field name="responseStatus.code">^2\d\d$</field>
+    <field name="user.username" negate="yes">^system:node:|^system:kube-controller-manager$|^system:serviceaccount:kube-system:</field>
+    <description>DET-16 Cloud audit logging modified: $(verb) $(objectRef.resource) monitoring/$(objectRef.name) by $(user.username)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101167" level="0">
+    <!-- child of 101162: status writes (subresource) are the controllers reporting, not changes -->
+    <if_sid>101162</if_sid>
+    <field name="objectRef.subresource">\.+</field>
+    <description>Expected: status update of monitoring/$(objectRef.name) by $(user.username)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+  <rule id="101163" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.namespace">^monitoring$</field>
+    <field name="objectRef.resource">^daemonsets$|^deployments$|^statefulsets$|^configmaps$</field>
+    <field name="verb">^update$|^patch$|^delete$</field>
+    <field name="responseStatus.code">^403$</field>
+    <description>DET-16 Attempt to modify cloud audit logging denied: $(verb) $(objectRef.resource) monitoring/$(objectRef.name) by $(user.username) -> 403</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,access_denied,</group>
+  </rule>
+
+  <rule id="101164" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^namespaces$</field>
+    <field name="objectRef.name">^monitoring$</field>
+    <field name="verb">^delete$</field>
+    <description>DET-16 Cloud audit logging disabled: namespace monitoring deleted by $(user.username) -> $(responseStatus.code)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <!-- MinIO (LS-10): the audit webhook target is part of the server configuration -->
+  <rule id="101165" level="12">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^SetConfigKV$|^DelConfigKV$|^SetConfig$|^RestoreConfigHistoryKV$|^ClearConfigHistoryKV$</field>
+    <field name="api.statusCode">^2\d\d$</field>
+    <description>DET-16 Cloud audit logging may be modified: MinIO $(api.name) by key $(accessKey)</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,config_change,</group>
+  </rule>
+
+  <rule id="101166" level="12">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^SetConfigKV$|^DelConfigKV$|^SetConfig$|^RestoreConfigHistoryKV$|^ClearConfigHistoryKV$</field>
+    <field name="api.statusCode">^4\d\d$</field>
+    <description>DET-16 Attempt to modify MinIO configuration denied: $(api.name) by key $(accessKey) -> $(api.statusCode)</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,access_denied,</group>
+  </rule>
+
+</group>

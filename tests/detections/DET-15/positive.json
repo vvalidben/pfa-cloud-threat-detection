@@ -1,0 +1,459 @@
+{
+ "detection": "DET-15",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "K8s: token minted for security/default by an operator outside the approved pattern",
+   "origin": "derived: real k3s audit record (system:admin token for security/logging-probe, 2026-12-21) with objectRef.name default",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "c51420ca-d8af-434b-ae29-704c576b5d2e",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/serviceaccounts/default/token",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "security",
+      "name": "default",
+      "apiVersion": "v1",
+      "subresource": "token"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.452788Z",
+     "stageTimestamp": "2026-12-21T00:36:58.455359Z",
+     "annotations": {
+      "authentication.kubernetes.io/issued-credential-id": "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c",
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101154"
+   ]
+  },
+  {
+   "name": "K8s: low-privilege SA requests a token for another SA (403)",
+   "origin": "derived: real k3s audit record (logging-probe 403, 2026-12-21) with verb create on serviceaccounts/token",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/serviceaccounts/default/token",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "security",
+      "name": "default",
+      "apiVersion": "v1",
+      "subresource": "token"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101155"
+   ]
+  },
+  {
+   "name": "MinIO: user created through the admin API",
+   "origin": "derived: real MinIO audit record (shop-api AddUser 403, 2026-12-21) with status 200",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.140481328Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "AddUser",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 1,
+      "tx": 196,
+      "txHeaders": 352,
+      "timeToFirstByte": "1753286ns",
+      "timeToFirstByteInNS": "1753286",
+      "timeToResponse": "1756771ns",
+      "timeToResponseInNS": "1756771"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED27E2747",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/minio/admin/v3/add-user",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "accessKey": "pfa-dettest-x"
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "1",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "196",
+      "Content-Type": "application/json",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED27E2747",
+      "X-Content-Type-Options": "nosniff",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObject": "name=config/iam/sts/pfa-dettest-x/identity.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "101152"
+   ]
+  },
+  {
+   "name": "MinIO: workload key tries to create a user (403)",
+   "origin": "real: MinIO audit 2026-12-21",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.140481328Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "AddUser",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 1,
+      "tx": 196,
+      "txHeaders": 352,
+      "timeToFirstByte": "1753286ns",
+      "timeToFirstByteInNS": "1753286",
+      "timeToResponse": "1756771ns",
+      "timeToResponseInNS": "1756771"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED27E2747",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/minio/admin/v3/add-user",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "accessKey": "pfa-dettest-x"
+     },
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "1",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "196",
+      "Content-Type": "application/json",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED27E2747",
+      "X-Content-Type-Options": "nosniff",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "minio_tags": {
+      "GetObject": "name=config/iam/sts/pfa-dettest-x/identity.json,pool=1,set=1"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "101153"
+   ]
+  },
+  {
+   "name": "AWS: IAM user created",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "new identity",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "a1de72ab-469f-458c-b69f-91d8070e5a12",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateUser",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "userName": "backup"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "ffe4bbd3-f165-11e6-8abe-9409ef6d52ab",
+      "responseElements": {
+       "user": {
+        "path": "/",
+        "arn": "arn:aws:iam::811596193553:user/backup",
+        "userId": "AIDA9BO36HFBHKGJAO9C1",
+        "createDate": "Feb 12, 2017 8:58:26 PM",
+        "userName": "backup"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-12T20:58:26Z"
+     }
+    }
+   ],
+   "expect": [
+    "101150"
+   ]
+  },
+  {
+   "name": "AWS: console password set for another user (CreateLoginProfile)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "credential for another user",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "5aa019d3-f764-4966-9876-48ab873e2986",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-05-16T03:02:01Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateLoginProfile",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "passwordResetRequired": false,
+       "userName": "piper"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "4d9338e8-39e4-11e7-bf68-cfab496da373",
+      "responseElements": {
+       "loginProfile": {
+        "passwordResetRequired": false,
+        "userName": "piper",
+        "createDate": "May 16, 2017 3:03:57 AM"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-05-16T03:03:57Z"
+     }
+    }
+   ],
+   "expect": [
+    "101150"
+   ]
+  },
+  {
+   "name": "AWS: access key created for another user",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "credential for another user",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "c12429-771f-43c3-bf74-39a58c645371",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateAccessKey",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "userName": "backup"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "004d905b-f166-11e6-9e5f-249185d6fc34",
+      "responseElements": {
+       "accessKey": {
+        "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+        "status": "Active",
+        "userName": "backup",
+        "createDate": "Feb 12, 2017 8:58:27 PM"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-12T20:58:27Z"
+     }
+    }
+   ],
+   "expect": [
+    "101150"
+   ]
+  },
+  {
+   "name": "AWS: CreateAccessKey denied",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "credential attempt",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "ElasticWolf/5.0.0",
+      "eventID": "4120a969-96dd-447b-a21c-a54ba07d348e",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: iam:CreateAccessKey on resource: user backup",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "204.252.37.154",
+      "eventName": "CreateAccessKey",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "88033c-febe-11e6-bbcc-928594d0d9a6",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2017-03-01T20:34:51Z"
+     }
+    }
+   ],
+   "expect": [
+    "101151"
+   ]
+  }
+ ]
+}

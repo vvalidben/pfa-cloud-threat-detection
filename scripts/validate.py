@@ -189,7 +189,8 @@ def _csv_check(path: Path) -> str | None:
 
 
 def check_csv() -> Result:
-    paths = [ROOT / "docs/requirements-traceability.csv", ROOT / "docs/log-source-matrix.csv"]
+    paths = [ROOT / "docs/requirements-traceability.csv", ROOT / "docs/log-source-matrix.csv",
+             ROOT / "detections/catalogue.csv", ROOT / "detections/attack-coverage.csv"]
     errors = [e for e in (_csv_check(p) for p in paths) if e]
     return Result("FAIL", "; ".join(errors)) if errors else Result("PASS", f"{len(paths)} CSV files well-formed")
 
@@ -206,7 +207,13 @@ def check_diagrams() -> Result:
 
 def check_matrix() -> Result:
     need_module("yaml")
-    return _script_check("build_matrix.py")
+    matrix = _script_check("build_matrix.py")
+    if matrix.status != "PASS":
+        return matrix
+    catalogue = _script_check("build_detection_catalogue.py")
+    if catalogue.status != "PASS":
+        return catalogue
+    return Result("PASS", f"{matrix.detail}; {catalogue.detail}")
 
 
 def _ids_from_doc(doc: str, pattern: str) -> set[str]:
@@ -249,6 +256,7 @@ def check_detections() -> Result:
         for f in (ROOT / folder).glob(f"*{suffix}") if (ROOT / folder).exists() else []:
             if f.stem not in metas:
                 problems.append(f"{folder}/{f.name}: no matching metadata file")
+    problems += _rule_id_collisions()
 
     if problems:
         return Result("FAIL", "; ".join(problems[:15]) + (" …" if len(problems) > 15 else ""))
@@ -256,19 +264,53 @@ def check_detections() -> Result:
     return Result("PASS", f"{len(metas)} detections ({implemented} implemented), rule ids unique")
 
 
+def _wazuh_rules(path: Path) -> list[ET.Element]:
+    text = path.read_text(encoding="utf-8")
+    if re.search(r"<!(DOCTYPE|ENTITY)", text, re.I):
+        raise ValueError("DOCTYPE/ENTITY declarations are not allowed")
+    return list(ET.fromstring(f"<root>{text}</root>").iter("rule"))
+
+
+def _rule_id_collisions() -> list[str]:
+    """A detection rule id must be unique across detections AND the ingestion/visibility/tuning
+    rules (config/siem/wazuh/rules): the Sprint 1 plan reused ids that Sprints 4-6 took."""
+    seen: dict[str, str] = {}
+    problems = []
+    files = sorted((ROOT / "config/siem/wazuh/rules").glob("*.xml")) + sorted((ROOT / "detections/rules/wazuh").glob("*.xml"))
+    for f in files:
+        try:
+            rules = _wazuh_rules(f)
+        except (ValueError, ET.ParseError):
+            continue  # reported by the per-detection check
+        for r in rules:
+            rid = r.get("id")
+            if rid in seen:
+                problems.append(f"rule id {rid} defined in {seen[rid]} and {f.name}")
+            seen[rid] = f.name
+    return problems
+
+
+def _sigma_docs(path: Path, yaml) -> list[dict]:
+    return [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+
+
 def _implemented_files(det: str, meta: dict, yaml) -> list[str]:
     problems = []
     sigma = ROOT / "detections/rules/sigma" / f"{det}.yml"
     wazuh = ROOT / "detections/rules/wazuh" / f"{det}.xml"
     tests = ROOT / "tests/detections" / det
+    alerting: set[str] = set()
     if not sigma.exists():
         problems.append(f"{det}: missing {sigma.relative_to(ROOT).as_posix()}")
     else:
-        rule = yaml.safe_load(sigma.read_text(encoding="utf-8")) or {}
-        for key in ("title", "logsource", "detection"):
-            if key not in rule:
-                problems.append(f"{det}: Sigma rule lacks '{key}'")
-        tags = {t.lower() for t in rule.get("tags", [])}
+        # one document per log source (+ correlation rules): at least one detection rule
+        docs = _sigma_docs(sigma, yaml)
+        if not any("logsource" in d and "detection" in d for d in docs):
+            problems.append(f"{det}: Sigma file has no rule with logsource + detection")
+        for d in docs:
+            if "title" not in d or not ({"logsource", "detection"} <= d.keys() or "correlation" in d):
+                problems.append(f"{det}: Sigma document '{d.get('title', '?')}' lacks title/logsource/detection")
+        tags = {t.lower() for d in docs for t in d.get("tags", [])}
         for tech in meta["attack"]["techniques"]:
             if f"attack.{tech.lower()}" not in tags:
                 problems.append(f"{det}: Sigma tags miss attack.{tech.lower()}")
@@ -280,15 +322,46 @@ def _implemented_files(det: str, meta: dict, yaml) -> list[str]:
             # Wazuh rules never need DTDs; refusing them blocks XXE / entity-expansion attacks.
             return problems + [f"{det}: Wazuh XML must not contain DOCTYPE/ENTITY declarations"]
         try:
-            tree = ET.fromstring(f"<root>{xml_text}</root>")
-            ids = {int(r.get("id")) for r in tree.iter("rule") if r.get("id")}
+            rules = _wazuh_rules(wazuh)
+            ids = {int(r.get("id")) for r in rules if r.get("id")}
             if meta["wazuh"]["rule_id"] not in ids:
                 problems.append(f"{det}: Wazuh XML has no rule id {meta['wazuh']['rule_id']}")
-        except ET.ParseError as exc:
-            problems.append(f"{det}: Wazuh XML not well-formed ({exc})")
+            declared = {(v["rule_id"], v["level"]) for v in meta["wazuh"].get("variants", [])}
+            actual = {(int(r.get("id")), int(r.get("level", "0"))) for r in rules}
+            if declared != actual:
+                problems.append(f"{det}: metadata variants {sorted(declared ^ actual)} differ from the Wazuh XML")
+            block = range(meta["wazuh"]["rule_id"] // 10 * 10, meta["wazuh"]["rule_id"] // 10 * 10 + 10)
+            problems += [f"{det}: rule id {i} outside its block {block.start}-{block.stop - 1}" for i in ids if i not in block]
+            for r in rules:
+                if int(r.get("level", "0")) > 0:
+                    if not (r.findtext("description") or "").startswith(det):
+                        problems.append(f"{det}: rule {r.get('id')} description must start with '{det}'")
+                    if r.find("mitre") is None:
+                        problems.append(f"{det}: rule {r.get('id')} has no <mitre>")
+            alerting = {r.get("id") for r in rules if int(r.get("level", "0")) > 0}
+        except (ValueError, ET.ParseError) as exc:
+            problems.append(f"{det}: Wazuh XML rejected ({exc})")
+    covered = set()
     for kind in ("positive", "negative"):
-        if not list(tests.glob(f"{kind}.*")):
+        files = list(tests.glob(f"{kind}.*"))
+        if not files:
             problems.append(f"{det}: missing tests/detections/{det}/{kind}.*")
+            continue
+        try:
+            cases = json.loads(files[0].read_text(encoding="utf-8")).get("cases", [])
+        except (ValueError, AttributeError) as exc:
+            problems.append(f"{det}: {files[0].name} is not a test-case file ({exc})")
+            continue
+        if not cases:
+            problems.append(f"{det}: {files[0].name} has no cases")
+        for case in cases:
+            if not case.get("events") or not case.get("expect") or not case.get("origin"):
+                problems.append(f"{det}: case '{case.get('name', '?')}' needs events, expect and origin")
+            if kind == "positive":
+                covered |= set(case.get("expect", []))
+            elif set(case.get("expect", [])) & alerting:
+                problems.append(f"{det}: negative case '{case.get('name', '?')}' expects an alerting rule")
+    problems += [f"{det}: alerting rule {r} has no positive test case" for r in sorted(alerting - covered)]
     return problems
 
 

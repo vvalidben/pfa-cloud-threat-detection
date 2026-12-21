@@ -1,0 +1,107 @@
+# DET-16 Cloud audit logging disabled or modified - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-16.xml (101160-101167). Metadata: detections/metadata/DET-16.yml.
+# ATT&CK v20 split Defense Evasion into Stealth and Defense Impairment and replaced T1562
+# (Impair Defenses): T1562.008 -> T1685.002, T1562.001 -> T1685. The Wazuh rules keep the
+# pre-v20 ids because the MITRE database bundled with Wazuh 4.14.11 predates v20.
+title: AWS Cloud Logging Disabled Or Modified
+id: 54be1d69-8627-4d25-9f8e-7ca770dc6b4a
+status: test
+description: >-
+  DET-16 (AWS). CloudTrail, AWS Config, VPC flow logs or GuardDuty logging stopped, deleted
+  or reconfigured, by anyone, allowed or refused.
+references:
+  - https://attack.mitre.org/techniques/T1685/002/
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName:
+      - StopLogging
+      - DeleteTrail
+      - UpdateTrail
+      - PutEventSelectors
+      - PutInsightSelectors
+      - DeleteEventDataStore
+      - StopEventDataStoreIngestion
+      - StopConfigurationRecorder
+      - DeleteConfigurationRecorder
+      - DeleteDeliveryChannel
+      - DeleteFlowLogs
+      - DeleteDetector
+  condition: selection
+falsepositives:
+  - Planned trail maintenance (match to a change record)
+level: high
+---
+title: Kubernetes Logging Pipeline Modified
+id: c5b0d6d5-50f1-4e7b-bcfa-f61fd3217273
+status: test
+description: >-
+  DET-16 (K8s). A DaemonSet, Deployment, StatefulSet or ConfigMap of the logging namespace
+  (Falco, Fluent Bit) is updated, patched or deleted, or the namespace itself is deleted.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  workload:
+    objectRef.namespace: monitoring
+    objectRef.resource:
+      - daemonsets
+      - deployments
+      - statefulsets
+      - configmaps
+    verb:
+      - update
+      - patch
+      - delete
+  status_write:
+    objectRef.subresource|exists: true
+  controllers:
+    - user.username|startswith:
+        - 'system:node:'
+        - 'system:serviceaccount:kube-system:'
+    - user.username: 'system:kube-controller-manager'
+  namespace:
+    objectRef.resource: namespaces
+    objectRef.name: monitoring
+    verb: delete
+  condition: (workload and not status_write and not controllers) or namespace
+falsepositives:
+  - Planned upgrade of Falco or Fluent Bit (Helm/Terraform), to match to a change record
+level: high
+---
+title: MinIO Server Configuration Changed
+id: 48f98301-71cc-4193-a2d9-f55e663827e7
+status: test
+description: DET-16 (MinIO). Server configuration (which holds the audit webhook target) changed or restored, allowed or refused.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.defense-impairment
+  - attack.t1685.002
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.name:
+      - SetConfigKV
+      - DelConfigKV
+      - SetConfig
+      - RestoreConfigHistoryKV
+      - ClearConfigHistoryKV
+  condition: selection
+falsepositives:
+  - Planned MinIO configuration change (match to a change record)
+level: high

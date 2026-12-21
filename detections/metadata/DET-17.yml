@@ -22,7 +22,7 @@ key_fields: [alert.signature, alert.category, src_ip, dest_port]
 logic: Suricata alerts in category or signature class SCAN from a source outside HOME_NET, aggregated per src_ip
 decoder: built-in Suricata JSON
 wazuh:
-  rule_id: 100117
+  rule_id: 101170
   level: 8
 lab_precondition: —
 test_procedure: nmap -sS -sV 10.10.10.20 from vm-attacker

@@ -1,0 +1,176 @@
+{
+ "detection": "DET-15",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "K8s: verifier probe token (system:admin -> security/logging-probe)",
+   "origin": "real: k3s audit 2026-12-21",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "c51420ca-d8af-434b-ae29-704c576b5d2e",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/serviceaccounts/logging-probe/token",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "security",
+      "name": "logging-probe",
+      "apiVersion": "v1",
+      "subresource": "token"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.452788Z",
+     "stageTimestamp": "2026-12-21T00:36:58.455359Z",
+     "annotations": {
+      "authentication.kubernetes.io/issued-credential-id": "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c",
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101159"
+   ]
+  },
+  {
+   "name": "K8s: kubelet token request at pod start",
+   "origin": "real: k3s audit 2026-12-21",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "11e6ccbf-7413-439c-b361-6d01ee24196c",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/monitoring/serviceaccounts/falco/token",
+     "verb": "create",
+     "user": {
+      "username": "system:node:vm-k3s",
+      "groups": [
+       "system:nodes",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=65bf487b7c568bd0ed56b5f37082a9d9aac2d06fae29bd4a14c16ea1571b15a7"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "127.0.0.1"
+     ],
+     "userAgent": "k3s/v1.36.6+k3s1 (linux/amd64) kubernetes/fa45d6a",
+     "objectRef": {
+      "resource": "serviceaccounts",
+      "namespace": "monitoring",
+      "name": "falco",
+      "apiVersion": "v1",
+      "subresource": "token"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:46:09.796138Z",
+     "stageTimestamp": "2026-12-21T00:46:09.798572Z",
+     "annotations": {
+      "authentication.kubernetes.io/issued-credential-id": "JTI=7b898148-e5f8-4e05-8fe0-347be530a94b",
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "100162"
+   ]
+  },
+  {
+   "name": "MinIO: bucket listing by the administrator",
+   "origin": "real: MinIO audit 2026-12-21",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.179363822Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "ListBuckets",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 0,
+      "tx": 472,
+      "txHeaders": 394,
+      "timeToFirstByte": "315067ns",
+      "timeToFirstByteInNS": "315067",
+      "timeToResponse": "320944ns",
+      "timeToResponseInNS": "320944"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED4E51715",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/",
+     "requestHost": "10.10.10.30:30900",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "472",
+      "Content-Type": "application/xml",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED4E51715",
+      "X-Content-Type-Options": "nosniff",
+      "X-Ratelimit-Limit": "114",
+      "X-Ratelimit-Remaining": "114",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "lab-root-key"
+    }
+   ],
+   "expect": [
+    "100140"
+   ]
+  }
+ ]
+}

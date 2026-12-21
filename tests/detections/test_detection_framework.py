@@ -1,0 +1,183 @@
+"""Offline tests of the detection framework (Sprint 7): metadata, rule files, test cases and the
+guards in scripts/validate.py. They need no SIEM. Whether the rules actually FIRE is proven by
+scripts/test_detections.py (logtest + live), never by these tests: parsing is not validation."""
+from __future__ import annotations
+
+import copy
+import re
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import jsonschema
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import validate  # noqa: E402
+
+IMPLEMENTED = sorted(
+    p.stem for p in (ROOT / "detections/metadata").glob("DET-*.yml")
+    if yaml.safe_load(p.read_text(encoding="utf-8"))["status"] in ("implemented", "validated"))
+REQUESTED = {  # Sprint 7 brief -> detection
+    "Multiple Failed Authentication Attempts": "DET-01",
+    "Suspicious IAM Activity": "DET-15",
+    "Unauthorized Privilege Escalation": "DET-07",
+    "Cloud Audit Logging Disabled or Modified": "DET-16",
+    "Public Cloud Storage Exposure": "DET-12",
+}
+
+
+def _meta(det: str) -> dict:
+    return yaml.safe_load((ROOT / f"detections/metadata/{det}.yml").read_text(encoding="utf-8"))
+
+
+def _schema():
+    return jsonschema.Draft202012Validator(
+        json.loads((ROOT / "detections/metadata/schema.json").read_text(encoding="utf-8")))
+
+
+def _cases(det: str, kind: str) -> list[dict]:
+    return json.loads((ROOT / f"tests/detections/{det}/{kind}.json").read_text(encoding="utf-8"))["cases"]
+
+
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("pfa_test_detections", ROOT / "scripts" / "test_detections.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["pfa_test_detections"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# ---------------------------------------------------------------- the five requested detections
+def test_the_five_requested_detections_are_validated():
+    for title, det in REQUESTED.items():
+        meta = _meta(det)
+        assert meta["status"] == "validated", (title, det)
+        assert meta["name"].lower() == title.lower(), (title, meta["name"])
+
+
+@pytest.mark.parametrize("det", sorted(REQUESTED.values()))
+def test_every_required_attribute_is_documented(det):
+    meta = _meta(det)
+    # rule id, name, description, severity, log source, logic, fields, MITRE, FPs,
+    # investigation, response, positive test, negative test (Sprint 7 brief)
+    for key in ("id", "name", "description", "severity", "log_sources", "logic", "key_fields",
+                "attack", "false_positives", "investigation", "response", "tests", "validation"):
+        assert meta.get(key), (det, key)
+    assert meta["wazuh"]["rule_id"] and meta["wazuh"]["variants"]
+    assert meta["tests"]["positive"] and meta["tests"]["negative"]
+
+
+@pytest.mark.parametrize("det", IMPLEMENTED)
+def test_validator_finds_no_problem(det):
+    assert validate._implemented_files(det, _meta(det), yaml) == []
+
+
+def test_no_rule_id_collision_with_ingestion_rules():
+    assert validate._rule_id_collisions() == []
+
+
+# ---------------------------------------------------------------- test-case files
+@pytest.mark.parametrize("det", IMPLEMENTED)
+def test_cases_are_well_formed(det):
+    for kind in ("positive", "negative"):
+        cases = _cases(det, kind)
+        assert cases, (det, kind)
+        for case in cases:
+            assert case["events"] and case["expect"] and case["origin"], case.get("name")
+            assert case["origin"].split(":")[0] in ("real", "derived", "synthetic"), case["origin"]
+            assert case.get("log_format", "json") in ("json", "syslog")
+
+
+@pytest.mark.parametrize("det", IMPLEMENTED)
+def test_fixtures_carry_no_credentials(det):
+    for kind in ("positive", "negative"):
+        text = (ROOT / f"tests/detections/{det}/{kind}.json").read_text(encoding="utf-8")
+        assert "Signature=" not in text                      # MinIO audits the SigV4 header: redacted
+        assert "BEGIN" not in text and "eyJ" not in text      # no PEM blocks, no JWT tokens
+        assert not re.search(r"(AKIA|ASIA)(?!IOSFODNN7EXAMPLE)[A-Z0-9]{16}", text)  # AWS docs example only
+        for case in json.loads(text)["cases"]:
+            for ev in case["events"]:
+                if isinstance(ev, dict) and "accessKey" in ev:  # MinIO: only the workload key or the placeholder
+                    assert ev["accessKey"] in ("shop-api", "lab-root-key"), ev["accessKey"]
+
+
+def test_most_cases_come_from_real_events():
+    origins = [c["origin"].split(":")[0] for det in IMPLEMENTED for k in ("positive", "negative") for c in _cases(det, k)]
+    assert origins.count("synthetic") <= 3, origins  # only where the lab cannot produce the event
+    assert origins.count("real") >= len(origins) // 2
+
+
+# ---------------------------------------------------------------- validator guards
+def test_validator_rejects_metadata_that_drifts_from_the_xml():
+    meta = copy.deepcopy(_meta("DET-07"))
+    meta["wazuh"]["variants"] = meta["wazuh"]["variants"][:-1]
+    assert any("differ from the Wazuh XML" in p for p in validate._implemented_files("DET-07", meta, yaml))
+
+
+def test_validator_rejects_an_untested_alerting_rule(tmp_path, monkeypatch):
+    det_dir = tmp_path / "tests/detections/DET-12"
+    det_dir.mkdir(parents=True)
+    positives = [c for c in _cases("DET-12", "positive") if "101124" not in c["expect"]]
+    (det_dir / "positive.json").write_text(json.dumps({"cases": positives}), encoding="utf-8")
+    (det_dir / "negative.json").write_text(json.dumps({"cases": _cases("DET-12", "negative")}), encoding="utf-8")
+    for sub in ("detections/rules/sigma", "detections/rules/wazuh"):
+        (tmp_path / sub).mkdir(parents=True)
+        src = ROOT / sub / ("DET-12.yml" if "sigma" in sub else "DET-12.xml")
+        (tmp_path / sub / src.name).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    problems = validate._implemented_files("DET-12", _meta("DET-12"), yaml)
+    assert "DET-12: alerting rule 101124 has no positive test case" in problems
+
+
+def test_validator_rejects_a_negative_case_expecting_an_alert(tmp_path, monkeypatch):
+    det_dir = tmp_path / "tests/detections/DET-16"
+    det_dir.mkdir(parents=True)
+    negatives = _cases("DET-16", "negative")
+    negatives[0] = dict(negatives[0], expect=["101162"])
+    (det_dir / "positive.json").write_text(json.dumps({"cases": _cases("DET-16", "positive")}), encoding="utf-8")
+    (det_dir / "negative.json").write_text(json.dumps({"cases": negatives}), encoding="utf-8")
+    for sub, name in (("detections/rules/sigma", "DET-16.yml"), ("detections/rules/wazuh", "DET-16.xml")):
+        (tmp_path / sub).mkdir(parents=True)
+        (tmp_path / sub / name).write_text((ROOT / sub / name).read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    assert any("expects an alerting rule" in p for p in validate._implemented_files("DET-16", _meta("DET-16"), yaml))
+
+
+@pytest.mark.parametrize("mutate, why", [
+    (lambda m: m["wazuh"].update(rule_id=100107), "Sprint 1 id range, now taken by ingestion rules"),
+    (lambda m: m.pop("validation"), "validated needs results"),
+    (lambda m: m.pop("investigation"), "implemented needs investigation steps"),
+    (lambda m: m.update(severity="Severe"), "severity is an enum"),
+])
+def test_schema_rejects(mutate, why):
+    meta = _meta("DET-16")
+    mutate(meta)
+    assert list(_schema().iter_errors(meta)), why
+
+
+def test_deprecated_detection_must_name_its_successor():
+    meta = _meta("DET-A1")
+    assert meta["status"] == "deprecated" and meta["superseded_by"] == "DET-16"
+    meta.pop("superseded_by")
+    assert list(_schema().iter_errors(meta))
+
+
+# ---------------------------------------------------------------- runner helpers
+def test_runner_knows_the_alerting_rules():
+    runner = _load_runner()
+    assert runner.alerting_ids("DET-15") == {"101150", "101151", "101152", "101153", "101154", "101155"}
+    assert "101159" not in runner.alerting_ids("DET-15")  # level-0 expected-activity rule
+
+
+def test_runner_wraps_cloudtrail_like_the_wodle():
+    runner = _load_runner()
+    case = next(c for c in _cases("DET-16", "positive") if c.get("wrap") == "cloudtrail")
+    msg = json.loads(runner.event_text(case["events"][0], case, "run-x"))
+    assert msg["integration"] == "aws" and msg["aws"]["source"] == "cloudtrail"
+    assert msg["aws"]["log_info"]["replay_run"] == "run-x"
+    assert msg["aws"]["log_info"]["s3bucket"] == "pfa-replay:flaws.cloud"

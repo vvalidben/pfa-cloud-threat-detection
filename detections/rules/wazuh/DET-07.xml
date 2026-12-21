@@ -1,0 +1,127 @@
+<!--
+  DET-07 Unauthorized privilege escalation (Sprint 7). Spec: detections/rules/sigma/DET-07.yml,
+  metadata: detections/metadata/DET-07.yml, tests: tests/detections/DET-07/.
+  Three planes of the same behaviour: an identity outside the approved administrators grants
+  itself (or another identity) more privileges, or tries to.
+    101070  K8s: binding to cluster-admin / admin / edit created by a non-admin identity
+    101071  K8s: RBAC write (roles, bindings) denied by the API server (escalation attempt)
+    101072  Linux: sudo attempted by a user who is not in sudoers
+    101073  AWS: admin-equivalent managed policy attached (Attach*Policy)
+    101074  AWS: policy rewritten or role trust changed (CreatePolicyVersion, Put*Policy, ...)
+    101075  AWS: 101073/101074 denied (escalation attempt)
+    101076  AWS: Attach*Policy denied (CloudTrail omits the policy on AccessDenied)
+    101078  expected: the approved AWS administrator role PfaLabAdmin, level 0
+  Approved administrators (excluded from 101070, 101073, 101074): the K8s break-glass identity
+  system:admin (Terraform/Helm and operators, which run with it) and the K8s control plane; the
+  AWS lab administrator role PfaLabAdmin (AWS track, DEC-001). Every other identity alerts.
+  AWS rules hang under the base 80200, not 80202: 80202 only covers the event names of
+  etc/lists/amazon/aws-eventnames.
+-->
+<group name="pfa_det,det_07,privilege_escalation,">
+
+  <!-- Kubernetes (LS-06): direct children of the audit base 100110, at a higher level than
+       the Sprint 6 visibility rules (100112/100113, level 5) so they are evaluated first
+       (siblings run highest level first). They keep the visibility groups, so the IAM
+       dashboard and monitors still count these events. RBAC writes are audited at
+       RequestResponse: the roleRef of a create is in requestObject. -->
+  <rule id="101070" level="12">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^clusterrolebindings$|^rolebindings$</field>
+    <field name="verb">^create$|^update$</field>
+    <field name="responseStatus.code">^2\d\d$</field>
+    <field name="requestObject.roleRef.name">^cluster-admin$|^admin$|^edit$</field>
+    <field name="user.username" negate="yes">^system:admin$|^system:kube-controller-manager$|^system:apiserver$|^system:serviceaccount:kube-system:</field>
+    <description>DET-07 Unauthorized privilege escalation: $(user.username) bound role $(requestObject.roleRef.name) ($(objectRef.resource) $(objectRef.namespace)/$(objectRef.name))</description>
+    <mitre>
+      <!-- T1098.006 (metadata, Sigma) is newer than the MITRE database bundled with Wazuh:
+           the parent technique keeps the rule.mitre fields populated. -->
+      <id>T1098</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,iam,rbac_change,</group>
+  </rule>
+
+  <rule id="101071" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^clusterrolebindings$|^rolebindings$|^clusterroles$|^roles$</field>
+    <field name="verb">^create$|^update$|^patch$|^delete$|^bind$|^escalate$</field>
+    <field name="responseStatus.code">^403$</field>
+    <description>DET-07 Privilege escalation attempt denied: $(verb) $(objectRef.resource) $(objectRef.name) by $(user.username) -> 403</description>
+    <mitre>
+      <!-- T1098.006 (metadata, Sigma) is newer than the MITRE database bundled with Wazuh:
+           the parent technique keeps the rule.mitre fields populated. -->
+      <id>T1098</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,iam,rbac_change,access_denied,</group>
+  </rule>
+
+  <!-- Linux (LS-01): built-in 5405 "user NOT in sudoers" (level 5) -->
+  <rule id="101072" level="10">
+    <if_sid>5405</if_sid>
+    <description>DET-07 Unauthorized privilege escalation attempt: $(srcuser) is not in sudoers and ran sudo on $(hostname)</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>sudo,syslog,</group>
+  </rule>
+
+  <!-- AWS CloudTrail (LS-14 live track / LS-15 replay) -->
+  <rule id="101073" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^AttachUserPolicy$|^AttachRolePolicy$|^AttachGroupPolicy$</field>
+    <field name="aws.requestParameters.policyArn">/AdministratorAccess$|/IAMFullAccess$|/PowerUserAccess$</field>
+    <options>no_full_log</options>
+    <description>DET-07 Unauthorized privilege escalation: $(aws.eventName) $(aws.requestParameters.policyArn) to $(aws.requestParameters.userName)$(aws.requestParameters.roleName)$(aws.requestParameters.groupName) by $(aws.userIdentity.arn)</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,iam,</group>
+  </rule>
+
+  <rule id="101074" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^CreatePolicyVersion$|^SetDefaultPolicyVersion$|^PutUserPolicy$|^PutRolePolicy$|^PutGroupPolicy$|^UpdateAssumeRolePolicy$</field>
+    <options>no_full_log</options>
+    <description>DET-07 Unauthorized privilege escalation: $(aws.eventName) $(aws.requestParameters.policyArn)$(aws.requestParameters.policyName)$(aws.requestParameters.roleName) by $(aws.userIdentity.arn)</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,iam,</group>
+  </rule>
+
+  <!-- Outcome and exclusions are children (a negated field never matches a missing field). -->
+  <rule id="101075" level="10">
+    <if_sid>101073, 101074</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-07 Privilege escalation attempt denied: $(aws.eventName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,iam,access_denied,</group>
+  </rule>
+
+  <!-- Denied Attach*Policy: CloudTrail drops requestParameters on AccessDenied, so the policy
+       is unknown and 101073 cannot match; any denied attach is an escalation attempt. -->
+  <rule id="101076" level="10">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^AttachUserPolicy$|^AttachRolePolicy$|^AttachGroupPolicy$</field>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-07 Privilege escalation attempt denied: $(aws.eventName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>aws_cloudtrail,iam,access_denied,</group>
+  </rule>
+
+  <rule id="101078" level="0">
+    <if_sid>101073, 101074</if_sid>
+    <field name="aws.userIdentity.arn">:role/PfaLabAdmin$|:assumed-role/PfaLabAdmin/</field>
+    <description>Expected: IAM policy change by the approved lab administrator role (PfaLabAdmin)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+</group>

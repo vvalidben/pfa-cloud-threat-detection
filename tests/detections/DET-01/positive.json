@@ -1,0 +1,107 @@
+{
+ "detection": "DET-01",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "8 invalid-user SSH attempts from one source in 8 s",
+   "origin": "real: vm-web journald 2026-12-21 (one captured attempt; ports, pids and seconds varied per attempt)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:06:15 vm-web sshd[4251]: Invalid user admin from 10.10.10.99 port 61612",
+    "Dec 21 01:06:15 vm-web sshd[4251]: Connection closed by invalid user admin 10.10.10.99 port 61612 [preauth]",
+    "Dec 21 01:06:16 vm-web sshd[4252]: Invalid user admin from 10.10.10.99 port 61613",
+    "Dec 21 01:06:16 vm-web sshd[4252]: Connection closed by invalid user admin 10.10.10.99 port 61613 [preauth]",
+    "Dec 21 01:06:17 vm-web sshd[4253]: Invalid user admin from 10.10.10.99 port 61614",
+    "Dec 21 01:06:17 vm-web sshd[4253]: Connection closed by invalid user admin 10.10.10.99 port 61614 [preauth]",
+    "Dec 21 01:06:18 vm-web sshd[4254]: Invalid user admin from 10.10.10.99 port 61615",
+    "Dec 21 01:06:18 vm-web sshd[4254]: Connection closed by invalid user admin 10.10.10.99 port 61615 [preauth]",
+    "Dec 21 01:06:19 vm-web sshd[4255]: Invalid user admin from 10.10.10.99 port 61616",
+    "Dec 21 01:06:19 vm-web sshd[4255]: Connection closed by invalid user admin 10.10.10.99 port 61616 [preauth]",
+    "Dec 21 01:06:20 vm-web sshd[4256]: Invalid user admin from 10.10.10.99 port 61617",
+    "Dec 21 01:06:20 vm-web sshd[4256]: Connection closed by invalid user admin 10.10.10.99 port 61617 [preauth]",
+    "Dec 21 01:06:21 vm-web sshd[4257]: Invalid user admin from 10.10.10.99 port 61618",
+    "Dec 21 01:06:21 vm-web sshd[4257]: Connection closed by invalid user admin 10.10.10.99 port 61618 [preauth]",
+    "Dec 21 01:06:22 vm-web sshd[4258]: Invalid user admin from 10.10.10.99 port 61619",
+    "Dec 21 01:06:22 vm-web sshd[4258]: Connection closed by invalid user admin 10.10.10.99 port 61619 [preauth]"
+   ],
+   "expect": [
+    "101010"
+   ],
+   "expect_first_at": 15
+  },
+  {
+   "name": "8 failed passwords for a valid user from one source",
+   "origin": "synthetic: OpenSSH 'Failed password' line format (password login is disabled in the lab, so not observable live)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:07:10 vm-web sshd[4400]: Failed password for ops from 10.10.10.99 port 62100 ssh2",
+    "Dec 21 01:07:11 vm-web sshd[4401]: Failed password for ops from 10.10.10.99 port 62101 ssh2",
+    "Dec 21 01:07:12 vm-web sshd[4402]: Failed password for ops from 10.10.10.99 port 62102 ssh2",
+    "Dec 21 01:07:13 vm-web sshd[4403]: Failed password for ops from 10.10.10.99 port 62103 ssh2",
+    "Dec 21 01:07:14 vm-web sshd[4404]: Failed password for ops from 10.10.10.99 port 62104 ssh2",
+    "Dec 21 01:07:15 vm-web sshd[4405]: Failed password for ops from 10.10.10.99 port 62105 ssh2",
+    "Dec 21 01:07:16 vm-web sshd[4406]: Failed password for ops from 10.10.10.99 port 62106 ssh2",
+    "Dec 21 01:07:17 vm-web sshd[4407]: Failed password for ops from 10.10.10.99 port 62107 ssh2"
+   ],
+   "expect": [
+    "101011"
+   ],
+   "expect_first_at": 8
+  },
+  {
+   "name": "8 failed public-key authentications from one source",
+   "origin": "synthetic: OpenSSH 'Failed publickey' line format (logged at LogLevel VERBOSE; the lab runs INFO)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:08:10 vm-web sshd[4500]: Failed publickey for ops from 10.10.10.99 port 62200 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:11 vm-web sshd[4501]: Failed publickey for ops from 10.10.10.99 port 62201 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:12 vm-web sshd[4502]: Failed publickey for ops from 10.10.10.99 port 62202 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:13 vm-web sshd[4503]: Failed publickey for ops from 10.10.10.99 port 62203 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:14 vm-web sshd[4504]: Failed publickey for ops from 10.10.10.99 port 62204 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:15 vm-web sshd[4505]: Failed publickey for ops from 10.10.10.99 port 62205 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:16 vm-web sshd[4506]: Failed publickey for ops from 10.10.10.99 port 62206 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:08:17 vm-web sshd[4507]: Failed publickey for ops from 10.10.10.99 port 62207 ssh2: ED25519 SHA256:REDACTED"
+   ],
+   "expect": [
+    "101012"
+   ],
+   "expect_first_at": 8
+  },
+  {
+   "name": "8 attempts cycling through usernames (password spraying shape)",
+   "origin": "real: vm-web journald 2026-12-21 (one captured attempt; ports, pids and seconds varied per attempt)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:06:20 vm-web sshd[4239]: Invalid user admin from 10.10.10.99 port 61700",
+    "Dec 21 01:06:20 vm-web sshd[4239]: Connection closed by invalid user admin 10.10.10.99 port 61700 [preauth]",
+    "Dec 21 01:06:21 vm-web sshd[4240]: Invalid user root from 10.10.10.99 port 61701",
+    "Dec 21 01:06:21 vm-web sshd[4240]: Connection closed by invalid user root 10.10.10.99 port 61701 [preauth]",
+    "Dec 21 01:06:22 vm-web sshd[4241]: Invalid user ubuntu from 10.10.10.99 port 61702",
+    "Dec 21 01:06:22 vm-web sshd[4241]: Connection closed by invalid user ubuntu 10.10.10.99 port 61702 [preauth]",
+    "Dec 21 01:06:23 vm-web sshd[4242]: Invalid user test from 10.10.10.99 port 61703",
+    "Dec 21 01:06:23 vm-web sshd[4242]: Connection closed by invalid user test 10.10.10.99 port 61703 [preauth]",
+    "Dec 21 01:06:24 vm-web sshd[4243]: Invalid user oracle from 10.10.10.99 port 61704",
+    "Dec 21 01:06:24 vm-web sshd[4243]: Connection closed by invalid user oracle 10.10.10.99 port 61704 [preauth]",
+    "Dec 21 01:06:25 vm-web sshd[4244]: Invalid user git from 10.10.10.99 port 61705",
+    "Dec 21 01:06:25 vm-web sshd[4244]: Connection closed by invalid user git 10.10.10.99 port 61705 [preauth]",
+    "Dec 21 01:06:26 vm-web sshd[4245]: Invalid user postgres from 10.10.10.99 port 61706",
+    "Dec 21 01:06:26 vm-web sshd[4245]: Connection closed by invalid user postgres 10.10.10.99 port 61706 [preauth]",
+    "Dec 21 01:06:27 vm-web sshd[4246]: Invalid user deploy from 10.10.10.99 port 61707",
+    "Dec 21 01:06:27 vm-web sshd[4246]: Connection closed by invalid user deploy 10.10.10.99 port 61707 [preauth]"
+   ],
+   "expect": [
+    "101010"
+   ],
+   "expect_first_at": 15
+  }
+ ]
+}

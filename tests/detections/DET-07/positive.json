@@ -1,0 +1,385 @@
+{
+ "detection": "DET-07",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "K8s: workload SA binds itself to cluster-admin",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) with verb/objectRef/user/requestObject set to a ClusterRoleBinding create",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:shop",
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "clusterrolebindings",
+      "name": "pfa-dettest-escalation",
+      "apiGroup": "rbac.authorization.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "ClusterRoleBinding",
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "metadata": {
+       "name": "pfa-dettest-escalation"
+      },
+      "subjects": [
+       {
+        "kind": "ServiceAccount",
+        "name": "shop-api",
+        "namespace": "shop"
+       }
+      ],
+      "roleRef": {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "ClusterRole",
+       "name": "cluster-admin"
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101070"
+   ]
+  },
+  {
+   "name": "K8s: low-privilege SA tries to create a ClusterRoleBinding (403)",
+   "origin": "derived: real k3s audit record (logging-probe 403, 2026-12-21) with verb/objectRef set to a ClusterRoleBinding create",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "clusterrolebindings",
+      "name": "pfa-dettest-escalation",
+      "apiGroup": "rbac.authorization.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101071"
+   ]
+  },
+  {
+   "name": "Linux: sudo by a user who is not in sudoers",
+   "origin": "real: vm-web journald 2026-12-21",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 00:46:02 vm-web sudo[3962]: pfa-probe : user NOT in sudoers ; PWD=/home/pfa-probe ; USER=root ; COMMAND=/usr/bin/true"
+   ],
+   "expect": [
+    "101072"
+   ]
+  },
+  {
+   "name": "AWS: AdministratorAccess attached to a user",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "admin-equivalent managed policy",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "703ba4cf-7133-45a1-9a3f-7e3be2059442",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-05-16T03:02:01Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "AttachUserPolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "userName": "piper",
+       "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "4d3c1806-39e4-11e7-8ca5-891c3923b8ef",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2017-05-16T03:03:56Z"
+     }
+    }
+   ],
+   "expect": [
+    "101073"
+   ]
+  },
+  {
+   "name": "AWS: new default policy version (CreatePolicyVersion setAsDefault)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "classic IAM privilege-escalation path",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "31ff8a7a-8f60-4152-8acd-bca71327d572",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreatePolicyVersion",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "setAsDefault": true,
+       "policyArn": "arn:aws:iam::811596193553:policy/Level3",
+       "policyDocument": "{\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [\n        {\n            \"Effect\": \"Allow\",\n            \"Action\": [\n                \"s3:GetBucketLocation\",\n                \"s3:ListAllMyBuckets\"\n            ],\n            \"Resource\": \"arn:aws:s3:::level3-b5677c799b465420d8e7b0a6689a0bb0c4afbc9e.flaws.cloud\"\n        },\n        {\n            \"Effect\": \"Allow\",\n            \"Action\": [\n                \"s3:ListBucket\"\n            ],\n            \"Resource\": [\n                \"arn:aws:s3:::level3-b5677c799b465420d8e7b0a6689a0bb0c4afbc9e.flaws.cloud\"\n            ]\n        },\n        {\n            \"Effect\": \"Allow\",\n            \"Action\": [\n                \"s3:GetObject\"\n            ],\n            \"Resource\": [\n                \"arn:aws:s3:::level3-b5677c799b465420d8e7b0a6689a0bb0c4afbc9e.flaws.cloud/*\"\n            ]\n        }\n    ]\n}"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "ddeb0b24-f168-11e6-ba4b-a51b93003728",
+      "responseElements": {
+       "policyVersion": {
+        "isDefaultVersion": true,
+        "createDate": "Feb 12, 2017 9:18:58 PM",
+        "versionId": "v2"
+       }
+      },
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-12T21:18:58Z"
+     }
+    }
+   ],
+   "expect": [
+    "101074"
+   ]
+  },
+  {
+   "name": "AWS: role trust policy rewritten (UpdateAssumeRolePolicy)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "backdoor role trust",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "360e0db2-44b0-4fc8-9ca3-20305fdac3a6",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-05-26T16:12:49Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "UpdateAssumeRolePolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "policyDocument": "{\r\n  \"Version\": \"2008-10-17\",\r\n  \"Statement\": [\r\n    {\r\n      \"Sid\": \"\",\r\n      \"Effect\": \"Allow\",\r\n      \"Principal\": {\r\n        \"AWS\": [\r\n          \"arn:aws:iam::811596193553:user/SecurityMokey\"\r\n        ]\r\n      },\r\n      \"Action\": \"sts:AssumeRole\"\r\n    }\r\n  ]\r\n}",
+       "roleName": "SecurityMonkey"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "5068e7b6-4262-11e7-a9a4-493f4ec2738c",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2017-05-26T22:26:08Z"
+     }
+    }
+   ],
+   "expect": [
+    "101074"
+   ]
+  },
+  {
+   "name": "AWS: inline user policy denied (PutUserPolicy AccessDenied)",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "escalation attempt",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail01.json.gz",
+     "record": {
+      "userAgent": "Boto3/1.7.48 Python/3.5.3 Linux/4.9.0-7-amd64 Botocore/1.10.48",
+      "eventID": "f9c7323e-08e5-410b-9c93-fe687146af748",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/backup is not authorized to perform: iam:PutUserPolicy on resource: user flaws",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "82.247.92.218",
+      "eventName": "PutUserPolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "475a4fe5-ce4b-11e8-b8d6-a7951e68fc2c",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2018-10-12T18:18:55Z"
+     }
+    }
+   ],
+   "expect": [
+    "101075"
+   ]
+  },
+  {
+   "name": "AWS: AttachUserPolicy denied",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "escalation attempt; CloudTrail omits the policy",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.97 Python/2.7.13 Darwin/16.5.0 botocore/1.5.60",
+      "eventID": "e33d2828-72ea-40f0-b321-2da2be8d0b62",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: iam:AttachUserPolicy on resource: user Level6",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "7.205.33.204",
+      "eventName": "AttachUserPolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "requestID": "8eee78c1-5707-11e7-a674-687216b7eee",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2017-06-22T04:59:23Z"
+     }
+    }
+   ],
+   "expect": [
+    "101076"
+   ]
+  }
+ ]
+}

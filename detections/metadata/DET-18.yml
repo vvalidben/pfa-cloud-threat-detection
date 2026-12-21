@@ -22,7 +22,7 @@ key_fields: [srcip, abuseipdb.score, otx list match]
 logic: srcip in CDB list otx-ip OR AbuseIPDB confidence score >= 50 (public IPs only)
 decoder: built-in + custom integration
 wazuh:
-  rule_id: 100118
+  rule_id: 101180
   level: 12
 lab_precondition: 'AL-02: no public IPs in the lab'
 test_procedure: Inject test events containing a listed public IP via the test harness (clearly labelled)

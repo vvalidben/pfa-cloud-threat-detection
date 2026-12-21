@@ -1,0 +1,452 @@
+{
+ "detection": "DET-16",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "K8s: Fluent Bit DaemonSet patched (Helm upgrade by the operator)",
+   "origin": "real: k3s audit 2026-12-21 (Sprint 6 Fluent Bit filter change)",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "verb": "patch",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "daemonsets",
+      "namespace": "monitoring",
+      "name": "fluent-bit",
+      "apiGroup": "apps",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestObject": {
+      "spec": {
+       "template": {
+        "metadata": {
+         "annotations": {
+          "checksum/config": "5f2b1748f433b84fe378854eb64e8f70124bc7f1e8d5c6fc8ebd958de5a4195a"
+         }
+        },
+        "spec": {
+         "hostNetwork": false
+        }
+       }
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101162"
+   ]
+  },
+  {
+   "name": "K8s: low-privilege SA tries to delete the Falco DaemonSet (403)",
+   "origin": "derived: real k3s audit record (logging-probe 403) with verb delete on daemonsets monitoring/falco",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "delete",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "daemonsets",
+      "namespace": "monitoring",
+      "name": "falco",
+      "apiGroup": "apps",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101163"
+   ]
+  },
+  {
+   "name": "K8s: deletion of namespace monitoring",
+   "origin": "derived: real k3s audit record (logging-probe 403) with verb delete on namespace monitoring",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Metadata",
+     "auditID": "9bb61a59-d7a0-47cf-951c-ab13ab13f1a6",
+     "stage": "ResponseComplete",
+     "requestURI": "/api/v1/namespaces/security/secrets?limit=500",
+     "verb": "delete",
+     "user": {
+      "username": "system:serviceaccount:security:logging-probe",
+      "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:security",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "JTI=047b01dd-cd8c-4622-9a8b-29bbd67b273c"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "objectRef": {
+      "resource": "namespaces",
+      "name": "monitoring",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "status": "Failure",
+      "message": "secrets is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot list resource \"secrets\" in API group \"\" in the namespace \"security\"",
+      "reason": "Forbidden",
+      "details": {
+       "kind": "secrets"
+      },
+      "code": 403
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:36:58.669540Z",
+     "stageTimestamp": "2026-12-21T00:36:58.669864Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "forbid",
+      "authorization.k8s.io/reason": ""
+     }
+    }
+   ],
+   "expect": [
+    "101164"
+   ]
+  },
+  {
+   "name": "MinIO: server configuration changed",
+   "origin": "derived: real MinIO audit record (shop-api SetConfigKV 403) with status 200",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.160890048Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "SetConfigKV",
+      "status": "OK",
+      "statusCode": 200,
+      "rx": 1,
+      "tx": 201,
+      "txHeaders": 352,
+      "timeToFirstByte": "503124ns",
+      "timeToFirstByteInNS": "503124",
+      "timeToResponse": "511365ns",
+      "timeToResponseInNS": "511365"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED3C869BC",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/minio/admin/v3/set-config-kv",
+     "requestHost": "10.10.10.30:30900",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "1",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "201",
+      "Content-Type": "application/json",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED3C869BC",
+      "X-Content-Type-Options": "nosniff",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "101165"
+   ]
+  },
+  {
+   "name": "MinIO: workload key tries to change the configuration (403)",
+   "origin": "real: MinIO audit 2026-12-21",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-21T00:46:40.160890048Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "SetConfigKV",
+      "status": "Forbidden",
+      "statusCode": 403,
+      "rx": 1,
+      "tx": 201,
+      "txHeaders": 352,
+      "timeToFirstByte": "503124ns",
+      "timeToFirstByteInNS": "503124",
+      "timeToResponse": "511365ns",
+      "timeToResponseInNS": "511365"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F31E4ED3C869BC",
+     "userAgent": "pfa-dettest-proto",
+     "requestPath": "/minio/admin/v3/set-config-kv",
+     "requestHost": "10.10.10.30:30900",
+     "requestHeader": {
+      "Accept-Encoding": "identity",
+      "Authorization": "AWS4-HMAC-SHA256 Credential=REDACTED",
+      "Connection": "close",
+      "Content-Length": "1",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "pfa-dettest-proto",
+      "X-Amz-Content-Sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "X-Amz-Date": "20261221T004640Z"
+     },
+     "responseHeader": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "201",
+      "Content-Type": "application/json",
+      "Server": "MinIO",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Vary": "Origin,Accept-Encoding",
+      "X-Amz-Id-2": "dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8",
+      "X-Amz-Request-Id": "18F31E4ED3C869BC",
+      "X-Content-Type-Options": "nosniff",
+      "X-Xss-Protection": "1; mode=block"
+     },
+     "accessKey": "shop-api"
+    }
+   ],
+   "expect": [
+    "101166"
+   ]
+  },
+  {
+   "name": "AWS: CloudTrail trail deleted",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "logging disabled",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail16.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "8566b8b9-6e1f-4435-a524-990613c949",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "flaws",
+       "sessionContext": {
+        "sessionIssuer": {},
+        "webIdFederationData": {},
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2019-08-23T15:47:30Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "228.139.46.252",
+      "eventName": "DeleteTrail",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "name": "arn:aws:cloudtrail:us-west-2:811596193553:trail/cloudtrail"
+      },
+      "awsRegion": "us-west-2",
+      "readOnly": false,
+      "requestID": "f5ce5e5c-4e1f-4a34-8b35-fc5ee782bf80",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2019-08-23T15:48:50Z"
+     }
+    }
+   ],
+   "expect": [
+    "101160"
+   ]
+  },
+  {
+   "name": "AWS: StopLogging denied",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "attempt to stop the trail",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail02.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.16.168 Python/3.7.3rc1 Linux/4.19.0-kali3-amd64 botocore/1.12.158",
+      "eventID": "d8a978b6-8823-494b-96b5-7b4438feabcc",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: cloudtrail:StopLogging on resource: arn:aws:cloudtrail:us-east-1:745598359964:trail/summitroute-logs",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "2.251.2.5",
+      "eventName": "StopLogging",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-east-1",
+      "readOnly": false,
+      "requestID": "082cb6a5-4ca2-4aca-9a3e-09e36ed1547b",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2019-06-07T11:04:25Z"
+     }
+    }
+   ],
+   "expect": [
+    "101161"
+   ]
+  },
+  {
+   "name": "AWS: UpdateTrail denied",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "attempt to redirect the trail",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "aws-cli/1.11.118 Python/2.7.10 Darwin/16.6.0 botocore/1.5.81",
+      "eventID": "efaf94ce-8185-41b7-bb47-904267b7ae0d",
+      "errorMessage": "User: arn:aws:iam::811596193553:user/Level6 is not authorized to perform: cloudtrail:UpdateTrail on resource: arn:aws:cloudtrail:us-west-2:811596193553:trail/cloudtrail",
+      "userIdentity": {
+       "type": "IAMUser",
+       "principalId": "AIDADO2GQD0K8TEF7KW1V",
+       "arn": "arn:aws:iam::811596193553:user/Level6",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "Level6"
+      },
+      "eventType": "AwsApiCall",
+      "errorCode": "AccessDenied",
+      "sourceIPAddress": "9.95.19.14",
+      "eventName": "UpdateTrail",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": null,
+      "awsRegion": "us-west-2",
+      "requestID": "12a50f4a-7885-11e7-8892-e728c8df8ede",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-08-03T19:50:59Z"
+     }
+    }
+   ],
+   "expect": [
+    "101161"
+   ]
+  }
+ ]
+}

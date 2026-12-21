@@ -23,7 +23,7 @@ logic: Custom Falco rule on known miner process names or stratum arguments OR DN
   list mining-pools
 decoder: JSON + custom rules + CDB list
 wazuh:
-  rule_id: 100110
+  rule_id: 101100
   level: 13
 lab_precondition: V-04
 test_procedure: Deploy the in-repo miner simulator pod (xmrig-named process, bounded CPU, pool-domain lookup; no

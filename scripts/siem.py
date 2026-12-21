@@ -313,6 +313,14 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
         src, dst = f"/wazuh-config-mount/{rel}", f"/var/ossec/{rel}"
         script += (f"d=$(dirname {dst}); [ -d $d ] || mkdir -p $d; "
                    f"cmp -s {src} {dst} || {{ cp {src} {dst}; c=1; }}; chown {owner} {dst}; chmod {mode} {dst}; ")
+    # Detection rules (detections/rules/wazuh, mounted at /pfa-detections): copied as
+    # etc/rules/zz_pfa_det_<file> so they load after the pfa_*.xml rules they extend (Wazuh
+    # sorts rule files by name across directories); copies without a source are removed.
+    script += ("for s in /pfa-detections/DET-*.xml; do [ -f \"$s\" ] || continue; "
+               "d=/var/ossec/etc/rules/zz_pfa_det_$(basename $s); "
+               "cmp -s $s $d || { cp $s $d; c=1; }; chown wazuh:wazuh $d; chmod 660 $d; done; "
+               "for d in /var/ossec/etc/rules/zz_pfa_det_*.xml; do [ -f \"$d\" ] || continue; "
+               "[ -f /pfa-detections/${d##*/zz_pfa_det_} ] || { rm -f $d; c=1; }; done; ")
     script += ("for g in " + " ".join(AGENT_GROUPS) + "; do d=/var/ossec/etc/shared/$g; "
                '[ "$(stat -c %U $d)" = wazuh ] || c=1; chown wazuh:wazuh $d; chmod 770 $d; done; echo $c')
     changed = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", script], quiet=True).stdout.strip()

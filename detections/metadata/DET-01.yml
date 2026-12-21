@@ -1,31 +1,72 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-01
-name: SSH brute force
-status: planned
+name: Multiple failed authentication attempts
+status: validated
 priority: MUST
 track: local
 threats: [TM-02]
+description: >-
+  Eight or more failed SSH authentications from the same source IP within 120 seconds on any lab
+  node: password guessing against one account, password spraying across account names, or user
+  enumeration. Counted per failure family (non-existent user, failed password, other sshd
+  failure) because of a Wazuh engine constraint (see the rule file).
+severity: Medium
 attack:
-  techniques: [T1110.001]
+  version: "20.1"
+  techniques: [T1110.001, T1110.003]
   tactics: [Credential Access]
 log_sources:
   ids: [LS-01]
-  names: [Linux auth log]
+  names: [Linux auth log (sshd)]
 collection:
   producer: sshd on vm-bastion / vm-web / vm-k3s
-  path: journald or /var/log/auth.log
+  path: journald (unit ssh) or /var/log/auth.log
   transport: Wazuh agent -> 1514/tcp
   format: syslog
-key_fields: [srcip, dstuser, program_name]
-logic: At least 8 sshd authentication failures from the same srcip within 120 s (frequency rule over built-in sshd
-  failure rules)
+key_fields: [srcip, srcuser / dstuser, program_name (sshd), hostname, timestamp]
+logic: >-
+  Frequency correlation: 8 events of the same built-in sshd failure rule (5710 non-existent
+  user, 5760 failed password, 5716 other authentication failure) with the same srcip within
+  120 s; one alert per source per 120 s (ignore).
 decoder: built-in sshd
 wazuh:
-  rule_id: 100101
-  level: 10
-lab_precondition: V-01
-test_procedure: 'From vm-attacker: hydra -l devops -P small-wordlist ssh://10.10.10.10'
-false_positives: Operator typos (ops uses keys only); threshold tuned on the 24 h baseline
+  rule_id: 101010
+  level: 11
+  variants:
+    - {rule_id: 101010, level: 11, source: LS-01, summary: "8 x non-existent user (5710), same source, 120 s"}
+    - {rule_id: 101011, level: 11, source: LS-01, summary: "8 x failed password / keyboard-interactive (5760), same source, 120 s"}
+    - {rule_id: 101012, level: 11, source: LS-01, summary: "8 x other sshd authentication failure (5716), same source, 120 s"}
+lab_precondition: none (password login is disabled; the invalid-user path is observable live)
+test_procedure: python scripts/test_detections.py live --only DET-01 (9 SSH logins with a non-existent user from the host)
+false_positives: >-
+  A misconfigured automation retrying with a revoked key or an unknown user; an internal
+  vulnerability scanner. Operators log in with keys only, so typos do not reach 8 in 120 s.
+investigation:
+  - "Pivot on data.srcip: every authentication event from that source in the last 24 h (Discover, saved search 'SOC - Authentication failures')."
+  - "Was any login from that source SUCCESSFUL (rule 5715) after the failures? If yes, treat as a compromise (DET-02 scope) and escalate."
+  - "Which accounts were tried (data.srcuser / data.dstuser)? Existing accounts targeted = informed attacker; random names = scanner."
+  - "Is the source internal (10.10.10.0/24) or a known scanner? Check the asset inventory and the allow-list."
+  - "Same source against other nodes (agent.name)? Lateral movement or a sweep."
+response:
+  - "Block the source on the guest firewall (ufw deny from <srcip>) or at the hypervisor switch; record the change."
+  - "If an account was targeted repeatedly, confirm its key is intact and lock password login for it (already disabled lab-wide)."
+  - "If a login succeeded: isolate the node, rotate the account's keys, follow PB-02."
+  - "Close as benign only with the owner's confirmation (automation, scanner) and add an exclusion for that source if it recurs."
+tests:
+  positive:
+    - "8 invalid-user attempts from one source (real sshd lines): alert exactly at the 8th failure (logtest) and live from the host (9 attempts)"
+    - "8 failed passwords for a valid user (synthetic, password login disabled in the lab): 101011 at the 8th"
+    - "8 failed public-key authentications (synthetic): 101012 at the 8th"
+    - "8 attempts cycling through user names (spraying shape): 101010"
+  negative:
+    - "7 failures from one source (below the threshold), logtest and live (3 failures)"
+    - "8 failures from 8 different sources (no single brute-forcer)"
+    - "10 successful key logins of the administrator"
+validation:
+  date: "2026-12-21"
+  logtest: "7/7"
+  live: "2/2"
+  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
 playbook: PB-02

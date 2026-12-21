@@ -27,7 +27,7 @@ key_fields:
 logic: Pod create with privileged=true, hostPID=true or any hostPath volume, outside namespaces monitoring and kube-system
 decoder: JSON + custom rules
 wazuh:
-  rule_id: 100106
+  rule_id: 101060
   level: 12
 lab_precondition: V-03; V-04
 test_procedure: Stratus Red Team k8s.privilege-escalation.privileged-pod and k8s.privilege-escalation.hostpath-volume

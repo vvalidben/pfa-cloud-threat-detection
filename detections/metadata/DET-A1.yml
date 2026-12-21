@@ -1,9 +1,12 @@
 # Detection metadata: source of truth for this detection.
 # Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
 # Schema: detections/metadata/schema.json
+# Sprint 7: merged into DET-16, which covers the same behaviour on AWS (CloudTrail,
+# live track or LS-15 replay) and on the local private cloud in one detection.
 id: DET-A1
 name: CloudTrail logging stopped or modified
-status: optional
+status: deprecated
+superseded_by: DET-16
 priority: COULD
 track: aws
 threats: [TM-07]
@@ -22,7 +25,7 @@ key_fields: [aws.eventName, aws.userIdentity.arn, aws.sourceIPAddress]
 logic: eventName in (StopLogging, DeleteTrail, UpdateTrail, PutEventSelectors)
 decoder: built-in AWS
 wazuh:
-  rule_id: 100201
+  rule_id: null
   level: 13
 lab_precondition: PfaAttackSim role
 test_procedure: Stratus Red Team aws.defense-evasion.cloudtrail-stop

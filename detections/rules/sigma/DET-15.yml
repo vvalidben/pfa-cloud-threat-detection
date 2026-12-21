@@ -1,0 +1,98 @@
+# DET-15 Suspicious IAM activity - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-15.xml (101150-101159). Metadata: detections/metadata/DET-15.yml.
+title: AWS IAM Identity Or Credential Created
+id: 4e7f4700-0aaa-4a0b-acaf-6619e9776474
+status: test
+description: >-
+  DET-15 (AWS). A user, access key, console password, SSH key or service credential is created
+  (or a user added to a group) by an identity other than the approved admin role. Refused
+  attempts are reported too.
+references:
+  - https://attack.mitre.org/techniques/T1098/001/
+  - https://attack.mitre.org/techniques/T1136/003/
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1136.003
+  - attack.t1098.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateUser
+      - CreateAccessKey
+      - CreateLoginProfile
+      - UpdateLoginProfile
+      - UploadSSHPublicKey
+      - CreateServiceSpecificCredential
+      - AddUserToGroup
+  approved:
+    userIdentity.arn|contains: '/PfaLabAdmin'
+  condition: selection and not approved
+falsepositives:
+  - Onboarding done by hand instead of through the approved role
+level: medium
+---
+title: MinIO IAM Admin API Used
+id: ee875a9a-f10b-4a81-8c81-9c4e82984a5b
+status: test
+description: DET-15 (MinIO). User, service account or IAM import call on the MinIO admin API, allowed or refused.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1136.003
+  - attack.t1098.001
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.name:
+      - AddUser
+      - AddServiceAccount
+      - UpdateServiceAccount
+      - SetUserStatus
+      - ImportIAM
+      - AddTemporaryAccount
+  condition: selection
+falsepositives:
+  - Terraform creating the workload identities at deployment (planned change)
+level: medium
+---
+title: Kubernetes ServiceAccount Token Minted By Non-System Identity
+id: e90b7ed8-09ce-473b-be22-ef917e0ec4f9
+status: test
+description: >-
+  DET-15 (K8s). A token for a ServiceAccount is requested by an identity other than the
+  kubelet and the controllers (the cloud equivalent of creating an access key).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1098.001
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: serviceaccounts
+    objectRef.subresource: token
+    verb: create
+  system:
+    - user.username|startswith:
+        - 'system:node:'
+        - 'system:serviceaccount:kube-system:'
+    - user.username: 'system:kube-controller-manager'
+  verifier_probe:
+    user.username: 'system:admin'
+    objectRef.namespace: security
+    objectRef.name: logging-probe
+  condition: selection and not system and not verifier_probe
+falsepositives:
+  - An operator issuing a short-lived token for debugging
+level: medium

@@ -137,6 +137,7 @@ python -I scripts/replay-cloudtrail.py --limit 2000 --verify
 - maps `pfa-viewer`;
 - creates the agent groups;
 - **syncs the mounted configuration into `/var/ossec`**, because the image copies it only when the container is created (a restart kept stale rules: defect 2 in §8);
+- installs the detection rules (`detections/rules/wazuh/DET-xx.xml`, mounted at `/pfa-detections`) as `etc/rules/zz_pfa_det_DET-xx.xml`, and removes copies whose source is gone (Sprint 7; the name sets the load order, defect 12);
 - fixes owners and modes;
 - prunes old manager files;
 - restarts the manager only when something changed.
@@ -184,6 +185,8 @@ The lab stays in **run mode** (no Internet): the agent package is copied from `C
 | 8 | Verifier: no packet sent, read as "blocked" | Random source port not bindable on Windows (in use / excluded range), error swallowed | Bind errors now raise and the verifier retries another port (unit-tested) |
 | 9 | Re-running Sprint 4 roles failed offline | `apt update_cache` in run mode | Install only when the package is missing (`package_facts`) |
 | 10 | Falco alerts missing from the index (2026-12-21), the manager had raised them | Dynamic mapping: MinIO audit `tags` (object) and Falco `tags` (strings) share `data.tags`; the first of the day fixes the type, Filebeat drops the other (HTTP 400 `mapper_parsing_exception`) | Fluent Bit renames MinIO's field to `minio_tags`; template `pfa-alerts-overrides` pins `data.tags` to keyword; the day's index reindexed. Details: [dashboard-guide.md §4](dashboard-guide.md#4-data-quality-work-done-for-the-dashboards-sprint-6) |
+| 11 | Replayed public-bucket alert missing from the index (2026-12-21, Sprint 7 live test) | AWS writes a policy `Principal` as `"*"` or `{"AWS":"*"}`; the first of the day fixes the mapping, the other is rejected (HTTP 400) | `pfa-alerts-overrides` stores `data.aws.requestParameters.bucketPolicy` without indexing it; the day's index rebuilt (23 099 docs, Filebeat paused with SIGSTOP: `s6-svc -d` stops the whole container) |
+| 12 | Detection rules for K8s and MinIO ignored at load ("Signature ID 100140 not found") | Wazuh sorts rule files by file name across all rule directories: `DET-xx.xml` loaded before `pfa_*.xml` | detections installed as `zz_pfa_det_DET-xx.xml` by `bootstrap` ([detection-engineering.md](detection-engineering.md) F2) |
 
 ### Follow-up items done on 2026-12-17
 

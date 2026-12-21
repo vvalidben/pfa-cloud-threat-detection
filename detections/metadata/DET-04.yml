@@ -22,7 +22,7 @@ key_fields: [file path, changed attributes, auid, exe]
 logic: FIM modification of authorized_keys or sudoers; audit read of a watched kubeconfig by a non-ops process
 decoder: built-in syscheck + audit
 wazuh:
-  rule_id: 100104
+  rule_id: 101040
   level: 10
 lab_precondition: V-02; V-03
 test_procedure: echo '<key>' >> ~/.ssh/authorized_keys; cat ~/.kube/config on vm-bastion

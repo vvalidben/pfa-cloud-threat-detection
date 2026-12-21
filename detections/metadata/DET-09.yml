@@ -22,7 +22,7 @@ key_fields: [rule, priority, output_fields.container.id, k8s.ns.name, k8s.pod.na
 logic: Falco rule 'Terminal shell in container' (default ruleset) mapped to a Wazuh rule
 decoder: JSON + custom rules
 wazuh:
-  rule_id: 100109
+  rule_id: 101090
   level: 10
 lab_precondition: —
 test_procedure: kubectl exec -it into any shop pod and run sh

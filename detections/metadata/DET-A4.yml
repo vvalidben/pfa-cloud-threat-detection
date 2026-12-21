@@ -1,9 +1,12 @@
 # Detection metadata: source of truth for this detection.
 # Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
 # Schema: detections/metadata/schema.json
+# Sprint 7: merged into DET-12, which covers the same behaviour on AWS (CloudTrail,
+# live track or LS-15 replay) and on the local private cloud in one detection.
 id: DET-A4
 name: Bucket made public or shared with another account
-status: optional
+status: deprecated
+superseded_by: DET-12
 priority: COULD
 track: aws
 threats: [TM-03, TM-06]
@@ -22,7 +25,7 @@ key_fields: [aws.eventName, requestParameters.bucketName, requestParameters.poli
 logic: PutBucketPolicy, PutBucketAcl or DeletePublicAccessBlock on lab-data
 decoder: built-in AWS + custom
 wazuh:
-  rule_id: 100204
+  rule_id: null
   level: 12
 lab_precondition: /lab/dev-bob
 test_procedure: Stratus Red Team aws.exfiltration.s3-backdoor-bucket-policy

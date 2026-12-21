@@ -26,7 +26,7 @@ logic: At least 5 auth failures in 60 s from the same host, OR successful login 
   a host outside the pod CIDR
 decoder: JSON + custom decoder
 wazuh:
-  rule_id: 100120
+  rule_id: 101200
   level: 10
 lab_precondition: V-07
 test_procedure: hydra -l readonly -P small-wordlist postgres://10.10.10.30:30432 from vm-attacker

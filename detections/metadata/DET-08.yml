@@ -27,7 +27,7 @@ logic: user is a ServiceAccount and verb in (get, list, watch) on secrets or con
   differs from the SA namespace or is cluster-wide
 decoder: JSON + custom rules
 wazuh:
-  rule_id: 100108
+  rule_id: 101080
   level: 12
 lab_precondition: V-03; V-05
 test_procedure: Stratus Red Team k8s.credential-access.dump-secrets; kubectl --token <ci-runner> get cm shop-legacy-config

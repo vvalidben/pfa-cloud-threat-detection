@@ -1,0 +1,165 @@
+# DET-07 Unauthorized privilege escalation - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-07.xml (101070-101078). Metadata: detections/metadata/DET-07.yml.
+title: Kubernetes Privileged Role Bound By Non-Admin Identity
+id: ae6079d9-812a-4d85-88b8-5667bc903084
+status: test
+description: >-
+  DET-07 (K8s). A RoleBinding or ClusterRoleBinding to cluster-admin, admin or edit is created
+  by an identity that is not an approved administrator or the control plane.
+references:
+  - https://attack.mitre.org/techniques/T1098/006/
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1098.006
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource:
+      - clusterrolebindings
+      - rolebindings
+    verb:
+      - create
+      - update
+    responseStatus.code|startswith: '2'
+    requestObject.roleRef.name:
+      - cluster-admin
+      - admin
+      - edit
+  approved:
+    - user.username:
+        - 'system:admin'
+        - 'system:kube-controller-manager'
+        - 'system:apiserver'
+    - user.username|startswith: 'system:serviceaccount:kube-system:'
+  condition: selection and not approved
+falsepositives:
+  - A new administrator identity not yet added to the approved list
+level: high
+---
+title: Kubernetes RBAC Write Denied
+id: b1fb7fd2-1ad7-48da-8f80-c8875de842c4
+status: test
+description: DET-07 (K8s). Any write to roles or bindings refused with HTTP 403 - an escalation attempt.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.t1098.006
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource:
+      - clusterrolebindings
+      - rolebindings
+      - clusterroles
+      - roles
+    verb:
+      - create
+      - update
+      - patch
+      - delete
+      - bind
+      - escalate
+    responseStatus.code: 403
+  condition: selection
+falsepositives:
+  - A deployment tool running with a too-narrow ServiceAccount (fix its RBAC)
+level: medium
+---
+title: Sudo By User Not In Sudoers
+id: 6bb68451-ebf4-4495-bdae-e5f412d205a2
+status: test
+description: DET-07 (Linux). A user who is not in sudoers tried to run a command as root.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  keywords:
+    - 'user NOT in sudoers'
+  condition: keywords
+falsepositives:
+  - A new team member whose sudo access is not provisioned yet
+level: medium
+---
+title: AWS Administrator-Equivalent Policy Attached
+id: 787ea30b-0884-4102-a86a-898647ace785
+status: test
+description: DET-07 (AWS). AdministratorAccess, IAMFullAccess or PowerUserAccess attached outside the approved admin role.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - AttachUserPolicy
+      - AttachRolePolicy
+      - AttachGroupPolicy
+    requestParameters.policyArn|endswith:
+      - '/AdministratorAccess'
+      - '/IAMFullAccess'
+      - '/PowerUserAccess'
+  approved:
+    userIdentity.arn|contains: '/PfaLabAdmin'
+  condition: selection and not approved
+falsepositives:
+  - Break-glass procedure (documented change)
+level: high
+---
+title: AWS IAM Policy Rewritten Or Escalation Denied
+id: 5fc23bff-91da-42b5-b24d-ce775bf043c0
+status: test
+description: >-
+  DET-07 (AWS). A policy version made default, an inline policy written, or a role trust
+  policy changed outside the approved admin role; or any IAM policy change refused.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  rewrite:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreatePolicyVersion
+      - SetDefaultPolicyVersion
+      - PutUserPolicy
+      - PutRolePolicy
+      - PutGroupPolicy
+      - UpdateAssumeRolePolicy
+  attach:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - AttachUserPolicy
+      - AttachRolePolicy
+      - AttachGroupPolicy
+  denied:
+    errorCode|exists: true
+  approved:
+    userIdentity.arn|contains: '/PfaLabAdmin'
+  condition: (rewrite and not approved) or (attach and denied)
+falsepositives:
+  - Infrastructure-as-code pipelines using an identity other than PfaLabAdmin
+level: high

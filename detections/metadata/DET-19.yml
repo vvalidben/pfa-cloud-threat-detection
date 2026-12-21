@@ -22,7 +22,7 @@ key_fields: [responseStatus.code = 403, user.username, api.statusCode = 403, acc
 logic: At least 10 HTTP 403 responses for the same identity within 60 s
 decoder: JSON + custom rules
 wazuh:
-  rule_id: 100119
+  rule_id: 101190
   level: 10
 lab_precondition: V-03
 test_procedure: kubectl auth can-i --list and get across all namespaces with a low-privilege token; mc ls with an

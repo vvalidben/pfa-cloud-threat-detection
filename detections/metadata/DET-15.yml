@@ -1,35 +1,82 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-15
-name: New access key or service account created
-status: planned
+name: Suspicious IAM activity
+status: validated
 priority: MUST
-track: local
+track: local+aws
 threats: [TM-01]
+description: >-
+  An identity outside the approved administrators creates, or tries to create, an identity or a
+  credential: an AWS IAM user, access key, console password, SSH key or service credential; a
+  MinIO user or service account; a Kubernetes ServiceAccount token. This is the persistence
+  step that follows most cloud account compromises. Privilege grants are DET-07.
+severity: Medium
 attack:
-  techniques: [T1098.001, T1136.003]
+  version: "20.1"
+  techniques: [T1136.003, T1098.001]
   tactics: [Persistence]
 log_sources:
-  ids: [LS-10, LS-06]
-  names: [MinIO audit log, Kubernetes API audit log]
+  ids: [LS-14, LS-15, LS-10, LS-06]
+  names: [AWS CloudTrail, CloudTrail dataset replay, MinIO audit log, Kubernetes API audit log]
 collection:
-  producer: MinIO admin API; kube-apiserver
-  path: /var/log/pfa/minio-audit.json; audit.log
-  transport: Wazuh agent on vm-k3s -> 1514/tcp
+  producer: AWS CloudTrail; MinIO admin API (audit webhook); kube-apiserver (k3s)
+  path: S3 trail bucket or /var/pfa/replay/cloudtrail-replay.json; /var/log/pfa/minio-audit.json; /var/lib/rancher/k3s/server/logs/audit.log
+  transport: aws-s3 wodle or manager localfile (replay); Wazuh agent on vm-k3s -> 1514/tcp
   format: JSON
 key_fields:
-- api.name (AddServiceAccount / AddUser)
-- accessKey
-- objectRef.resource=serviceaccounts/token
-- user.username
-logic: MinIO admin user/service-account creation by a non-operator key, or a K8s token request for a SA by a different
-  identity
-decoder: JSON + custom decoder
+  - "AWS: eventName, requestParameters.userName, userIdentity.arn, errorCode, sourceIPAddress"
+  - "MinIO: api.name, api.statusCode, accessKey, userAgent"
+  - "K8s: objectRef.resource=serviceaccounts, objectRef.subresource=token, objectRef.namespace/name, verb, responseStatus.code, user.username"
+logic: >-
+  AWS: CreateUser | CreateAccessKey | CreateLoginProfile | UpdateLoginProfile | UploadSSHPublicKey |
+  CreateServiceSpecificCredential | AddUserToGroup, except by the PfaLabAdmin role; errorCode =
+  attempt. MinIO: AddUser | AddServiceAccount | UpdateServiceAccount | SetUserStatus | ImportIAM |
+  AddTemporaryAccount, 2xx or 4xx. K8s: create serviceaccounts/token by an identity other than
+  the kubelet, the controllers and kube-system, except the verifier's own probe token; 403 = attempt.
+decoder: built-in AWS base 80200; PFA MinIO base 100140; PFA K8s audit base 100110
 wazuh:
-  rule_id: 100115
+  rule_id: 101150
   level: 10
-lab_precondition: V-06; V-03
-test_procedure: mc admin user svcacct add lab dev-alice; Stratus k8s.persistence.create-token
-false_positives: Terraform-managed identities (operator excluded)
+  variants:
+    - {rule_id: 101150, level: 10, source: LS-14, summary: "AWS IAM identity / credential created"}
+    - {rule_id: 101151, level: 10, source: LS-14, summary: "AWS IAM identity / credential creation refused"}
+    - {rule_id: 101152, level: 10, source: LS-10, summary: "MinIO IAM admin API call succeeded"}
+    - {rule_id: 101153, level: 10, source: LS-10, summary: "MinIO IAM admin API call refused"}
+    - {rule_id: 101154, level: 10, source: LS-06, summary: "K8s ServiceAccount token minted by a non-system identity"}
+    - {rule_id: 101155, level: 10, source: LS-06, summary: "K8s ServiceAccount token request refused"}
+    - {rule_id: 101158, level: 0, source: LS-14, summary: "expected: change by the approved PfaLabAdmin role"}
+    - {rule_id: 101159, level: 0, source: LS-06, summary: "expected: verifier probe token (system:admin -> security/logging-probe)"}
+lab_precondition: none for the tests (workload keys are refused; the successful K8s token is short-lived and discarded)
+test_procedure: python scripts/test_detections.py live --only DET-15
+false_positives: >-
+  Onboarding or key rotation done by hand instead of through the approved role; Terraform
+  creating the MinIO workload identities at deployment (planned change); an operator issuing a
+  short-lived token for debugging.
+investigation:
+  - "Who created what for whom (userIdentity.arn -> requestParameters.userName; accessKey; user.username -> objectRef.name)?"
+  - "Is the caller creating a credential for ANOTHER identity (classic backdoor) or for itself?"
+  - "Was it planned (onboarding ticket, Terraform run)? Operators use PfaLabAdmin / system:admin."
+  - "What did the new credential do afterwards (CloudTrail by accessKeyId; MinIO by accessKey; K8s by the ServiceAccount)?"
+  - "For refused attempts: the same identity's other denied calls (enumeration) and how it obtained its credential."
+response:
+  - "Deactivate / delete the created credential (aws iam update-access-key --status Inactive; mc admin user disable; delete and recreate the ServiceAccount to invalidate its tokens)."
+  - "Disable the identity that created it if it is not an administrator, and rotate its own credentials."
+  - "Review the actions taken with the new credential; follow PB-01."
+tests:
+  positive:
+    - "MinIO live: workload key shop-api calls AddUser -> 403 (101153)"
+    - "K8s live: low-privilege probe SA requests a token for another SA -> 403 (101155); operator mints a 10-minute token for security/default (101154)"
+    - "AWS (real flaws.cloud records, replayed live): CreateUser, CreateLoginProfile, CreateAccessKey for another user, refused CreateAccessKey"
+    - "MinIO: AddUser succeeded (derived from a real record), logtest"
+  negative:
+    - "K8s: the verifier's own probe token (101159, level 0)"
+    - "K8s: kubelet token request at pod start (100162, level 0)"
+    - "MinIO: bucket listing by the administrator"
+validation:
+  date: "2026-12-21"
+  logtest: "11/11"
+  live: "7/7"
+  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
 playbook: PB-01

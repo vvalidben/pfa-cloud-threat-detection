@@ -668,7 +668,7 @@ flowchart TD
 | 13-15 | Critical | n8n: TheHive case + Telegram + **automatic containment** if the playbook allows it |
 
 ### 7.2 Rule conventions
-- Custom rule IDs **100100-100399** (Wazuh reserves 100000+ for users): DET-xx → `1001xx` (e.g. DET-07 → 100107), AWS DET-Ax → `1002xx`, enrichment and helper rules `1003xx`.
+- Custom rule IDs (Wazuh reserves 100000+ for users): ingestion, visibility and tuning rules **100100-100199** (`config/siem/wazuh/rules/`); detections **101000-101999**, one block of ten per detection: DET-NN → `1010NN0`-`1010NN9` (e.g. DET-07 → 101070-101079), AWS DET-An → `1019n0`-`1019n9`. Revised in Sprint 7: the first plan (`1001xx`) collided with the Sprint 4-6 ingestion rules ([detection-engineering.md](detection-engineering.md) F1).
 - Every rule carries `<mitre><id>Txxxx</id></mitre>`, a `pfa_det` group tag, and a description that starts with the DET ID.
 - Layout per detection: `detections/metadata/DET-xx.yml` (source of truth), `detections/rules/sigma/DET-xx.yml`, `detections/rules/wazuh/DET-xx.xml`, `tests/detections/DET-xx/{positive,negative}.*` (see `detections/README.md`).
 

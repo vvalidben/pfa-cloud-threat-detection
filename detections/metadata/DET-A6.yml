@@ -22,7 +22,7 @@ key_fields: [aws.eventName, requestParameters.withDecryption, userIdentity.arn]
 logic: At least 5 GetParameter(s) with withDecryption = true for the same identity within 60 s
 decoder: built-in AWS + custom
 wazuh:
-  rule_id: 100206
+  rule_id: 101960
   level: 12
 lab_precondition: SSM standard parameters
 test_procedure: Stratus Red Team aws.credential-access.ssm-retrieve-securestring-parameters

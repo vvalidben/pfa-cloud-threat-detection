@@ -1,34 +1,84 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-16
-name: Logging or monitoring disabled
-status: planned
+name: Cloud audit logging disabled or modified
+status: validated
 priority: MUST
-track: local
+track: local+aws
 threats: [TM-07]
+description: >-
+  A component that records or ships audit evidence is stopped, deleted or reconfigured, or
+  someone tries to: AWS CloudTrail (and Config, flow logs, GuardDuty), the Kubernetes logging
+  pipeline (Falco and Fluent Bit in namespace monitoring), or the MinIO server configuration
+  that holds its audit webhook. No identity is excluded: every change must match a planned one.
+severity: High
 attack:
-  techniques: [T1562.001, T1562.008]
-  tactics: [Defense Evasion]
+  version: "20.1"
+  techniques: [T1685.002, T1685]
+  tactics: [Defense Impairment]
+  legacy_techniques: [T1562.008, T1562.001]
 log_sources:
-  ids: [LS-06, LS-10, LS-12]
-  names: [Kubernetes API audit log, MinIO audit log, Wazuh agent status]
+  ids: [LS-14, LS-15, LS-06, LS-10]
+  names: [AWS CloudTrail, CloudTrail dataset replay, Kubernetes API audit log, MinIO audit log]
 collection:
-  producer: kube-apiserver; MinIO admin API; Wazuh manager
-  path: audit.log; minio-audit.json; manager internal
-  transport: Wazuh agent / manager
-  format: JSON; Wazuh
+  producer: AWS CloudTrail; kube-apiserver (k3s); MinIO admin API (audit webhook)
+  path: S3 trail bucket or /var/pfa/replay/cloudtrail-replay.json; /var/lib/rancher/k3s/server/logs/audit.log; /var/log/pfa/minio-audit.json
+  transport: aws-s3 wodle or manager localfile (replay); Wazuh agent on vm-k3s -> 1514/tcp
+  format: JSON
 key_fields:
-- objectRef (daemonsets in ns monitoring) verb delete/patch
-- MinIO admin config set audit_webhook
-- agent disconnected/stopped events
-logic: Delete/patch of monitoring DaemonSets OR MinIO audit config change OR agent disconnected (built-in 504/506)
-  outside maintenance windows
-decoder: JSON + custom + built-in
+  - "AWS: eventName, requestParameters.name, errorCode, userIdentity.arn, sourceIPAddress"
+  - "K8s: objectRef.namespace, objectRef.resource, objectRef.name, objectRef.subresource, verb, responseStatus.code, user.username"
+  - "MinIO: api.name, api.statusCode, accessKey, userAgent"
+logic: >-
+  AWS: StopLogging | DeleteTrail | UpdateTrail | PutEventSelectors | PutInsightSelectors |
+  DeleteEventDataStore | StopEventDataStoreIngestion | Stop/DeleteConfigurationRecorder |
+  DeleteDeliveryChannel | DeleteFlowLogs | DeleteDetector, any outcome. K8s: update / patch /
+  delete of a DaemonSet, Deployment, StatefulSet or ConfigMap in namespace monitoring (not a
+  status write, not the controllers), or deletion of the namespace; 403 = attempt. MinIO:
+  SetConfigKV | DelConfigKV | SetConfig | Restore/ClearConfigHistoryKV, any outcome.
+decoder: built-in AWS base 80200 (these event names are NOT in Wazuh's aws-eventnames list); PFA bases 100110, 100140
 wazuh:
-  rule_id: 100116
-  level: 13
-lab_precondition: V-08
-test_procedure: kubectl delete ds falco -n monitoring (as escalated identity); systemctl stop wazuh-agent on vm-bastion
-false_positives: Planned upgrades (maintenance flag in n8n)
+  rule_id: 101160
+  level: 12
+  variants:
+    - {rule_id: 101160, level: 12, source: LS-14, summary: "AWS logging stopped, deleted or reconfigured"}
+    - {rule_id: 101161, level: 12, source: LS-14, summary: "AWS logging change refused"}
+    - {rule_id: 101162, level: 12, source: LS-06, summary: "K8s logging workload or ConfigMap changed/deleted"}
+    - {rule_id: 101163, level: 12, source: LS-06, summary: "K8s logging workload change refused (403)"}
+    - {rule_id: 101164, level: 12, source: LS-06, summary: "K8s namespace monitoring deleted"}
+    - {rule_id: 101165, level: 12, source: LS-10, summary: "MinIO server configuration changed"}
+    - {rule_id: 101166, level: 12, source: LS-10, summary: "MinIO configuration change refused"}
+    - {rule_id: 101167, level: 0, source: LS-06, summary: "expected: status (subresource) writes in monitoring"}
+lab_precondition: none for the tests (the annotation is removed at once; destructive calls are refused or server-side dry runs)
+test_procedure: python scripts/test_detections.py live --only DET-16
+false_positives: >-
+  Planned upgrades of Falco / Fluent Bit (Helm via Terraform, as on 2026-12-21 for the Sprint 6
+  filter), planned trail or MinIO configuration maintenance. Each must match a change record;
+  the alert is the record that the change happened.
+investigation:
+  - "What changed (eventName / verb + objectRef / api.name), by whom, from where, allowed or refused?"
+  - "Is logging still flowing? SIEM Infrastructure Health dashboard: source freshness of LS-06/07/10 and the 'Ingestion stalled' monitor; aws cloudtrail get-trail-status."
+  - "Does it match a planned change (Terraform/Helm run, change log)?"
+  - "If not planned: what did the same identity do just before and after (the gap is what the attacker wanted hidden)?"
+response:
+  - "Restore logging first: re-apply Terraform/Helm for the monitoring namespace, StartLogging / recreate the trail, restore the MinIO audit_webhook settings."
+  - "Quantify the blind window (last event before, first after) and review other sources for that window."
+  - "Disable the identity that made an unplanned change; follow PB-04."
+tests:
+  positive:
+    - "K8s live: operator annotates the Fluent Bit DaemonSet (101162), annotation removed at once"
+    - "K8s live: low-privilege probe SA tries to delete the Falco DaemonSet (server-side dry run) -> 403 (101163)"
+    - "MinIO live: workload key tries SetConfigKV 'audit_webhook enable=off' -> 403 (101166)"
+    - "AWS (real flaws.cloud records, replayed live): DeleteTrail, refused StopLogging, refused UpdateTrail"
+    - "K8s: namespace monitoring deleted; MinIO configuration changed (derived from real records), logtest"
+  negative:
+    - "K8s live: application Deployment shop/shop-api annotated (not logging)"
+    - "K8s: DaemonSet status writes by the controller and by the operator"
+    - "AWS (real records, replayed live): CreateTrail and StartLogging (no alert; processing proven by a later record)"
+validation:
+  date: "2026-12-21"
+  logtest: "13/13"
+  live: "9/9"
+  evidence: reports/raw/detection-tests-*-20261221T*.json (git-ignored); docs/detection-engineering.md
 playbook: PB-04 (optional) / manual

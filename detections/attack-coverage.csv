@@ -1,0 +1,34 @@
+technique_id,technique_name,tactics,legacy_ids,threats,coverage,validated_detections,planned_detections,wazuh_rule_ids,log_sources
+T1046,Network Service Discovery,Discovery,,TM-04,planned,,DET-17,,
+T1059.004,Command and Scripting Interpreter: Unix Shell,Execution,,TM-05,planned,,DET-09,,
+T1069,Permission Groups Discovery,Discovery,,TM-04,planned,,DET-19,,
+T1071,Application Layer Protocol,Command and Control,,,planned,,DET-18,,
+T1078,Valid Accounts,"Defense Impairment, Persistence, Privilege Escalation, Initial Access",,TM-02,planned,,DET-02; DET-20,,
+T1078.004,Valid Accounts: Cloud Accounts,"Defense Impairment, Persistence, Privilege Escalation, Initial Access",,TM-01; TM-04; TM-06,planned,,DET-14,,
+T1087,Account Discovery,Discovery,,,planned,,DET-19,,
+T1087.004,Account Discovery: Cloud Account,Discovery,,TM-04,planned,,DET-A5,,
+T1098,Account Manipulation,"Persistence, Privilege Escalation",,,planned,,DET-03,,
+T1098.001,Account Manipulation: Additional Cloud Credentials,"Persistence, Privilege Escalation",,TM-01,validated,DET-15,,101150; 101151; 101152; 101153; 101154; 101155,LS-06; LS-10; LS-14; LS-15
+T1098.003,Account Manipulation: Additional Cloud Roles,"Persistence, Privilege Escalation",,,validated,DET-07,,101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-06; LS-14; LS-15
+T1098.004,Account Manipulation: SSH Authorized Keys,"Persistence, Privilege Escalation",,,planned,,DET-04,,
+T1098.006,Account Manipulation: Additional Container Cluster Roles,"Persistence, Privilege Escalation",,,validated,DET-07,,101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-06; LS-14; LS-15
+T1110,Brute Force,Credential Access,,,planned,,DET-20,,
+T1110.001,Brute Force: Password Guessing,Credential Access,,TM-02,validated,DET-01,DET-02,101010; 101011; 101012,LS-01
+T1110.003,Brute Force: Password Spraying,Credential Access,,,validated,DET-01,,101010; 101011; 101012,LS-01
+T1136.001,Create Account: Local Account,Persistence,,TM-01,planned,,DET-03,,
+T1136.003,Create Account: Cloud Account,Persistence,,,validated,DET-15,,101150; 101151; 101152; 101153; 101154; 101155,LS-06; LS-10; LS-14; LS-15
+T1496.001,Resource Hijacking: Compute Hijacking,Impact,,TM-05,planned,,DET-10,,
+T1530,Data from Cloud Storage,Collection,,TM-03; TM-06,validated,DET-12,DET-13,101120; 101121; 101122; 101123; 101124; 101125,LS-10; LS-14; LS-15
+T1537,Transfer Data to Cloud Account,Exfiltration,,TM-06,gap,,,,
+T1548.003,Abuse Elevation Control Mechanism: Sudo and Sudo Caching,Privilege Escalation,,,validated,DET-07,,101070; 101071; 101072; 101073; 101074; 101075; 101076,LS-01; LS-06; LS-14; LS-15
+T1552.001,Unsecured Credentials: Credentials In Files,Credential Access,,TM-02,planned,,DET-04,,
+T1552.007,Unsecured Credentials: Container API,Credential Access,,TM-02,planned,,DET-08,,
+T1555.006,Credentials from Password Stores: Cloud Secrets Management Stores,Credential Access,,TM-02,planned,,DET-A6,,
+T1580,Cloud Infrastructure Discovery,Discovery,,TM-04,planned,,DET-A5,,
+T1609,Container Administration Command,Execution,,TM-04,planned,,DET-05; DET-09,,
+T1610,Deploy Container,Execution,,TM-05,planned,,DET-06,,
+T1611,Escape to Host,Privilege Escalation,,TM-05,planned,,DET-06; DET-11,,
+T1613,Container and Resource Discovery,Discovery,,TM-04,planned,,DET-19,,
+T1685,Disable or Modify Tools,Defense Impairment,T1562.001,TM-07,validated,DET-16,DET-21,101160; 101161; 101162; 101163; 101164; 101165; 101166,LS-06; LS-10; LS-14; LS-15
+T1685.002,Disable or Modify Tools: Disable or Modify Cloud Log,Defense Impairment,T1562.008,TM-07,validated,DET-16,,101160; 101161; 101162; 101163; 101164; 101165; 101166,LS-06; LS-10; LS-14; LS-15
+T1685.006,Disable or Modify Tools: Clear Linux or Mac System Logs,Defense Impairment,T1070.002,TM-07,gap,,,,

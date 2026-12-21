@@ -1,0 +1,57 @@
+# DET-01 Multiple failed authentication attempts - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-01.xml (101010-101012). Metadata: detections/metadata/DET-01.yml.
+title: SSH Authentication Failure
+id: a1c2b7de-2444-4661-8fee-94f8e12ed180
+name: pfa_det01_ssh_auth_failure
+status: test
+description: >-
+  One failed SSH authentication (non-existent user, failed password, failed public key).
+  Not an alert on its own: base event of the DET-01 correlation below.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+  - attack.t1110.003
+logsource:
+  product: linux
+  service: sshd
+detection:
+  keywords:
+    - 'Invalid user '
+    - 'Failed password for '
+    - 'Failed keyboard-interactive'
+    - 'Failed publickey for '
+  condition: keywords
+falsepositives:
+  - Single operator typos (one event is not an alert)
+level: informational
+---
+title: Multiple Failed Authentication Attempts From One Source
+id: 823f4ca3-12d1-4ef6-b27a-581073d1514b
+status: test
+description: >-
+  DET-01. At least 8 failed SSH authentications from the same source IP within 120 seconds:
+  password guessing, password spraying across user names or user enumeration. The Wazuh
+  implementation counts each failure family separately (engine constraint, see the XML).
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+  - attack.t1110.003
+correlation:
+  type: event_count
+  rules:
+    - pfa_det01_ssh_auth_failure
+  group-by:
+    - srcip
+  timespan: 2m
+  condition:
+    gte: 8
+falsepositives:
+  - A misconfigured automation retrying with a revoked key
+  - An internal vulnerability scanner (allow-list its source IP)
+level: medium

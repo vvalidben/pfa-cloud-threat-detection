@@ -4,7 +4,7 @@ Alert notifications (Sprint 6). Setup and test: [docs/notification-setup.md](../
 
 ```
 channels.json   OpenSearch Notifications: SMTP sender (Mailpit, lab) + "PFA SOC e-mail" channel
-monitors.json   7 OpenSearch Alerting query monitors on wazuh-alerts-*
+monitors.json   8 OpenSearch Alerting query monitors on wazuh-alerts-* (incl. "Detection rule fired", Sprint 7)
                 (severity, auth failures, K8s privileged activity, storage, Falco,
                  agent disconnected, ingestion stalled)
 ```

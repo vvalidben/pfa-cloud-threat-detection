@@ -1,0 +1,93 @@
+<!--
+  DET-12 Public cloud storage exposure (Sprint 7). Spec: detections/rules/sigma/DET-12.yml,
+  metadata: detections/metadata/DET-12.yml, tests: tests/detections/DET-12/.
+    101120  MinIO: bucket policy set on a bucket outside the public allow-list
+    101121  MinIO: same call denied (attempt)
+    101122  AWS: bucket policy granting Principal "*"
+    101123  AWS: bucket or object ACL granting AllUsers / AuthenticatedUsers (or a public canned ACL)
+    101124  AWS: S3 Block Public Access removed (bucket or account)
+    101125  AWS: any of the above denied (attempt)
+  MinIO's audit record does not carry the policy document, so 101120 fires on every policy
+  change outside the allow-list and the analyst reads the policy (playbook). CloudTrail does
+  carry it, so the AWS rules only fire when the grant is public.
+  Public allow-list: shop-public-assets (designed to serve public assets).
+-->
+<group name="pfa_det,det_12,storage_exposure,">
+
+  <!-- MinIO (LS-10): children of 100140, above the visibility rules 100141-100143 -->
+  <rule id="101120" level="12">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^PutBucketPolicy$</field>
+    <field name="api.statusCode">^2\d\d$</field>
+    <field name="api.bucket" negate="yes">^shop-public-assets$</field>
+    <description>DET-12 Public cloud storage exposure: bucket policy set on $(api.bucket) by key $(accessKey) (bucket not in the public allow-list)</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,config_change,</group>
+  </rule>
+
+  <rule id="101121" level="10">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^PutBucketPolicy$</field>
+    <field name="api.statusCode">^4\d\d$</field>
+    <description>DET-12 Attempt to change a bucket policy denied: $(api.bucket) by key $(accessKey) -> $(api.statusCode)</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,access_denied,</group>
+  </rule>
+
+  <!-- AWS CloudTrail (LS-14 live track / LS-15 replay). Policies and ACLs are matched in the
+       raw record (compact JSON from the aws-s3 wodle and the replay). -->
+  <rule id="101122" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^PutBucketPolicy$</field>
+    <regex type="pcre2">"Principal"\s*:\s*(\{\s*"AWS"\s*:\s*)?(\[\s*)?"\*"</regex>
+    <options>no_full_log</options>
+    <description>DET-12 Public cloud storage exposure: bucket policy on $(aws.requestParameters.bucketName) grants Principal * (by $(aws.userIdentity.arn))</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101123" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^PutBucketAcl$|^PutObjectAcl$</field>
+    <regex type="pcre2">acs\.amazonaws\.com/groups/global/(AllUsers|AuthenticatedUsers)|"x-amz-acl"\s*:\s*\[?\s*"(public-read|public-read-write|authenticated-read)"</regex>
+    <options>no_full_log</options>
+    <description>DET-12 Public cloud storage exposure: $(aws.eventName) on $(aws.requestParameters.bucketName) grants public access (by $(aws.userIdentity.arn))</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101124" level="12">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^DeletePublicAccessBlock$|^DeleteAccountPublicAccessBlock$|^DeleteBucketPublicAccessBlock$</field>
+    <options>no_full_log</options>
+    <description>DET-12 Public cloud storage exposure: Block Public Access removed ($(aws.eventName) $(aws.requestParameters.bucketName)) by $(aws.userIdentity.arn)</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <rule id="101125" level="10">
+    <!-- child of the three AWS rules: a negated field never matches a missing errorCode -->
+    <if_sid>101122, 101123, 101124</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-12 Attempt to expose cloud storage denied: $(aws.eventName) on $(aws.requestParameters.bucketName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+</group>

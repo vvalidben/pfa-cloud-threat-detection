@@ -1,0 +1,68 @@
+# DET-12 Public cloud storage exposure - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-12.xml (101120-101125). Metadata: detections/metadata/DET-12.yml.
+title: MinIO Bucket Policy Changed Outside Public Allow-List
+id: 011d6c5b-c980-4e0f-b5ef-1c89acee1a92
+status: test
+description: >-
+  DET-12 (MinIO). A bucket policy is set on a bucket that is not designed to be public. The
+  MinIO audit record does not include the policy document: the analyst reads the policy.
+  A refused attempt is also reported.
+references:
+  - https://attack.mitre.org/techniques/T1530/
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.collection
+  - attack.t1530
+logsource:
+  product: minio
+  service: audit
+detection:
+  selection:
+    api.name: PutBucketPolicy
+  public_allowlist:
+    api.bucket: shop-public-assets
+  condition: selection and not public_allowlist
+falsepositives:
+  - A private bucket policy (for example restricting access to one user) set by an administrator
+level: high
+---
+title: AWS S3 Bucket Made Public
+id: 259fb75e-372c-4d0e-a799-06a8ace3da2e
+status: test
+description: >-
+  DET-12 (AWS). A bucket policy granting Principal "*", a bucket or object ACL granting
+  AllUsers or AuthenticatedUsers, or S3 Block Public Access removed. Refused attempts included.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.collection
+  - attack.t1530
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  policy:
+    eventName: PutBucketPolicy
+    requestParameters.bucketPolicy.Statement.Principal:
+      - '*'
+      - '{"AWS":"*"}'
+  acl:
+    eventName:
+      - PutBucketAcl
+      - PutObjectAcl
+  acl_public:
+    - '|all':
+        - 'acs.amazonaws.com/groups/global/AllUsers'
+    - 'acs.amazonaws.com/groups/global/AuthenticatedUsers'
+    - '"x-amz-acl":"public-read'
+    - '"x-amz-acl":"authenticated-read'
+  bpa:
+    eventName:
+      - DeletePublicAccessBlock
+      - DeleteAccountPublicAccessBlock
+      - DeleteBucketPublicAccessBlock
+  condition: policy or (acl and acl_public) or bpa
+falsepositives:
+  - A bucket intentionally serving public content (allow-list it by name)
+level: high

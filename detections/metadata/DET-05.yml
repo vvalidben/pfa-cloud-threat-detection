@@ -22,7 +22,7 @@ key_fields: [verb, objectRef.resource, objectRef.subresource, objectRef.namespac
 logic: objectRef.subresource in (exec, attach) and user.username not in break-glass admin list
 decoder: JSON + custom rules
 wazuh:
-  rule_id: 100105
+  rule_id: 101050
   level: 10
 lab_precondition: V-03 (after escalation)
 test_procedure: kubectl --token <stolen> exec -it deploy/shop-api -n shop -- sh

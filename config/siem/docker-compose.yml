@@ -71,6 +71,10 @@ services:
       - ./wazuh/rules/pfa_workload_rules.xml:/wazuh-config-mount/etc/rules/pfa_workload_rules.xml:ro
       - ./wazuh/rules/pfa_tuning_rules.xml:/wazuh-config-mount/etc/rules/pfa_tuning_rules.xml:ro
       - ./wazuh/decoders/pfa_decoders.xml:/wazuh-config-mount/etc/decoders/pfa_decoders.xml:ro
+      # Sprint 7 detection rules (detections/rules/wazuh/DET-xx.xml): synced by siem.py
+      # bootstrap into etc/rules/zz_pfa_det_DET-xx.xml. Wazuh sorts rule files by NAME across
+      # all rule directories, and detections must load after their parents (pfa_*.xml).
+      - ../../detections/rules/wazuh:/pfa-detections:ro
       - ./.runtime/authd.pass:/wazuh-config-mount/etc/authd.pass:ro
       - ../agents/groups/lab-linux/agent.conf:/wazuh-config-mount/etc/shared/lab-linux/agent.conf:ro
       - ../agents/groups/web-sensor/agent.conf:/wazuh-config-mount/etc/shared/web-sensor/agent.conf:ro

@@ -1,0 +1,329 @@
+{
+ "detection": "DET-16",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "K8s: DaemonSet status update by its controller",
+   "origin": "derived: real k3s audit record (DaemonSet patch) with subresource status by daemon-set-controller",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "verb": "patch",
+     "user": {
+      "username": "system:serviceaccount:kube-system:daemon-set-controller",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "daemonsets",
+      "namespace": "monitoring",
+      "name": "fluent-bit",
+      "apiGroup": "apps",
+      "apiVersion": "v1",
+      "subresource": "status"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestObject": {
+      "spec": {
+       "template": {
+        "metadata": {
+         "annotations": {
+          "checksum/config": "5f2b1748f433b84fe378854eb64e8f70124bc7f1e8d5c6fc8ebd958de5a4195a"
+         }
+        },
+        "spec": {
+         "hostNetwork": false
+        }
+       }
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "100110"
+   ]
+  },
+  {
+   "name": "K8s: DaemonSet status write by the operator",
+   "origin": "derived: real k3s audit record (DaemonSet patch) with subresource status",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "verb": "patch",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "daemonsets",
+      "namespace": "monitoring",
+      "name": "fluent-bit",
+      "apiGroup": "apps",
+      "apiVersion": "v1",
+      "subresource": "status"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestObject": {
+      "spec": {
+       "template": {
+        "metadata": {
+         "annotations": {
+          "checksum/config": "5f2b1748f433b84fe378854eb64e8f70124bc7f1e8d5c6fc8ebd958de5a4195a"
+         }
+        },
+        "spec": {
+         "hostNetwork": false
+        }
+       }
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "101167"
+   ]
+  },
+  {
+   "name": "K8s: application Deployment patched (not logging)",
+   "origin": "derived: real k3s audit record (DaemonSet patch) moved to deployments shop/shop-api",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/apps/v1/namespaces/monitoring/daemonsets/fluent-bit?fieldManager=terraform-provider-helm_v3.3.0_x5.exe",
+     "verb": "patch",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "extra": {
+       "authentication.kubernetes.io/credential-id": [
+        "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+       ]
+      }
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "deployments",
+      "namespace": "shop",
+      "name": "shop-api",
+      "apiGroup": "apps",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 200
+     },
+     "requestObject": {
+      "spec": {
+       "template": {
+        "metadata": {
+         "annotations": {
+          "checksum/config": "5f2b1748f433b84fe378854eb64e8f70124bc7f1e8d5c6fc8ebd958de5a4195a"
+         }
+        },
+        "spec": {
+         "hostNetwork": false
+        }
+       }
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "100116"
+   ]
+  },
+  {
+   "name": "AWS: CloudTrail trail created",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "logging enabled, not disabled",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "85475f09-add7-48e5-80a5-3199f6a45937",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "CreateTrail",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "enableLogFileValidation": true,
+       "name": "cloudtrail",
+       "kmsKeyId": "",
+       "s3KeyPrefix": "cloudtrail",
+       "isMultiRegionTrail": true,
+       "s3BucketName": "flaws-logs"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "4f62bf67-f15e-11e6-8336-cb92c6b3924a",
+      "responseElements": {
+       "s3BucketName": "flaws-logs",
+       "includeGlobalServiceEvents": true,
+       "logFileValidationEnabled": true,
+       "name": "cloudtrail",
+       "trailARN": "arn:aws:cloudtrail:us-west-2:811596193553:trail/cloudtrail",
+       "s3KeyPrefix": "cloudtrail",
+       "isMultiRegionTrail": true
+      },
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:03:25Z"
+     }
+    }
+   ],
+   "expect": [
+    "80200",
+    "80202"
+   ],
+   "live": "silent",
+   "note": "not in Wazuh's aws-eventnames list: stays at the level-0 base rule, so no alert is indexed (live check: no DET alert, processing proven by a later record)"
+  },
+  {
+   "name": "AWS: StartLogging",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "logging resumed",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "d184113-6f9c-4340-9c9d-b456636ba3d5",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "false",
+         "creationDate": "2017-02-12T19:57:05Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "StartLogging",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "name": "cloudtrail"
+      },
+      "awsRegion": "us-west-2",
+      "requestID": "37936dad-f15e-11e6-8336-cb92c6b3924a",
+      "responseElements": null,
+      "eventVersion": "1.05",
+      "eventTime": "2017-02-12T20:03:25Z"
+     }
+    }
+   ],
+   "expect": [
+    "80200",
+    "80202"
+   ],
+   "live": "silent",
+   "note": "not in Wazuh's aws-eventnames list: stays at the level-0 base rule, so no alert is indexed (live check: no DET alert, processing proven by a later record)"
+  }
+ ]
+}

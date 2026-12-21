@@ -22,7 +22,7 @@ key_fields: [user.name, group, auid, exe]
 logic: useradd, or usermod/gpasswd adding to sudo/adm, by any auid other than the ops account during build mode
 decoder: built-in adduser + audit
 wazuh:
-  rule_id: 100103
+  rule_id: 101030
   level: 10
 lab_precondition: V-02
 test_procedure: 'On vm-bastion as devops: sudo useradd -m -G sudo backup2'

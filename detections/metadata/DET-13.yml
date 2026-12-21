@@ -22,7 +22,7 @@ key_fields: [api.name, accessKey (or anonymous), remotehost, api.bucket]
 logic: At least 50 GetObject from the same accessKey or anonymous principal within 60 s
 decoder: JSON + custom decoder
 wazuh:
-  rule_id: 100113
+  rule_id: 101130
   level: 12
 lab_precondition: V-05; V-06
 test_procedure: mc mirror lab/shop-invoices ./loot from vm-attacker

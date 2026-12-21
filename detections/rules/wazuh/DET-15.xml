@@ -1,0 +1,121 @@
+<!--
+  DET-15 Suspicious IAM activity (Sprint 7). Spec: detections/rules/sigma/DET-15.yml,
+  metadata: detections/metadata/DET-15.yml, tests: tests/detections/DET-15/.
+  An identity outside the approved administrators creates (or tries to create) an identity or a
+  credential: the persistence step that follows most cloud account compromises.
+    101150  AWS: IAM user / access key / login profile / SSH key / service credential created
+    101151  AWS: same calls denied (attempt)
+    101152  MinIO: IAM admin API (user, service account, status, IAM import) succeeded
+    101153  MinIO: same calls denied (a workload key probing the admin API)
+    101154  K8s: ServiceAccount token minted by a non-system identity
+    101155  K8s: same request denied
+    101158  expected: the approved AWS administrator role PfaLabAdmin, level 0
+    101159  expected: the logging verifier's own probe token (system:admin -> security/logging-probe), level 0
+  Privilege grants (policies, role bindings) are DET-07; this detection is about identities and
+  credentials. AWS rules hang under 80200, not 80202 (event-name list).
+-->
+<group name="pfa_det,det_15,iam,">
+
+  <!-- AWS CloudTrail (LS-14 live track / LS-15 replay) -->
+  <rule id="101150" level="10">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^CreateUser$|^CreateAccessKey$|^CreateLoginProfile$|^UpdateLoginProfile$|^UploadSSHPublicKey$|^CreateServiceSpecificCredential$|^AddUserToGroup$</field>
+    <options>no_full_log</options>
+    <description>DET-15 Suspicious IAM activity: $(aws.eventName) for $(aws.requestParameters.userName) by $(aws.userIdentity.arn) from $(aws.sourceIPAddress)</description>
+    <mitre>
+      <id>T1136.003</id>
+      <id>T1098.001</id>
+    </mitre>
+    <group>aws_cloudtrail,</group>
+  </rule>
+
+  <!-- Children of 101150 (a negated field never matches a missing field, so outcome and
+       exclusions are children that override the parent). -->
+  <rule id="101151" level="10">
+    <if_sid>101150</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>DET-15 Suspicious IAM activity denied: $(aws.eventName) by $(aws.userIdentity.arn) -> $(aws.errorCode)</description>
+    <mitre>
+      <id>T1136.003</id>
+      <id>T1098.001</id>
+    </mitre>
+    <group>aws_cloudtrail,access_denied,</group>
+  </rule>
+
+  <rule id="101158" level="0">
+    <if_sid>101150</if_sid>
+    <field name="aws.userIdentity.arn">:role/PfaLabAdmin$|:assumed-role/PfaLabAdmin/</field>
+    <description>Expected: IAM change by the approved lab administrator role (PfaLabAdmin)</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+  <!-- MinIO (LS-10): children of the MinIO audit base 100140, above the visibility rules
+       100141-100143 (level 3); groups kept for the storage dashboard and monitors. -->
+  <rule id="101152" level="10">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^AddUser$|^AddServiceAccount$|^UpdateServiceAccount$|^SetUserStatus$|^ImportIAM$|^AddTemporaryAccount$</field>
+    <field name="api.statusCode">^2\d\d$</field>
+    <description>DET-15 Suspicious IAM activity: MinIO $(api.name) by key $(accessKey) ($(userAgent))</description>
+    <mitre>
+      <id>T1136.003</id>
+      <id>T1098.001</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,config_change,</group>
+  </rule>
+
+  <rule id="101153" level="10">
+    <if_sid>100140</if_sid>
+    <field name="api.name">^AddUser$|^AddServiceAccount$|^UpdateServiceAccount$|^SetUserStatus$|^ImportIAM$|^AddTemporaryAccount$</field>
+    <field name="api.statusCode">^4\d\d$</field>
+    <description>DET-15 Suspicious IAM activity denied: MinIO $(api.name) by key $(accessKey) -> $(api.statusCode)</description>
+    <mitre>
+      <id>T1136.003</id>
+      <id>T1098.001</id>
+    </mitre>
+    <group>pfa_ls10,minio_audit,access_denied,</group>
+  </rule>
+
+  <!-- Kubernetes (LS-06): token requests (serviceaccounts/token) are made by the kubelet and
+       the controllers at every pod start (tuning 100162 keeps those at level 0); any other
+       identity minting a token is the K8s equivalent of CreateAccessKey. -->
+  <rule id="101154" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^serviceaccounts$</field>
+    <field name="objectRef.subresource">^token$</field>
+    <field name="verb">^create$</field>
+    <field name="responseStatus.code">^2\d\d$</field>
+    <field name="user.username" negate="yes">^system:node:|^system:kube-controller-manager$|^system:serviceaccount:kube-system:</field>
+    <description>DET-15 Suspicious IAM activity: token for ServiceAccount $(objectRef.namespace)/$(objectRef.name) minted by $(user.username)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,</group>
+  </rule>
+
+  <rule id="101155" level="10">
+    <if_sid>100110</if_sid>
+    <field name="objectRef.resource">^serviceaccounts$</field>
+    <field name="objectRef.subresource">^token$</field>
+    <field name="verb">^create$</field>
+    <field name="responseStatus.code">^403$</field>
+    <description>DET-15 Suspicious IAM activity denied: token for ServiceAccount $(objectRef.namespace)/$(objectRef.name) requested by $(user.username) -> 403</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+    <group>pfa_ls06,k8s_audit,access_denied,</group>
+  </rule>
+
+  <!-- Expected: scripts/verify-cloud-logging.py issues a 10-minute token for its own probe
+       ServiceAccount at every run, as the break-glass identity. Exactly that pair only. -->
+  <rule id="101159" level="0">
+    <if_sid>101154</if_sid>
+    <field name="user.username">^system:admin$</field>
+    <field name="objectRef.namespace">^security$</field>
+    <field name="objectRef.name">^logging-probe$</field>
+    <description>Expected: logging verifier probe token (security/logging-probe) issued by system:admin</description>
+    <group>pfa_expected,</group>
+  </rule>
+
+</group>

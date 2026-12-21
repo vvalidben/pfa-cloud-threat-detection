@@ -31,6 +31,7 @@ wazuh-alerts-*  --(query monitor, every 2-5 min)-->  trigger (Painless on hit co
 | Monitor | Every | Window | Condition | Severity | Throttle | Dashboard link |
 |---|---|---|---|---|---|---|
 | High severity alert | 2 min | 5 min | `rule.level >= 12`, ≥ 1 hit | 1 | 10 min | Threat |
+| Detection rule fired (DET-xx) (Sprint 7) | 2 min | 5 min | `rule.groups: pfa_det` and `rule.level >= 10`, ≥ 1 hit | 2 | 10 min | Threat |
 | Authentication failure burst | 5 min | 10 min | auth failed / refused groups, ≥ 5 hits | 2 | 15 min | Authentication |
 | Kubernetes privileged activity | 2 min | 5 min | `pod_exec`, `rbac_change`, `secret_access` | 2 | 10 min | IAM |
 | Storage access denied / config change | 5 min | 10 min | `minio_audit` + (`access_denied` or `config_change`) | 2 | 15 min | Storage |
@@ -63,6 +64,8 @@ Investigate: https://127.0.0.1:8443/app/dashboards#/view/pfa-d-iam
 That first real e-mail revealed a tuning gap. All 13 events were ServiceAccount **token requests** (`subresource: token`, every pod start), not RBAC changes. Rule 100162 now drops only those, while creating or changing a ServiceAccount still alerts. It was tested with `wazuh-logtest` on the real line.
 
 ---
+
+Sprint 7 test of the detection monitor: the final live detection run (2026-12-21 01:52 UTC) produced the e-mail *[PFA SOC] PFA - Detection rule fired (DET-xx) (29 events)* at 01:54:12 ([detection-engineering.md §3](detection-engineering.md#3-how-the-rules-were-tested)).
 
 ## 3. Deploy
 

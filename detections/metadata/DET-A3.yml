@@ -1,9 +1,12 @@
 # Detection metadata: source of truth for this detection.
 # Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
 # Schema: detections/metadata/schema.json
+# Sprint 7: merged into DET-07, which covers the same behaviour on AWS (CloudTrail,
+# live track or LS-15 replay) and on the local private cloud in one detection.
 id: DET-A3
 name: Administrator policy attached
-status: optional
+status: deprecated
+superseded_by: DET-07
 priority: COULD
 track: aws
 threats: [TM-01]
@@ -23,7 +26,7 @@ logic: AttachUserPolicy/AttachRolePolicy with AdministratorAccess, or Put*Policy
   *
 decoder: built-in AWS + custom
 wazuh:
-  rule_id: 100203
+  rule_id: null
   level: 13
 lab_precondition: /lab/dev-bob
 test_procedure: Stratus Red Team aws.persistence.iam-create-admin-user

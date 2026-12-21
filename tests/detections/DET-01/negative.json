@@ -1,0 +1,87 @@
+{
+ "detection": "DET-01",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "7 failures from one source (below the threshold)",
+   "origin": "real: vm-web journald 2026-12-21 (one captured attempt; ports, pids and seconds varied per attempt)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:06:15 vm-web sshd[4239]: Invalid user admin from 10.10.10.99 port 61800",
+    "Dec 21 01:06:15 vm-web sshd[4239]: Connection closed by invalid user admin 10.10.10.99 port 61800 [preauth]",
+    "Dec 21 01:06:16 vm-web sshd[4240]: Invalid user admin from 10.10.10.99 port 61801",
+    "Dec 21 01:06:16 vm-web sshd[4240]: Connection closed by invalid user admin 10.10.10.99 port 61801 [preauth]",
+    "Dec 21 01:06:17 vm-web sshd[4241]: Invalid user admin from 10.10.10.99 port 61802",
+    "Dec 21 01:06:17 vm-web sshd[4241]: Connection closed by invalid user admin 10.10.10.99 port 61802 [preauth]",
+    "Dec 21 01:06:18 vm-web sshd[4242]: Invalid user admin from 10.10.10.99 port 61803",
+    "Dec 21 01:06:18 vm-web sshd[4242]: Connection closed by invalid user admin 10.10.10.99 port 61803 [preauth]",
+    "Dec 21 01:06:19 vm-web sshd[4243]: Invalid user admin from 10.10.10.99 port 61804",
+    "Dec 21 01:06:19 vm-web sshd[4243]: Connection closed by invalid user admin 10.10.10.99 port 61804 [preauth]",
+    "Dec 21 01:06:20 vm-web sshd[4244]: Invalid user admin from 10.10.10.99 port 61805",
+    "Dec 21 01:06:20 vm-web sshd[4244]: Connection closed by invalid user admin 10.10.10.99 port 61805 [preauth]",
+    "Dec 21 01:06:21 vm-web sshd[4245]: Invalid user admin from 10.10.10.99 port 61806",
+    "Dec 21 01:06:21 vm-web sshd[4245]: Connection closed by invalid user admin 10.10.10.99 port 61806 [preauth]"
+   ],
+   "expect": [
+    "5710",
+    "5722",
+    "5700"
+   ]
+  },
+  {
+   "name": "8 failures from 8 different sources (distributed, not one brute-forcer)",
+   "origin": "real: vm-web journald 2026-12-21 (one captured attempt; ports, pids and seconds varied per attempt)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:06:15 vm-web sshd[4239]: Invalid user admin from 10.10.10.90 port 61900",
+    "Dec 21 01:06:15 vm-web sshd[4239]: Connection closed by invalid user admin 10.10.10.90 port 61900 [preauth]",
+    "Dec 21 01:06:16 vm-web sshd[4240]: Invalid user admin from 10.10.10.91 port 61901",
+    "Dec 21 01:06:16 vm-web sshd[4240]: Connection closed by invalid user admin 10.10.10.91 port 61901 [preauth]",
+    "Dec 21 01:06:17 vm-web sshd[4241]: Invalid user admin from 10.10.10.92 port 61902",
+    "Dec 21 01:06:17 vm-web sshd[4241]: Connection closed by invalid user admin 10.10.10.92 port 61902 [preauth]",
+    "Dec 21 01:06:18 vm-web sshd[4242]: Invalid user admin from 10.10.10.93 port 61903",
+    "Dec 21 01:06:18 vm-web sshd[4242]: Connection closed by invalid user admin 10.10.10.93 port 61903 [preauth]",
+    "Dec 21 01:06:19 vm-web sshd[4243]: Invalid user admin from 10.10.10.94 port 61904",
+    "Dec 21 01:06:19 vm-web sshd[4243]: Connection closed by invalid user admin 10.10.10.94 port 61904 [preauth]",
+    "Dec 21 01:06:20 vm-web sshd[4244]: Invalid user admin from 10.10.10.95 port 61905",
+    "Dec 21 01:06:20 vm-web sshd[4244]: Connection closed by invalid user admin 10.10.10.95 port 61905 [preauth]",
+    "Dec 21 01:06:21 vm-web sshd[4245]: Invalid user admin from 10.10.10.96 port 61906",
+    "Dec 21 01:06:21 vm-web sshd[4245]: Connection closed by invalid user admin 10.10.10.96 port 61906 [preauth]",
+    "Dec 21 01:06:22 vm-web sshd[4246]: Invalid user admin from 10.10.10.97 port 61907",
+    "Dec 21 01:06:22 vm-web sshd[4246]: Connection closed by invalid user admin 10.10.10.97 port 61907 [preauth]"
+   ],
+   "expect": [
+    "5710",
+    "5722",
+    "5700"
+   ]
+  },
+  {
+   "name": "successful key logins of the administrator",
+   "origin": "real: vm-web journald 2026-12-21 (key fingerprint redacted)",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 01:06:18 vm-web sshd[4241]: Accepted publickey for ops from 10.10.10.1 port 61614 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:19 vm-web sshd[4242]: Accepted publickey for ops from 10.10.10.1 port 61615 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:20 vm-web sshd[4243]: Accepted publickey for ops from 10.10.10.1 port 61616 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:21 vm-web sshd[4244]: Accepted publickey for ops from 10.10.10.1 port 61617 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:22 vm-web sshd[4245]: Accepted publickey for ops from 10.10.10.1 port 61618 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:23 vm-web sshd[4246]: Accepted publickey for ops from 10.10.10.1 port 61619 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:24 vm-web sshd[4247]: Accepted publickey for ops from 10.10.10.1 port 61620 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:25 vm-web sshd[4248]: Accepted publickey for ops from 10.10.10.1 port 61621 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:26 vm-web sshd[4249]: Accepted publickey for ops from 10.10.10.1 port 61622 ssh2: ED25519 SHA256:REDACTED",
+    "Dec 21 01:06:27 vm-web sshd[4250]: Accepted publickey for ops from 10.10.10.1 port 61623 ssh2: ED25519 SHA256:REDACTED"
+   ],
+   "expect": [
+    "5715"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,256 @@
+{
+ "detection": "DET-07",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "K8s: approved administrator binds cluster-admin",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) with verb/objectRef/user/requestObject set to a ClusterRoleBinding create (user system:admin)",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create",
+     "verb": "create",
+     "user": {
+      "username": "system:admin",
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "clusterrolebindings",
+      "name": "pfa-dettest-escalation",
+      "apiGroup": "rbac.authorization.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "ClusterRoleBinding",
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "metadata": {
+       "name": "pfa-dettest-escalation"
+      },
+      "subjects": [
+       {
+        "kind": "ServiceAccount",
+        "name": "shop-api",
+        "namespace": "shop"
+       }
+      ],
+      "roleRef": {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "ClusterRole",
+       "name": "cluster-admin"
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "100113"
+   ]
+  },
+  {
+   "name": "K8s: workload SA bound to the read-only role view",
+   "origin": "derived: real k3s audit record (DaemonSet patch, 2026-12-21) with verb/objectRef/user/requestObject set to a ClusterRoleBinding create (roleRef view)",
+   "source": "LS-06",
+   "log_format": "json",
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "events": [
+    {
+     "kind": "Event",
+     "apiVersion": "audit.k8s.io/v1",
+     "level": "Request",
+     "auditID": "11070352-dc68-47a5-b488-803925b408bf",
+     "stage": "ResponseComplete",
+     "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create",
+     "verb": "create",
+     "user": {
+      "username": "system:serviceaccount:shop:shop-api",
+      "groups": [
+       "system:serviceaccounts",
+       "system:serviceaccounts:shop",
+       "system:authenticated"
+      ]
+     },
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "userAgent": "Go-http-client/2.0",
+     "objectRef": {
+      "resource": "clusterrolebindings",
+      "name": "pfa-dettest-escalation",
+      "apiGroup": "rbac.authorization.k8s.io",
+      "apiVersion": "v1"
+     },
+     "responseStatus": {
+      "metadata": {},
+      "code": 201
+     },
+     "requestObject": {
+      "kind": "ClusterRoleBinding",
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "metadata": {
+       "name": "pfa-dettest-escalation"
+      },
+      "subjects": [
+       {
+        "kind": "ServiceAccount",
+        "name": "shop-api",
+        "namespace": "shop"
+       }
+      ],
+      "roleRef": {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "ClusterRole",
+       "name": "view"
+      }
+     },
+     "requestReceivedTimestamp": "2026-12-21T00:30:31.068119Z",
+     "stageTimestamp": "2026-12-21T00:30:31.071140Z",
+     "annotations": {
+      "authorization.k8s.io/decision": "allow",
+      "authorization.k8s.io/reason": "",
+      "pod-security.kubernetes.io/audit-violations": "would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"fluent-bit\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"fluent-bit\" must set securityContext.capabilities.drop=[\"ALL\"]), restricted volume types (volumes \"varlog\", \"varlibdockercontainers\", \"etcmachineid\" use restricted volume type \"hostPath\"), runAsNonRoot != true (pod or container \"fluent-bit\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"fluent-bit\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+     }
+    }
+   ],
+   "expect": [
+    "100113"
+   ]
+  },
+  {
+   "name": "Linux: sudo by the administrator",
+   "origin": "real: vm-web journald 2026-12-21",
+   "source": "LS-01",
+   "log_format": "syslog",
+   "location": "journald",
+   "events": [
+    "Dec 21 00:45:53 vm-web sudo[3901]:      ops : PWD=/home/ops ; USER=root ; COMMAND=/usr/bin/journalctl -t sudo --since -1min --no-pager"
+   ],
+   "expect": [
+    "5402",
+    "5403"
+   ]
+  },
+  {
+   "name": "AWS: SecurityAudit (read-only) attached to a user",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "read-only managed policy",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail00.json.gz",
+     "record": {
+      "userAgent": "console.amazonaws.com",
+      "eventID": "493585ee3-d69a-4c8c-88ad-2e70337cd529",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2017-02-19T15:37:15Z"
+        }
+       }
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "255.253.125.115",
+      "eventName": "AttachUserPolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "userName": "Level5",
+       "policyArn": "arn:aws:iam::aws:policy/SecurityAudit"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "996b08a1-f6de-11e6-a895-b794192b4bcf0",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2017-02-19T20:04:19Z"
+     }
+    }
+   ],
+   "expect": [
+    "80202"
+   ]
+  },
+  {
+   "name": "AWS: ViewOnlyAccess attached to a role",
+   "origin": "real: flaws.cloud public CloudTrail dataset (Summit Route), replayed like the aws-s3 wodle; access key ids replaced by the AWS documentation example",
+   "why": "read-only managed policy",
+   "source": "LS-15",
+   "wrap": "cloudtrail",
+   "log_format": "json",
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "events": [
+    {
+     "file": "flaws_cloudtrail01.json.gz",
+     "record": {
+      "userAgent": "cloudformation.amazonaws.com",
+      "eventID": "047355e4a-cc83-48d8-a8d5-5b993a55f912",
+      "userIdentity": {
+       "type": "Root",
+       "principalId": "811596193553",
+       "arn": "arn:aws:iam::811596193553:root",
+       "accountId": "811596193553",
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "userName": "flaws",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2018-08-05T16:50:57Z"
+        }
+       },
+       "invokedBy": "cloudformation.amazonaws.com"
+      },
+      "eventType": "AwsApiCall",
+      "sourceIPAddress": "cloudformation.amazonaws.com",
+      "eventName": "AttachRolePolicy",
+      "eventSource": "iam.amazonaws.com",
+      "recipientAccountId": "811596193553",
+      "requestParameters": {
+       "roleName": "SummitRouteAudit",
+       "policyArn": "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
+      },
+      "awsRegion": "us-east-1",
+      "requestID": "23f21f97-98d0-11e8-96ad-21f700742924",
+      "responseElements": null,
+      "eventVersion": "1.02",
+      "eventTime": "2018-08-05T16:53:55Z"
+     }
+    }
+   ],
+   "expect": [
+    "80202"
+   ]
+  }
+ ]
+}

@@ -22,7 +22,7 @@ key_fields: [srcip, dstuser]
 logic: sshd 'Accepted password' from a srcip that fired DET-01 in the previous 10 min (if_matched_sid 100101 + same_srcip)
 decoder: built-in sshd
 wazuh:
-  rule_id: 100102
+  rule_id: 101020
   level: 13
 lab_precondition: V-01
 test_procedure: Hydra run whose wordlist contains the real devops password

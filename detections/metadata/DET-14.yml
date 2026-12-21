@@ -23,7 +23,7 @@ logic: 'accessKey present in CDB list expected-sources and remotehost not in its
   CIDR; dev-alice: vm-bastion)'
 decoder: JSON + custom decoder + CDB list
 wazuh:
-  rule_id: 100114
+  rule_id: 101140
   level: 12
 lab_precondition: V-05
 test_procedure: Use dev-alice's key with mc from vm-attacker (10.10.10.66)

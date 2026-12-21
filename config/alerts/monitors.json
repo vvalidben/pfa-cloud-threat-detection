@@ -6,7 +6,38 @@
       "severity": "1",
       "interval_minutes": 2,
       "window_minutes": 5,
-      "query": [{ "range": { "rule.level": { "gte": 12 } } }],
+      "query": [
+        {
+          "range": {
+            "rule.level": {
+              "gte": 12
+            }
+          }
+        }
+      ],
+      "condition": "ctx.results[0].hits.total.value > 0",
+      "dashboard": "pfa-d-threat",
+      "throttle_minutes": 10
+    },
+    {
+      "name": "PFA - Detection rule fired (DET-xx)",
+      "severity": "2",
+      "interval_minutes": 2,
+      "window_minutes": 5,
+      "query": [
+        {
+          "term": {
+            "rule.groups": "pfa_det"
+          }
+        },
+        {
+          "range": {
+            "rule.level": {
+              "gte": 10
+            }
+          }
+        }
+      ],
       "condition": "ctx.results[0].hits.total.value > 0",
       "dashboard": "pfa-d-threat",
       "throttle_minutes": 10
@@ -16,9 +47,25 @@
       "severity": "2",
       "interval_minutes": 5,
       "window_minutes": 10,
-      "query": [{ "bool": { "should": [
-        { "terms": { "rule.groups": ["authentication_failed", "authentication_failures", "invalid_login", "pfa_ls11"] } }
-      ], "minimum_should_match": 1 } }],
+      "query": [
+        {
+          "bool": {
+            "should": [
+              {
+                "terms": {
+                  "rule.groups": [
+                    "authentication_failed",
+                    "authentication_failures",
+                    "invalid_login",
+                    "pfa_ls11"
+                  ]
+                }
+              }
+            ],
+            "minimum_should_match": 1
+          }
+        }
+      ],
       "condition": "ctx.results[0].hits.total.value >= 5",
       "dashboard": "pfa-d-auth",
       "throttle_minutes": 15
@@ -28,7 +75,17 @@
       "severity": "2",
       "interval_minutes": 2,
       "window_minutes": 5,
-      "query": [{ "terms": { "rule.groups": ["pod_exec", "rbac_change", "secret_access"] } }],
+      "query": [
+        {
+          "terms": {
+            "rule.groups": [
+              "pod_exec",
+              "rbac_change",
+              "secret_access"
+            ]
+          }
+        }
+      ],
       "condition": "ctx.results[0].hits.total.value > 0",
       "dashboard": "pfa-d-iam",
       "throttle_minutes": 10
@@ -39,8 +96,19 @@
       "interval_minutes": 5,
       "window_minutes": 10,
       "query": [
-        { "term": { "rule.groups": "minio_audit" } },
-        { "terms": { "rule.groups": ["access_denied", "config_change"] } }
+        {
+          "term": {
+            "rule.groups": "minio_audit"
+          }
+        },
+        {
+          "terms": {
+            "rule.groups": [
+              "access_denied",
+              "config_change"
+            ]
+          }
+        }
       ],
       "condition": "ctx.results[0].hits.total.value > 0",
       "dashboard": "pfa-d-storage",
@@ -52,8 +120,22 @@
       "interval_minutes": 2,
       "window_minutes": 5,
       "query": [
-        { "term": { "rule.groups": "falco" } },
-        { "terms": { "data.priority": ["Warning", "Error", "Critical", "Alert", "Emergency"] } }
+        {
+          "term": {
+            "rule.groups": "falco"
+          }
+        },
+        {
+          "terms": {
+            "data.priority": [
+              "Warning",
+              "Error",
+              "Critical",
+              "Alert",
+              "Emergency"
+            ]
+          }
+        }
       ],
       "condition": "ctx.results[0].hits.total.value > 0",
       "dashboard": "pfa-d-threat",
@@ -64,7 +146,16 @@
       "severity": "1",
       "interval_minutes": 2,
       "window_minutes": 5,
-      "query": [{ "terms": { "rule.id": ["504", "506"] } }],
+      "query": [
+        {
+          "terms": {
+            "rule.id": [
+              "504",
+              "506"
+            ]
+          }
+        }
+      ],
       "condition": "ctx.results[0].hits.total.value > 0",
       "dashboard": "pfa-d-health",
       "throttle_minutes": 10
@@ -74,7 +165,13 @@
       "severity": "1",
       "interval_minutes": 5,
       "window_minutes": 15,
-      "query": [{ "term": { "agent.name": "vm-k3s" } }],
+      "query": [
+        {
+          "term": {
+            "agent.name": "vm-k3s"
+          }
+        }
+      ],
       "condition": "ctx.results[0].hits.total.value == 0",
       "dashboard": "pfa-d-health",
       "throttle_minutes": 30
