@@ -45,7 +45,7 @@
 | D2 | Install Terraform (✅ 1.17.2, 2026-12-15), Ansible (in WSL2), Helm, kubectl, qemu-utils (WSL) | S1 | Internal | ⏳ After approval |
 | D3 | Hyper-V internal switch + WSL2 mirrored networking | S1 | Internal | ⏳ Spike SP-2 |
 | D4 | GitHub account + private repo | S0 | External (free) | ⏳ After approval |
-| D5 | AbuseIPDB free API key (OTX deferred, DEC-018) | S9 | External (free registration) | ⏳ live lookups pending |
+| D5 | AbuseIPDB free API key (OTX deferred, DEC-018) | S9 | External (free registration) | ✅ free key configured 2026-12-21, live lookups verified |
 | D6 | Telegram bot token (BotFather) | S6 | External (free) | ⏳ |
 | D7 | AWS account on the Free plan (optional track) | S2+ | External | ❓ Eligibility unknown |
 | D8 | Supervisor validation of scope + stack | G0 (end of S0) | Governance | ⏳ |

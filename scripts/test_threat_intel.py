@@ -3,6 +3,7 @@
 
     python scripts/test_threat_intel.py e2e             # whole pipeline, local fixture provider, no Internet
     python scripts/test_threat_intel.py live --ip X     # ONE real AbuseIPDB lookup (needs ABUSEIPDB_API_KEY)
+    python scripts/test_threat_intel.py report          # rebuild reports/threat-intel-test-results.csv from the evidence
 
 e2e: real source events (CloudTrail records of the detection tests, replayed through LS-15 with a
 documentation-range source IP) raise real detection alerts; wazuh-integratord runs the deployed
@@ -174,20 +175,37 @@ class Run:
         out = RAW / f"threat-intel-{self.mode}-{stamp}.json"
         out.write_text(json.dumps({"mode": self.mode, "utc": stamp, "run_id": self.run_id, "cases": self.cases, **extra}, indent=1, default=str),
                        encoding="utf-8")
-        rows = [{"run_utc": stamp, "mode": self.mode, "case": c["name"], "ip": c["ip"], "source_rule": c["source_rule"],
-                 "expected_ti_rule": c["expect_ti"] or "none", "expected_verdict": c["expect_verdict"] or "",
-                 "observed": "; ".join(f"{a['rule']} {a['status']} {a['verdict'] or ''} {a['cache'] or ''}".strip() for a in c.get("ti_alerts", [])) or "no enrichment",
-                 "source_alert_indexed": "yes" if c.get("source") else "no", "enrichment_lag_s": c.get("enrichment_lag_s", ""),
-                 "verdict": c["verdict"], "evidence": out.name} for c in self.cases]
-        keep = []
-        if CSV_OUT.exists():
-            with CSV_OUT.open(encoding="utf-8") as fh:
-                keep = [r for r in csv.DictReader(fh) if r["mode"] != self.mode]
-        with CSV_OUT.open("w", encoding="utf-8", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()), lineterminator="\n")
-            w.writeheader()
-            w.writerows(keep + rows)
+        build_csv()
         return out
+
+
+def _rows(path: Path) -> list[dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [{"run_utc": data["utc"], "mode": data["mode"], "case": c["name"], "ip": c["ip"], "source_rule": c["source_rule"],
+             "expected_ti_rule": c["expect_ti"] or "none", "expected_verdict": c["expect_verdict"] or "",
+             "observed": "; ".join(f"{a['rule']} {a['status']} {a['verdict'] or ''} {a['cache'] or ''}".strip() for a in c.get("ti_alerts", [])) or "no enrichment",
+             "source_alert_indexed": "yes" if c.get("source") else "no", "enrichment_lag_s": c.get("enrichment_lag_s", ""),
+             "verdict": c["verdict"], "evidence": path.name} for c in data["cases"]]
+
+
+def build_csv() -> int:
+    """reports/threat-intel-test-results.csv from the evidence files only: the latest e2e run and
+    the latest result of every live case (one row per looked-up IP)."""
+    files = sorted(RAW.glob("threat-intel-*.json"))
+    rows = [r for f in [f for f in files if "-e2e-" in f.name][-1:] for r in _rows(f)]
+    live: dict[str, dict] = {}
+    for f in (f for f in files if "-live-" in f.name):
+        for r in _rows(f):
+            live[r["case"]] = r
+    rows += list(live.values())
+    if not rows:
+        return 0
+    with CSV_OUT.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {CSV_OUT.relative_to(ROOT).as_posix()} ({len(rows)} rows)")
+    return len(rows)
 
 
 def cmd_e2e(_: argparse.Namespace) -> int:
@@ -241,22 +259,38 @@ def cmd_e2e(_: argparse.Namespace) -> int:
 
 
 def cmd_live(args: argparse.Namespace) -> int:
+    """One real lookup. With --expect the run is a declared test case (it feeds DET-18's
+    'verified' stage in reports/detection-test-results.csv): PASS only if that rule is linked to the
+    source alert and, for a benign expectation, no DET-18 alerting rule is. Without --expect it is a
+    connectivity check of the integration (any enrichment passes) and is not used as DET-18 evidence."""
     r = Run("live")
     if not (r.env.get("ABUSEIPDB_API_KEY") or "").strip():
         print("live integration PENDING: ABUSEIPDB_API_KEY is empty in .env (free key: abuseipdb.com -> Account -> API).")
         return 2
-    print(f"sending ONE lookup of {args.ip} to AbuseIPDB through the deployed integration")
-    r.inject(f"live lookup of {args.ip}", "DET-15", "CreateUser", args.ip, "100171", None, note="labelled test event (AL-02)")
+    det18 = td.alerting_ids("DET-18")
+    print(f"sending ONE lookup of {args.ip} to AbuseIPDB through the deployed integration"
+          + (f" (declared expectation: {args.expect})" if args.expect else " (connectivity check)"))
+    name = f"live lookup of {args.ip}" + (f", expect {args.expect}" if args.expect else "")
+    c = r.inject(name, "DET-15", "CreateUser", args.ip, args.expect or "100171", None, note="labelled test event (AL-02)")
+    c["declared"] = bool(args.expect)
     r.verify(r.cases, wait=300)
-    c = r.cases[0]
-    if c.get("source") and not c.get("enrichment"):  # the verdict may raise DET-18 instead of 100171
+    if c.get("source"):
         hits = r.search([{"term": {"data.threat_intel.alert.id": c["source"]["id"]}}])
+        c["ti_alerts"] = [{"rule": h["rule"]["id"], "level": h["rule"]["level"], "status": h["data"]["threat_intel"].get("status"),
+                           "verdict": h["data"]["threat_intel"].get("verdict"), "cache": h["data"]["threat_intel"].get("cache")} for h in hits]
+        got = {a["rule"] for a in c["ti_alerts"]}
         if hits:
-            c["enrichment"], c["verdict"] = hits[-1], "PASS"
             t = hits[-1]["data"]["threat_intel"]
-            c["why"] = f"{hits[-1]['rule']['id']} {t.get('status')} {t.get('verdict')} abuse confidence {(t.get('reputation') or {}).get('abuse_confidence')}"
-            c["ti_alerts"] = [{"rule": h["rule"]["id"], "level": h["rule"]["level"], "status": h["data"]["threat_intel"].get("status"),
-                               "verdict": h["data"]["threat_intel"].get("verdict"), "cache": h["data"]["threat_intel"].get("cache")} for h in hits]
+            rep = t.get("reputation") or {}
+            c["observed"] = {"provider": t.get("provider"), "verdict": t.get("verdict"), "confidence": t.get("confidence"), "cache": t.get("cache"),
+                             "abuse_confidence": rep.get("abuse_confidence"), "total_reports": rep.get("total_reports"), "country": rep.get("country")}
+            c["why"] = (f"{sorted(got)} {t.get('verdict')} abuse confidence {rep.get('abuse_confidence')} "
+                        f"({rep.get('total_reports')} reports, confidence {t.get('confidence')}, cache {t.get('cache')})")
+        if not args.expect:
+            c["verdict"] = "PASS" if hits else "FAIL"
+        elif args.expect not in det18 and got & det18:
+            c["verdict"] = "FAIL"
+            c["why"] = f"benign expectation {args.expect} but DET-18 fired: {sorted(got)}"
     print(f"{c['verdict']:5} {c['name']} {c['why']}")
     out = r.save({})
     print(f"evidence: {out.relative_to(ROOT).as_posix()} (git-ignored)")
@@ -267,10 +301,12 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("e2e")
+    sub.add_parser("report")
     live = sub.add_parser("live")
     live.add_argument("--ip", required=True, help="public IP to look up (it is sent to AbuseIPDB)")
+    live.add_argument("--expect", help="declared final rule, e.g. 101180 (DET-18) or 100171 (enriched, no DET-18)")
     args = p.parse_args()
-    return {"e2e": cmd_e2e, "live": cmd_live}[args.cmd](args)
+    return {"e2e": cmd_e2e, "live": cmd_live, "report": lambda _a: 0 if build_csv() else 1}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -10,3 +10,7 @@ run_utc,mode,case,ip,source_rule,expected_ti_rule,expected_verdict,observed,sour
 20261221T232537Z,e2e,"lookup during the 429 pause: not sent, source alert kept",203.0.113.69,101150,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json
 20261221T232537Z,e2e,"no API key: 'disabled' status, source alert kept",203.0.113.71,101247,100173,,100173 disabled,yes,1.0,PASS,threat-intel-e2e-20261221T232537Z.json
 20261221T232537Z,e2e,"provider saw exactly the expected requests (cache, retry, skips, pause, no key)",-,-,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T234238Z,live,live lookup of 118.25.6.39,118.25.6.39,101150,100171,,100171 ok no_reports miss,yes,1.0,PASS,threat-intel-live-20261221T234238Z.json
+20261221T234826Z,live,live lookup of 43.157.200.91,43.157.200.91,101150,100171,,101180 ok malicious miss,yes,,PASS,threat-intel-live-20261221T234826Z.json
+20261221T235021Z,live,"live lookup of 220.165.85.39, expect 101180",220.165.85.39,101150,101180,,101180 ok malicious miss,yes,1.0,PASS,threat-intel-live-20261221T235021Z.json
+20261221T235029Z,live,"live lookup of 1.0.0.1, expect 100171",1.0.0.1,101150,100171,,100171 ok known_good miss,yes,2.0,PASS,threat-intel-live-20261221T235029Z.json

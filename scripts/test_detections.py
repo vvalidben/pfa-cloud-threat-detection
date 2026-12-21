@@ -335,6 +335,22 @@ def cmd_report() -> int:
                     for r in mine:
                         add(stage, det, r, data["utc"], f.name)
                     break
+    # DET-18 lives in the threat-intelligence pipeline: its live evidence is the DECLARED runs of
+    # scripts/test_threat_intel.py live --expect (a real AbuseIPDB lookup; the e2e fixture runs and
+    # undeclared connectivity checks are not live evidence). Latest result per case.
+    if "DET-18" in dets:
+        det18, latest = alerting_ids("DET-18"), {}
+        for f in _latest("threat-intel-live-*.json"):
+            data = json.loads(f.read_text(encoding="utf-8"))
+            for c in data["cases"]:
+                if c.get("declared"):
+                    latest[c["name"]] = (c, data["utc"], f.name)
+        for c, utc, name in latest.values():
+            got = sorted({a["rule"] for a in c.get("ti_alerts", [])})
+            add("verified", "DET-18", {"kind": "positive" if c["expect_ti"] in det18 else "negative",
+                                       "case": f"AbuseIPDB live: {c['ip']} ({(c.get('observed') or {}).get('verdict', 'no enrichment')})",
+                                       "origin": "real", "expect": [c["expect_ti"]], "got": "/".join(got) or "none",
+                                       "verdict": c["verdict"]}, utc, name)
     corpus = _latest("detection-corpus-*.json")
     if corpus:
         data = json.loads(corpus[-1].read_text(encoding="utf-8"))

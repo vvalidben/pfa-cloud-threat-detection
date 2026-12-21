@@ -274,6 +274,8 @@ DET-24,verified,positive,K8s: NetworkPolicy deletion refused for the probe Servi
 DET-24,verified,positive,CloudTrail replay: AWS: SSH opened to the Internet (cidrIp x.x.x.x/0),,101247,101247,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json
 DET-24,verified,positive,CloudTrail replay: AWS: security group created,,101246,101246,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json
 DET-24,verified,positive,CloudTrail replay: AWS: security group change refused,,101248,101248,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json
+DET-18,verified,positive,AbuseIPDB live: 220.165.85.39 (malicious),real,101180,101180,PASS,,20261221T235021Z,threat-intel-live-20261221T235021Z.json
+DET-18,verified,negative,AbuseIPDB live: 1.0.0.1 (known_good),real,100171,100171,PASS,,20261221T235029Z,threat-intel-live-20261221T235029Z.json
 DET-01,fp-corpus,false-positive replay,4472 real lab events replayed (0 engine errors),real,0 alerts,0 alerts,PASS,,20261221T221333Z,detection-corpus-20261221T221333Z.json
 DET-03,fp-corpus,false-positive replay,4472 real lab events replayed (0 engine errors),real,0 alerts,0 alerts,PASS,,20261221T221333Z,detection-corpus-20261221T221333Z.json
 DET-06,fp-corpus,false-positive replay,4472 real lab events replayed (0 engine errors),real,0 alerts,0 alerts,PASS,,20261221T221333Z,detection-corpus-20261221T221333Z.json

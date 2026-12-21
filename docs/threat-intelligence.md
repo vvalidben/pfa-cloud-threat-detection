@@ -14,7 +14,7 @@ custom integration. It looks up the **public** IPs found in alerts of level 7 an
 | Offline tests | **53/53** (eligibility, real lab alerts, reputation, cache, storm control, every failure mode) | `tests/threat-intel/` |
 | Rule-engine tests | DET-18 **9/9** in `wazuh-logtest`; full regression **163/163** | `reports/detection-test-results.csv` |
 | Pipeline, end to end | **11/11** with a local fixture provider inside the manager (no Internet): enrichment indexed 0-2 s after its source alert; every source alert indexed, including under outage, HTTP 429 and no key | `reports/threat-intel-test-results.csv` |
-| **Live provider** | **PENDING: no API key.** `ABUSEIPDB_API_KEY` is empty, so the integration runs in its `disabled` state (rule 100173) and sends nothing. | §11 |
+| **Live provider** | **Verified 2026-12-21**: key configured, 4 real AbuseIPDB lookups through the deployed pipeline; DET-18 fired on a real malicious IP and reached both e-mail monitors; declared live cases **2/2** | §11, `reports/threat-intel-test-results.csv` |
 
 Nothing in this sprint blocks, quarantines or disables anything. An external score is shown to the analyst, who decides.
 
@@ -184,7 +184,7 @@ single-event rules (Sprint 8). The budget, the pauses and the gate live in the s
 | Offline (`pytest tests/threat-intel`) | fixtures: 6 **real** lab alerts and **synthetic** provider responses (documentation-range IPs, response shape from the API docs) | 53/53 |
 | Rule engine (`test_detections.py logtest --only DET-18`) | 9 enrichment events produced **by the adapter** from a real DET-22 alert | 9/9; regression 163/163 |
 | Pipeline (`test_threat_intel.py e2e`) | real CloudTrail detection alerts → integratord → deployed adapter → **local fixture provider** in the manager → enrichment in the index | **11/11** (run `20261221T232537Z`) |
-| Live (`test_threat_intel.py live --ip X`) | one real AbuseIPDB lookup | **pending** (no key) |
+| Live (`test_threat_intel.py live --ip X [--expect R]`) | real AbuseIPDB lookups in labelled test events (AL-02) | **4/4**, of which 2 declared DET-18 cases (§11) |
 
 End-to-end cases:
 
@@ -203,13 +203,30 @@ End-to-end cases:
 The deployed settings and the (empty) key are restored after the run, and the fixture provider is stopped. The first attempt
 (`…T232258Z`, 3/11) ran while integratord had disabled the integration (TI-2). Even then all 11 source alerts were indexed.
 
-## 11. Enabling the live integration (pending)
+## 11. Live integration (verified 2026-12-21)
 
-1. Create a free AbuseIPDB account, then generate an APIv2 key (Account → API).
-2. Put it in `.env` as `ABUSEIPDB_API_KEY=...`. Never commit it.
-3. Run `python scripts/siem.py bootstrap`. It should print `threat-intel API key: present: live lookups enabled`.
-4. Run `python scripts/test_threat_intel.py live --ip <public IP>`. This sends **one** IP to AbuseIPDB in a labelled test event
-   (AL-02) and requires its enrichment in the index. Only then may the live stage be called verified.
+**Setup.** The free key went into `.env` (`ABUSEIPDB_API_KEY`, git-ignored). `python scripts/siem.py bootstrap` printed
+`threat-intel API key: present: live lookups enabled (changed)`, and the manager holds it as an 80-byte 0640 root:wazuh file.
+
+**Runs** (each one injects a labelled CloudTrail test event whose source IP is the address below; the DET-15 alert it raises is
+enriched by the deployed integration):
+
+| IP | Why this IP | Declared expectation | Result in the index | AbuseIPDB answer |
+|---|---|---|---|---|
+| 118.25.6.39 | AbuseIPDB's own documentation example | connectivity check | 100171 `no_reports`, cache miss, 1 s after the source alert | score 0, 0 reports, Tencent Cloud (CN), data center |
+| 43.157.200.91 | AbuseIPDB blacklist (score 100, reported minutes before) | connectivity check | **101180 DET-18**, level 12 | score 100, 7 260 reports, confidence high |
+| 220.165.85.39 | AbuseIPDB blacklist | **101180** | **101180 DET-18**: PASS | score 100, 1 562 reports, confidence high |
+| 1.0.0.1 | public resolver, not on the lab's known-good list | **100171, no DET-18** | 100171 `known_good`, no DET-18: PASS | whitelisted by AbuseIPDB, score 0, 150 reports |
+
+- **SIEM alert:** the DET-18 alert of 23:43:23 UTC reached Mailpit through both monitors within about a minute: *High severity
+  alert* and *Detection rule fired (DET-xx)*.
+- **Quota:** the production cache holds the looked-up IPs (24 h), the local budget counted each check, and no pause was triggered.
+  The one `blacklist` call used to find current malicious IPs was made from the host (5 such calls per day on the free plan).
+- **Evidence:** only the two declared runs (`--expect`) count as DET-18's `verified` stage in `reports/detection-test-results.csv`.
+  The connectivity checks and the fixture e2e runs do not.
+
+To repeat: `python scripts/test_threat_intel.py live --ip <public IP> --expect 101180` (or `100171` for a benign IP). Every run
+sends that one IP to AbuseIPDB.
 
 ## 12. Findings
 
@@ -221,10 +238,13 @@ The deployed settings and the (empty) key are restored after the run, and the fi
 | TI-4 | The flaws.cloud replay IPs are anonymised (multicast and reserved "sources") | never sent |
 | TI-5 | Free-text and SCA fields hold IP-like strings | explicit field allow-list |
 | TI-6 | Even with the integration broken (TI-2), all 11 source alerts were indexed | confirms the isolation design |
+| TI-7 | Real AbuseIPDB data: 118.25.6.39 had `lastReportedAt` 2026-11-30 but 0 reports in the 90-day window (`totalReports` and the score follow `maxAgeInDays`, the date does not) | the verdict uses the score and counts only; `recent` is informational |
+| TI-8 | The Wazuh JSON decoder emits numbers as strings, so `abuse_confidence` was indexed as `keyword` and a `>= 75` range filter compared text | `pfa-alerts-overrides` maps the reputation counts as integers (from the next daily index); verified on a probe index: type integer, range filter matches |
 
 ## 13. Limits and next steps
 
-- **No live verification yet** (no key). The pipeline is proven end to end only with the fixture provider.
+- Live verification uses labelled test events: the lab itself has no public IPs (AL-02). Real enrichments will appear only when the lab talks to the Internet.
+- No false-positive replay for DET-18 yet: there is no corpus of real enrichments (they need real public IPs).
 - One provider and IPs only: no domains, URLs or hashes. OTX pulses as CDB lists would add offline, quota-free matching.
 - `country` is now available per IP: a base for the planned geo detections ("unusual country"), not built here.
 - Reputation is about the IP's past elsewhere, not this lab. The verdict never replaces investigation.

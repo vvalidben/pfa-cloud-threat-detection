@@ -64,7 +64,7 @@ A rule is never "tested" or "verified" because it parses: `validate.py` checks s
 | DET-24 | Firewall or security group modification | Medium | LS-01, LS-02, LS-06, LS-14/15 | verified |
 | DET-09 | Container runtime anomalies | High | LS-07 | verified |
 | DET-14 | Suspicious access patterns | Medium | LS-10, LS-06, LS-14/15 | verified |
-| DET-18 | Connection from an IP with a bad threat-intelligence reputation (Sprint 9) | High | LS-16 (AbuseIPDB), LS-05, LS-01, LS-14/15 | tested |
+| DET-18 | Connection from an IP with a bad threat-intelligence reputation (Sprint 9) | High | LS-16 (AbuseIPDB), LS-05, LS-01, LS-14/15 | verified |
 
 All 15 detections are `verified`: every live scenario passed against the lab and was found in the SIEM index on 2026-12-21 ([docs/detection-engineering.md](../docs/detection-engineering.md), `reports/detection-test-results.csv`). DET-A1 to A5 (AWS only) are `deprecated`, merged into DET-16, 15, 07, 12 and 19.
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "PFA override on top of the Wazuh 'wazuh' template (order 0). Applied by scripts/siem.py bootstrap. data.tags is pinned to keyword so the daily alerts index no longer depends on which source arrives first: Falco sends tags as a list of strings (MITRE IDs); MinIO audit sends an object, renamed to minio_tags by Fluent Bit (k8s-workloads monitoring.tf). Found 2026-12-21: the first MinIO object event of the day mapped data.tags as an object and every Falco alert was then rejected (HTTP 400 mapper_parsing_exception). data.aws.requestParameters.bucketPolicy is stored but not indexed (enabled:false): AWS policies write Principal either as \"*\" or as {\"AWS\": \"*\"}, so the first PutBucketPolicy of the day fixed the type and the other form was rejected (found 2026-12-21 by the Sprint 7 detection tests; Wazuh detects on the raw event, so nothing searched is lost).",
+  "_comment": "PFA override on top of the Wazuh 'wazuh' template (order 0). Applied by scripts/siem.py bootstrap. data.tags is pinned to keyword so the daily alerts index no longer depends on which source arrives first: Falco sends tags as a list of strings (MITRE IDs); MinIO audit sends an object, renamed to minio_tags by Fluent Bit (k8s-workloads monitoring.tf). Found 2026-12-21: the first MinIO object event of the day mapped data.tags as an object and every Falco alert was then rejected (HTTP 400 mapper_parsing_exception). data.aws.requestParameters.bucketPolicy is stored but not indexed (enabled:false): AWS policies write Principal either as \"*\" or as {\"AWS\": \"*\"}, so the first PutBucketPolicy of the day fixed the type and the other form was rejected (found 2026-12-21 by the Sprint 7 detection tests; Wazuh detects on the raw event, so nothing searched is lost). data.threat_intel.reputation counts (Sprint 9): the Wazuh JSON decoder emits every value as a string, so dynamic mapping made abuse_confidence a keyword and a 'score >= 75' range filter compared text; mapped as integers (strings are coerced) from the next daily index.",
   "index_patterns": [
     "wazuh-alerts-4.x-*"
   ],
@@ -21,6 +21,23 @@
                   "bucketPolicy": {
                     "type": "object",
                     "enabled": false
+                  }
+                }
+              }
+            }
+          },
+          "threat_intel": {
+            "properties": {
+              "reputation": {
+                "properties": {
+                  "abuse_confidence": {
+                    "type": "integer"
+                  },
+                  "total_reports": {
+                    "type": "integer"
+                  },
+                  "distinct_reporters": {
+                    "type": "integer"
                   }
                 }
               }

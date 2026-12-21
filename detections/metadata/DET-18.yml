@@ -3,7 +3,7 @@
 # Schema: detections/metadata/schema.json
 id: DET-18
 name: Connection from an IP with a bad threat-intelligence reputation
-status: tested
+status: verified
 priority: SHOULD
 track: local
 threats:
@@ -46,7 +46,6 @@ telemetry:
   missing:
   - 'Real public IPs: the lab has none (AL-02). Run mode blocks egress, the resolvers 1.1.1.1/9.9.9.9 are known good, and the flaws.cloud replay IPs
     are anonymised, so they are never sent'
-  - 'AbuseIPDB API key: not configured yet, so live lookups are pending (the integration reports itself disabled, rule 100173)'
   - 'OTX pulse lists (CDB lists for offline lookups): not integrated, one provider chosen in Sprint 9'
 logic: 'Children of 100171 (one enrichment event per public IP per source alert). The integration sets threat_intel.verdict from abuseConfidenceScore
   (Wazuh compares strings): malicious >= 75 -> 101180 (level 12); suspicious 25-74 -> 101181 (context, level 7). Results from the loopback fixture provider
@@ -73,9 +72,9 @@ tuning:
 - 'Confidence: high only with >= 3 distinct reporters and a report in the last 30 days; absence of reports is low-confidence evidence (no_reports, not "clean")'
 - 'Storm control in the integration, not with ignore: one enrichment per IP per source rule per 10 minutes, repeats counted in suppressed_repeats'
 - 'Quota: 900 checks/day locally (free plan 1 000), pause on X-RateLimit-Remaining <= 50 and on HTTP 429 until Retry-After; results cached 24 h'
-lab_precondition: 'AL-02: no public IPs in the lab; live lookups need ABUSEIPDB_API_KEY'
+lab_precondition: 'AL-02: no public IPs in the lab, so live verification uses labelled test events; live lookups need ABUSEIPDB_API_KEY (configured 2026-12-21)'
 test_procedure: 'python scripts/test_detections.py logtest --only DET-18; pipeline: python scripts/test_threat_intel.py e2e (fixture provider); live: python
-  scripts/test_threat_intel.py live (needs the key)'
+  scripts/test_threat_intel.py live --ip <public IP> --expect 101180|100171'
 false_positives: Shared hosting, CDN, VPN or cloud addresses reported for a previous tenant; scanners that hit everyone (a score says the IP is abusive
   somewhere, not that it attacked the lab).
 investigation:
@@ -95,6 +94,8 @@ tests:
 validation:
   date: "2026-12-21"
   logtest: "9/9 (regression 163/163, 20261221T230059Z)"
+  live: "2/2 real AbuseIPDB lookups with declared expectations (220.165.85.39 -> 101180 malicious, 1.0.0.1 -> 100171 known_good, no DET-18); threat-intel-live-20261221T235021Z.json, threat-intel-live-20261221T235029Z.json"
+  live_date: "2026-12-21"
   fp_corpus: "not run: no real LS-16 event exists yet (no API key), and the latest corpus replay (20261221T221333Z) predates DET-18"
-  evidence: reports/raw/detection-tests-logtest-20261221T230059Z.json, reports/raw/threat-intel-e2e-20261221T232537Z.json (pipeline 11/11 with the fixture provider, git-ignored); reports/detection-test-results.csv, reports/threat-intel-test-results.csv
+  evidence: reports/raw/detection-tests-logtest-20261221T230059Z.json, reports/raw/threat-intel-e2e-20261221T232537Z.json (pipeline 11/11 with the fixture provider), reports/raw/threat-intel-live-20261221T2350*.json (git-ignored); reports/detection-test-results.csv, reports/threat-intel-test-results.csv
 playbook: PB-02 (adapted)

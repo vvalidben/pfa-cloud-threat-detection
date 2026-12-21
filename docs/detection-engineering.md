@@ -3,7 +3,7 @@
 **Sprint 8** (sections 8-17) adds ten detections, a five-stage lifecycle with evidence per stage, threshold tuning, a false-positive replay of real telemetry, alert-storm controls, a coverage matrix, regression tests and a missing-telemetry inventory. **Sprint 7** (sections 1-7): five detections, built as code, deployed in the SIEM (Wazuh 4.14.11) and proven with real events: every alerting rule fires on its positive tests and stays silent on look-alike benign events, both through Wazuh's own rule engine (`wazuh-logtest`) and end to end in the running SIEM.
 
 **Sprint 9** added a sixteenth detection, DET-18 (IP with a bad threat-intelligence reputation), with the AbuseIPDB enrichment it
-depends on: see [threat-intelligence.md](threat-intelligence.md). DET-18 is `tested` (rule engine 9/9); its live stage waits for an API key.
+depends on: see [threat-intelligence.md](threat-intelligence.md). DET-18 is `verified` (rule engine 9/9; live 2/2 with real AbuseIPDB lookups, 2026-12-21).
 
 **Sprint 8 at a glance (2026-12-21):**
 

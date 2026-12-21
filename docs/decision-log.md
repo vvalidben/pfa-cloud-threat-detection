@@ -24,7 +24,7 @@
 | DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
 | DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
 | DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Accepted** (student approved the applies; deployed and verified 2026-12-20) | 2026-12-17 |
-| DEC-018 | Threat intelligence: AbuseIPDB as the one integrated provider (Wazuh custom integration, cached, quota-aware); OTX deferred to offline CDB lists, MISP optional; no automatic block on a reputation | **Accepted** (Sprint 9 brief); live lookups pending an API key | 2026-12-21 |
+| DEC-018 | Threat intelligence: AbuseIPDB as the one integrated provider (Wazuh custom integration, cached, quota-aware); OTX deferred to offline CDB lists, MISP optional; no automatic block on a reputation | **Accepted** (Sprint 9 brief); verified live with a free key 2026-12-21 | 2026-12-21 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 
