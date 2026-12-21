@@ -75,6 +75,9 @@ services:
       # bootstrap into etc/rules/zz_pfa_det_DET-xx.xml. Wazuh sorts rule files by NAME across
       # all rule directories, and detections must load after their parents (pfa_*.xml).
       - ../../detections/rules/wazuh:/pfa-detections:ro
+      # Sprint 9 threat-intelligence integration (script + settings, no secret): installed by
+      # siem.py bootstrap into /var/ossec/integrations and /var/ossec/etc/pfa-threat-intel.
+      - ../threat-intel:/pfa-threat-intel:ro
       - ./.runtime/authd.pass:/wazuh-config-mount/etc/authd.pass:ro
       - ../agents/groups/lab-linux/agent.conf:/wazuh-config-mount/etc/shared/lab-linux/agent.conf:ro
       - ../agents/groups/web-sensor/agent.conf:/wazuh-config-mount/etc/shared/web-sensor/agent.conf:ro

@@ -1,0 +1,57 @@
+{
+  "_comment": "PFA threat-intelligence enrichment (Sprint 9). Read by config/threat-intel/custom-pfa-threatintel.py inside the Wazuh manager (synced to /var/ossec/etc/pfa-threat-intel/ by scripts/siem.py bootstrap). No secret here: the API key comes from ABUSEIPDB_API_KEY (.env). See docs/threat-intelligence.md.",
+  "provider": "abuseipdb",
+  "api": {
+    "base_url": "https://api.abuseipdb.com/api/v2",
+    "timeout_s": 5,
+    "retries": 1,
+    "max_age_days": 90
+  },
+  "key_file": "/var/ossec/etc/pfa-threat-intel/abuseipdb.key",
+  "cache_path": "/var/ossec/queue/pfa-threat-intel/cache.sqlite",
+  "ttl_s": {
+    "_comment": "result: a reputation changes slowly; error: retry a failing IP after 10 min; not_applicable: the provider refused the address (HTTP 4xx).",
+    "result": 86400,
+    "error": 600,
+    "not_applicable": 604800
+  },
+  "budget": {
+    "_comment": "AbuseIPDB free plan: 1 000 checks/day. 900 locally, and lookups pause when the provider says 50 or fewer remain (X-RateLimit-Remaining).",
+    "daily_checks": 900,
+    "reserve_remaining": 50
+  },
+  "verdict": {
+    "malicious_min": 75,
+    "suspicious_min": 25,
+    "recent_days": 30,
+    "high_conf_reporters": 3,
+    "medium_conf_reporters": 2
+  },
+  "ip_fields": [
+    {"field": "data.srcip", "role": "source", "_seen": "sshd/PAM/web decoders"},
+    {"field": "data.src_ip", "role": "source", "_seen": "Suricata EVE (LS-05)"},
+    {"field": "data.dest_ip", "role": "destination", "_seen": "Suricata EVE (LS-05): DET-22 egress"},
+    {"field": "data.dstip", "role": "destination", "_seen": "firewall decoders"},
+    {"field": "data.aws.sourceIPAddress", "role": "source", "_seen": "CloudTrail (LS-14/15)"},
+    {"field": "data.sourceIPs", "role": "source", "_seen": "Kubernetes audit (LS-06), list"},
+    {"field": "data.remotehost", "role": "source", "_seen": "MinIO audit (LS-10)"}
+  ],
+  "skip": {
+    "_comment": "pfa_threat_intel: our own events (no loops). flaws.cloud replay: the dataset is anonymised (randomised IPs such as 228.x multicast as a source), so its IPs belong to unrelated hosts and are never sent.",
+    "rule_groups": ["pfa_threat_intel"],
+    "field_values": {
+      "data.aws.log_info.s3bucket": ["pfa-replay:flaws.cloud"]
+    }
+  },
+  "known_good": ["1.1.1.1", "9.9.9.9"],
+  "max_ips_per_alert": 3,
+  "emit_interval_s": 600,
+  "status_interval_s": {
+    "disabled": 3600,
+    "auth_error": 3600,
+    "budget_exhausted": 3600,
+    "rate_limited": 0,
+    "provider_error": 600
+  },
+  "debug": false
+}

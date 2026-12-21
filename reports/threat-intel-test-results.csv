@@ -1,0 +1,12 @@
+run_utc,mode,case,ip,source_rule,expected_ti_rule,expected_verdict,observed,source_alert_indexed,enrichment_lag_s,verdict,evidence
+20261221T232537Z,e2e,"malicious IP enriched (DET-18 logic, fixture child)",203.0.113.66,101150,101189,malicious,101189 ok malicious miss,yes,1.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,suspicious IP enriched (context),203.0.113.67,101073,101189,suspicious,101189 ok suspicious miss,yes,0.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,IP without reports enriched,203.0.113.68,101063,100171,no_reports,100171 ok no_reports miss,yes,0.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"provider outage (HTTP 503): status event, source alert kept",198.51.100.50,101246,100172,,100172 provider_error,yes,2.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,private IP: never sent,10.10.10.30,101036,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,flaws.cloud replay marker: never sent,203.0.113.70,101150,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"same IP, other rule: served from the cache",203.0.113.66,101122,101189,malicious,101189 ok malicious hit,yes,1.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"provider rate limit (HTTP 429): status event, source alert kept",198.51.100.29,101123,100172,,100172 rate_limited,yes,1.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"lookup during the 429 pause: not sent, source alert kept",203.0.113.69,101150,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"no API key: 'disabled' status, source alert kept",203.0.113.71,101247,100173,,100173 disabled,yes,1.0,PASS,threat-intel-e2e-20261221T232537Z.json
+20261221T232537Z,e2e,"provider saw exactly the expected requests (cache, retry, skips, pause, no key)",-,-,none,,no enrichment,yes,,PASS,threat-intel-e2e-20261221T232537Z.json

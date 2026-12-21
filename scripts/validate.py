@@ -257,6 +257,7 @@ def check_detections() -> Result:
             if f.stem not in metas:
                 problems.append(f"{folder}/{f.name}: no matching metadata file")
     problems += _rule_id_collisions()
+    problems += _regex_flavour()
     problems += _status_backed_by_evidence(metas)
 
     if problems:
@@ -310,6 +311,25 @@ def _rule_id_collisions() -> list[str]:
             if rid in seen:
                 problems.append(f"rule id {rid} defined in {seen[rid]} and {f.name}")
             seen[rid] = f.name
+    return problems
+
+
+def _regex_flavour() -> list[str]:
+    """Wazuh's default regex (OS_Regex/OS_Match) has no alternation inside a group: a field such
+    as ^(a|b)$ without type="pcre2" makes analysisd refuse the WHOLE ruleset file (rule 100172 stopped
+    the manager for 10 minutes on 2026-12-21, Sprint 9)."""
+    problems = []
+    files = sorted((ROOT / "config/siem/wazuh/rules").glob("*.xml")) + sorted((ROOT / "detections/rules/wazuh").glob("*.xml"))
+    for f in files:
+        try:
+            rules = _wazuh_rules(f)
+        except (ValueError, ET.ParseError):
+            continue
+        for r in rules:
+            for el in r:
+                if el.tag in ("field", "match", "regex", "url", "user", "program_name", "hostname", "location", "action", "status") \
+                        and el.get("type") != "pcre2" and re.search(r"\([^()]*\|[^()]*\)", el.text or ""):
+                    problems.append(f"{f.name} rule {r.get('id')}: <{el.tag}> uses (a|b) without type=\"pcre2\" (analysisd refuses the file)")
     return problems
 
 

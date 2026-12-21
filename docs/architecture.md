@@ -632,14 +632,14 @@ flowchart TD
     LV -- "0-6 low" --> IDX[("Indexed · dashboards only")]
     LV -- "7-9 medium" --> PUB{"Public source IP?"}
     PUB -- "yes" --> ABU["AbuseIPDB lookup<br/>custom integration · cached"]
-    ABU --> ENR["Enrichment event → rule<br/>may raise level"]
+    ABU --> ENR["Enrichment event (LS-16)<br/>DET-18 alert · never blocks"]
     ENR --> LV
     PUB -- "no" --> IDX
     LV -- "10-12 high" --> HI["integratord → n8n<br/>case + notification"]
     LV -- "13-15 critical" --> CR["integratord → n8n<br/>playbook with containment"]
     HI --> IDX
     CR --> IDX
-    R -- "DET-01 · DET-02 · DET-18" --> AR["Active response<br/>firewall-drop 600 s · host whitelisted"]
+    R -- "DET-01 · DET-02" --> AR["Active response<br/>firewall-drop 600 s · host whitelisted"]
   end
 
   subgraph ENG["Detection engineering lifecycle · detection-as-code"]
@@ -708,7 +708,7 @@ That gives 21 local + 6 AWS candidates against a requirement of ≥ 15. All six 
 
 ### 7.4 Threat intelligence
 - **OTX:** a daily n8n job pulls IOCs (IPs, domains) from selected OTX pulses into Wazuh **CDB lists** (`etc/lists/otx-ip`, `otx-domain`). Lookups happen offline and instantly.
-- **AbuseIPDB:** a custom integration for **public** IPs only, with results cached 24 h. It emits an enrichment event (LS-16) that can raise the alert level.
+- **AbuseIPDB:** a custom integration for **public** IPs only, with results cached 24 h. It emits an enrichment event (LS-16); DET-18 alerts on a malicious reputation. **Built in Sprint 9** ([threat-intelligence.md](threat-intelligence.md)); an external score never triggers active response (DEC-018).
 - **Demo-safe TI:** the lab has no public IPs, so DET-18 is validated with **injected test events** containing a listed IP. The lab is never given a real third-party IP.
 
 ### 7.5 Posture (CSPM)
@@ -764,7 +764,7 @@ sequenceDiagram
 | ID | Playbook | Triggers | Enrichment | Containment (automatic if critical) | Rollback |
 |---|---|---|---|---|---|
 | PB-01 | Compromised access key | DET-14, DET-15, DET-13, DET-12 (+ DET-A2/A6 on the AWS track) | Key owner, recent API calls, source IP reputation | Disable the MinIO user / service account (AWS: `UpdateAccessKey Inactive`); revert the bucket policy if DET-12 fired | Re-enable via n8n "restore" workflow |
-| PB-02 | SSH brute force → login | DET-01, DET-02, DET-18 | IP reputation, account, sudo activity after login | Wazuh active response `firewall-drop` (600 s); on DET-02: lock `devops` account | Automatic expiry; unlock workflow |
+| PB-02 | SSH brute force → login | DET-01, DET-02, DET-18 | IP reputation, account, sudo activity after login | Wazuh active response `firewall-drop` (600 s), never on DET-18 alone (DEC-018); on DET-02: lock `devops` account | Automatic expiry; unlock workflow |
 | PB-03 | Malicious container (miner / escape) | DET-09, DET-10, DET-11, DET-06 | Pod, namespace, image, SA, node | Apply deny-all `NetworkPolicy` to the pod's labels + scale the owning Deployment to 0 | Delete the policy, scale back |
 | PB-04 *(optional)* | Logging tampering | DET-16, DET-21, DET-A1 | Which source, who, when | Re-apply monitoring manifests from Git; re-enable the trail | — |
 

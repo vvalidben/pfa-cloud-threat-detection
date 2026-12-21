@@ -1,0 +1,44 @@
+<!--
+  DET-18 Connection from an IP with a bad threat-intelligence reputation (Sprint 9).
+  Spec: detections/rules/sigma/DET-18.yml, metadata: detections/metadata/DET-18.yml,
+  tests: tests/detections/DET-18/, integration: docs/threat-intelligence.md.
+  Children of the LS-16 rule 100171 (an AbuseIPDB lookup of a public IP found in an alert of
+  level >= 7). The verdict is computed by the integration from abuseConfidenceScore (Wazuh
+  rules compare strings, not numbers):
+    101180  verdict malicious  (score >= 75)                          level 12, alerting
+    101181  verdict suspicious (25-74): context for the analyst       level 7
+    101189  expected: the same verdicts from the local FIXTURE provider (pipeline tests;
+            the reputation is test data, not a real one)             level 3, child of both
+  No active response: an external score alone never blocks anything (Sprint 9 requirement);
+  the alert carries the original alert's id, rule and agent for the analyst.
+  No ignore: on a single-event rule it drops the events of its window (Sprint 8, verified
+  live); repeats of one IP for one rule are folded by the integration (10 min, counted in
+  threat_intel.suppressed_repeats).
+-->
+<group name="pfa_det,det_18,pfa_threat_intel,">
+
+  <rule id="101180" level="12">
+    <if_sid>100171</if_sid>
+    <field name="threat_intel.verdict">^malicious$</field>
+    <description>DET-18 Known-abusive IP: $(threat_intel.indicator.value) ($(threat_intel.indicator.role)) has abuse confidence $(threat_intel.reputation.abuse_confidence)% ($(threat_intel.reputation.total_reports) reports, confidence $(threat_intel.confidence), $(threat_intel.provider)) in rule $(threat_intel.alert.rule_id): $(threat_intel.alert.rule_description)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>pfa_ls16,threat_intel,</group>
+  </rule>
+
+  <rule id="101181" level="7">
+    <if_sid>100171</if_sid>
+    <field name="threat_intel.verdict">^suspicious$</field>
+    <description>DET-18 context: $(threat_intel.indicator.value) has abuse confidence $(threat_intel.reputation.abuse_confidence)% (suspicious, confidence $(threat_intel.confidence)) in rule $(threat_intel.alert.rule_id)</description>
+    <group>pfa_context,pfa_ls16,threat_intel,</group>
+  </rule>
+
+  <rule id="101189" level="3">
+    <if_sid>101180, 101181</if_sid>
+    <field name="threat_intel.provider">-fixture$</field>
+    <description>Expected: DET-18 pipeline test with the local fixture provider ($(threat_intel.indicator.value) $(threat_intel.verdict); test data, not a real reputation)</description>
+    <group>pfa_expected,pfa_ls16,threat_intel,</group>
+  </rule>
+
+</group>

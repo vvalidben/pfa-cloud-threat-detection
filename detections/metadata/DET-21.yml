@@ -100,9 +100,9 @@ tests:
   - sudo systemctl status wazuh-agent
 validation:
   date: "2026-12-21"
-  logtest: "9/9 (regression 20261221T125426Z)"
+  logtest: "9/9 (regression 20261221T230059Z)"
   live: "5/5 (live run 20261221T211754Z, detection-tests-live-20261221T211754Z.json)"
   live_date: "2026-12-21"
-  fp_corpus: "1 alert(s) on 4446 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
-  evidence: reports/raw/detection-tests-logtest-20261221T125426Z.json, reports/raw/detection-corpus-20261221T125703Z.json (git-ignored); reports/detection-test-results.csv
+  fp_corpus: "1 alert(s) on 4472 real lab events replayed (0 engine errors); reviewed in docs/detection-engineering.md section 12"
+  evidence: reports/raw/detection-tests-logtest-20261221T230059Z.json, reports/raw/detection-corpus-20261221T221333Z.json (git-ignored); reports/detection-test-results.csv
 playbook: PB-04 (optional) / manual

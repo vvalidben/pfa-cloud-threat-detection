@@ -80,4 +80,36 @@
     <group>pfa_canary,pfa_ls06,k8s_audit,</group>
   </rule>
 
+  <!-- LS-16 threat-intelligence enrichment (Sprint 9, docs/threat-intelligence.md): events sent
+       back to the queue by config/threat-intel/custom-pfa-threatintel.py (wazuh-integratord).
+       They never change the original alert; DET-18 (detections/rules/wazuh/DET-18.xml) alerts
+       on a malicious verdict. Group pfa_threat_intel: the integration skips these alerts. -->
+  <rule id="100170" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^pfa-threat-intel$</field>
+    <description>PFA threat-intelligence event</description>
+    <group>pfa_ls16,pfa_threat_intel,</group>
+  </rule>
+
+  <rule id="100171" level="3">
+    <if_sid>100170</if_sid>
+    <field name="threat_intel.status">^ok$</field>
+    <description>Threat intel: $(threat_intel.indicator.value) ($(threat_intel.indicator.role)) $(threat_intel.provider) abuse confidence $(threat_intel.reputation.abuse_confidence)%, $(threat_intel.verdict), confidence $(threat_intel.confidence), seen in rule $(threat_intel.alert.rule_id)</description>
+    <group>pfa_ls16,pfa_threat_intel,</group>
+  </rule>
+
+  <rule id="100172" level="5">
+    <if_sid>100170</if_sid>
+    <field name="threat_intel.status" type="pcre2">^(rate_limited|budget_exhausted|auth_error|provider_error)$</field>
+    <description>Threat intel enrichment degraded: $(threat_intel.status) ($(threat_intel.detail)); detection continues without reputation</description>
+    <group>pfa_ls16,pfa_threat_intel,pfa_health,</group>
+  </rule>
+
+  <rule id="100173" level="3">
+    <if_sid>100170</if_sid>
+    <field name="threat_intel.status">^disabled$</field>
+    <description>Threat intel enrichment disabled: $(threat_intel.detail)</description>
+    <group>pfa_ls16,pfa_threat_intel,pfa_health,</group>
+  </rule>
+
 </group>

@@ -1,0 +1,30 @@
+# DET-18 Connection from an IP with a bad threat-intelligence reputation - Sigma specification (portable).
+# Implementation: detections/rules/wazuh/DET-18.xml (101180-101189). Metadata: detections/metadata/DET-18.yml.
+# The event is the LS-16 enrichment produced by config/threat-intel/custom-pfa-threatintel.py.
+title: Public IP With A Malicious Threat-Intelligence Reputation In An Alert
+id: 7d1f0c52-3b8e-4f7a-9c61-2e5a8d4b0f18
+status: test
+description: >-
+  DET-18. An IP address seen in a lab alert has an AbuseIPDB abuse-confidence score of 75 or more
+  (verdict malicious, computed by the integration). Results of the local fixture provider are
+  pipeline tests, not real reputations. No automatic block: the analyst decides.
+author: PFA SOC
+date: 2026-12-21
+tags:
+  - attack.command-and-control
+  - attack.t1071
+logsource:
+  product: pfa
+  service: threat-intel
+detection:
+  selection:
+    integration: pfa-threat-intel
+    threat_intel.status: ok
+    threat_intel.verdict: malicious
+  fixture:
+    threat_intel.provider|endswith: '-fixture'
+  condition: selection and not fixture
+falsepositives:
+  - Shared hosting, CDN, VPN or cloud addresses reported for a previous tenant
+  - Internet-wide scanners (the score says the IP is abusive somewhere, not that it attacked the lab)
+level: high

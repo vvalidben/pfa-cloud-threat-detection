@@ -1,30 +1,100 @@
 # Detection metadata: source of truth for this detection.
-# Edit here, then run: python scripts/build_matrix.py (regenerates docs/log-source-matrix.csv)
+# Edit here, then run: python scripts/build_matrix.py && python scripts/build_detection_catalogue.py
 # Schema: detections/metadata/schema.json
 id: DET-18
-name: Connection from an IP on a threat-intelligence list
-status: planned
+name: Connection from an IP with a bad threat-intelligence reputation
+status: tested
 priority: SHOULD
 track: local
-threats: [TM-04]
+threats:
+- TM-04
+description: A public IP seen in a lab alert (source or destination) has a high AbuseIPDB abuse-confidence score. Raised by the Sprint 9 enrichment
+  (LS-16), which looks up the public IPs of alerts of level 7 and above; it never blocks anything.
+severity: High
 attack:
-  techniques: [T1071]
-  tactics: [Command and Control]
+  version: '20.1'
+  techniques:
+  - T1071
+  tactics:
+  - Command and Control
 log_sources:
-  ids: [LS-01, LS-04, LS-05, LS-16]
-  names: [auth log, Nginx, Suricata, TI enrichment]
+  ids:
+  - LS-16
+  - LS-05
+  - LS-01
+  - LS-14
+  - LS-15
+  names:
+  - TI enrichment (AbuseIPDB integration)
+  - Suricata EVE
+  - auth log
+  - CloudTrail (AWS track)
+  - CloudTrail replay
 collection:
-  producer: sshd; Nginx; Suricata; AbuseIPDB integration
-  path: various
-  transport: Wazuh agent / manager integration
-  format: syslog; JSON
-key_fields: [srcip, abuseipdb.score, otx list match]
-logic: srcip in CDB list otx-ip OR AbuseIPDB confidence score >= 50 (public IPs only)
-decoder: built-in + custom integration
+  producer: wazuh-integratord running config/threat-intel/custom-pfa-threatintel.py on the manager (AbuseIPDB APIv2 /check)
+  path: manager queue (location pfa-threat-intel)
+  transport: Wazuh manager integration -> analysisd queue
+  format: JSON
+key_fields:
+- threat_intel.indicator.value, threat_intel.indicator.role, threat_intel.indicator.field
+- threat_intel.verdict, threat_intel.confidence, threat_intel.reputation.abuse_confidence, threat_intel.reputation.total_reports
+- threat_intel.alert.rule_id, threat_intel.alert.id (the original alert)
+telemetry:
+  required:
+  - LS-16 enrichment events (rules 100170-100173), which need ABUSEIPDB_API_KEY for real lookups
+  - a public IP in an allow-listed field of an alert of level >= 7 (data.srcip, src_ip, dest_ip, dstip, aws.sourceIPAddress, sourceIPs, remotehost)
+  missing:
+  - 'Real public IPs: the lab has none (AL-02). Run mode blocks egress, the resolvers 1.1.1.1/9.9.9.9 are known good, and the flaws.cloud replay IPs
+    are anonymised, so they are never sent'
+  - 'AbuseIPDB API key: not configured yet, so live lookups are pending (the integration reports itself disabled, rule 100173)'
+  - 'OTX pulse lists (CDB lists for offline lookups): not integrated, one provider chosen in Sprint 9'
+logic: 'Children of 100171 (one enrichment event per public IP per source alert). The integration sets threat_intel.verdict from abuseConfidenceScore
+  (Wazuh compares strings): malicious >= 75 -> 101180 (level 12); suspicious 25-74 -> 101181 (context, level 7). Results from the loopback fixture provider
+  (threat_intel.provider *-fixture) -> 101189 (expected, level 3).'
+decoder: built-in JSON (integration event)
 wazuh:
   rule_id: 101180
   level: 12
-lab_precondition: 'AL-02: no public IPs in the lab'
-test_procedure: Inject test events containing a listed public IP via the test harness (clearly labelled)
-false_positives: Shared hosting / CDN IPs on lists (score threshold)
-playbook: PB-02
+  variants:
+  - rule_id: 101180
+    level: 12
+    source: LS-16
+    summary: public IP in an alert has abuse confidence >= 75 (malicious)
+  - rule_id: 101181
+    level: 7
+    source: LS-16
+    summary: 'context (level 7): abuse confidence 25-74 (suspicious)'
+  - rule_id: 101189
+    level: 3
+    source: LS-16
+    summary: 'expected (level 3): verdict from the local fixture provider (pipeline test, not a real reputation)'
+tuning:
+- 'Threshold 75 (malicious) / 25 (suspicious): shared hosting and CDN addresses collect a few reports; a score below 25 is not raised'
+- 'Confidence: high only with >= 3 distinct reporters and a report in the last 30 days; absence of reports is low-confidence evidence (no_reports, not "clean")'
+- 'Storm control in the integration, not with ignore: one enrichment per IP per source rule per 10 minutes, repeats counted in suppressed_repeats'
+- 'Quota: 900 checks/day locally (free plan 1 000), pause on X-RateLimit-Remaining <= 50 and on HTTP 429 until Retry-After; results cached 24 h'
+lab_precondition: 'AL-02: no public IPs in the lab; live lookups need ABUSEIPDB_API_KEY'
+test_procedure: 'python scripts/test_detections.py logtest --only DET-18; pipeline: python scripts/test_threat_intel.py e2e (fixture provider); live: python
+  scripts/test_threat_intel.py live (needs the key)'
+false_positives: Shared hosting, CDN, VPN or cloud addresses reported for a previous tenant; scanners that hit everyone (a score says the IP is abusive
+  somewhere, not that it attacked the lab).
+investigation:
+- 'Open the original alert (threat_intel.alert.id, rule, agent): what did this IP do in the lab?'
+- Read the reputation details (reports, distinct reporters, last report, usage type, ISP, Tor) and the confidence.
+- Is the IP a destination (egress from a lab host) or a source? Egress to a malicious IP points to C2 or exfiltration.
+response:
+- 'No automatic block: an external score alone is never enough. The analyst decides on containment.'
+- For egress, find the process and host (DET-22, DET-23, DET-09) and keep egress blocked.
+- Follow PB-02.
+tests:
+  positive:
+  - malicious verdict (score 100, 61 reporters) and malicious Tor exit (score 88), derived from the adapter output on a real DET-22 alert
+  negative:
+  - no reports, provider whitelist, suspicious (context), fixture provider (expected)
+  - provider rate limit, provider outage, no API key (status events)
+validation:
+  date: "2026-12-21"
+  logtest: "9/9 (regression 163/163, 20261221T230059Z)"
+  fp_corpus: "not run: no real LS-16 event exists yet (no API key), and the latest corpus replay (20261221T221333Z) predates DET-18"
+  evidence: reports/raw/detection-tests-logtest-20261221T230059Z.json, reports/raw/threat-intel-e2e-20261221T232537Z.json (pipeline 11/11 with the fixture provider, git-ignored); reports/detection-test-results.csv, reports/threat-intel-test-results.csv
+playbook: PB-02 (adapted)

@@ -13,14 +13,14 @@ flowchart TD
     LV -- "0-6 low" --> IDX[("Indexed · dashboards only")]
     LV -- "7-9 medium" --> PUB{"Public source IP?"}
     PUB -- "yes" --> ABU["AbuseIPDB lookup<br/>custom integration · cached"]
-    ABU --> ENR["Enrichment event → rule<br/>may raise level"]
+    ABU --> ENR["Enrichment event (LS-16)<br/>DET-18 alert · never blocks"]
     ENR --> LV
     PUB -- "no" --> IDX
     LV -- "10-12 high" --> HI["integratord → n8n<br/>case + notification"]
     LV -- "13-15 critical" --> CR["integratord → n8n<br/>playbook with containment"]
     HI --> IDX
     CR --> IDX
-    R -- "DET-01 · DET-02 · DET-18" --> AR["Active response<br/>firewall-drop 600 s · host whitelisted"]
+    R -- "DET-01 · DET-02" --> AR["Active response<br/>firewall-drop 600 s · host whitelisted"]
   end
 
   subgraph ENG["Detection engineering lifecycle · detection-as-code"]

@@ -327,11 +327,41 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
                "cmp -s $s $d || { cp $s $d; echo \"R $d\"; }; chown wazuh:wazuh $d; chmod 660 $d; done; "
                "for d in /var/ossec/etc/rules/zz_pfa_det_*.xml; do [ -f \"$d\" ] || continue; "
                "[ -f /pfa-detections/${d##*/zz_pfa_det_} ] || { rm -f $d; echo \"R removed $d\"; }; done; ")
+    # Threat-intelligence integration (Sprint 9, mount /pfa-threat-intel): script, settings and
+    # cache directory. integratord starts the script afresh for every alert, so a changed script
+    # or setting needs no restart ("T"); the launcher is the image's own generic Python launcher.
+    script += ("if [ -d /pfa-threat-intel ]; then "
+               "e=/var/ossec/etc/pfa-threat-intel; i=/var/ossec/integrations/custom-pfa-threatintel; c=/var/ossec/queue/pfa-threat-intel; "
+               "mkdir -p $e $c; chown root:wazuh $e; chmod 750 $e; chown wazuh:wazuh $c; chmod 750 $c; "
+               "cmp -s /pfa-threat-intel/threat-intel.json $e/threat-intel.json || { cp /pfa-threat-intel/threat-intel.json $e/; echo 'T threat-intel.json'; }; "
+               "cmp -s /pfa-threat-intel/custom-pfa-threatintel.py $i.py || { cp /pfa-threat-intel/custom-pfa-threatintel.py $i.py; echo 'T custom-pfa-threatintel.py'; }; "
+               "cmp -s /var/ossec/integrations/virustotal $i || { cp /var/ossec/integrations/virustotal $i; echo 'T custom-pfa-threatintel (launcher)'; }; "
+               "chown root:wazuh $e/threat-intel.json $i $i.py; chmod 640 $e/threat-intel.json; chmod 750 $i $i.py; "
+               "else echo 'W /pfa-threat-intel not mounted: recreate the manager (siem.py up)'; fi; ")
     script += ("for g in " + " ".join(AGENT_GROUPS) + "; do d=/var/ossec/etc/shared/$g; "
                '[ "$(stat -c %U $d)" = wazuh ] || echo "C owner of $d"; chown wazuh:wazuh $d; chmod 770 $d; done; true')
     changes = [ln for ln in run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", script], quiet=True).stdout.splitlines() if ln.strip()]
     for ln in changes:
         print(f"    changed: {ln}")
+    # Pre-flight: never reload or restart into a ruleset/configuration analysisd refuses. A rule
+    # error stopped the manager for 10 minutes on 2026-12-21 (Sprint 9, docs/threat-intelligence.md);
+    # the running daemons keep their previous rules in memory until the file is fixed.
+    if any(ln.startswith(("C ", "R ")) for ln in changes):
+        test = run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/wazuh-analysisd", "-t"], check=False, quiet=True)
+        errors = [ln for ln in (test.stdout + test.stderr).splitlines() if "ERROR" in ln or "CRITICAL" in ln]
+        if test.returncode != 0 or errors:
+            print("  ruleset/configuration test FAILED, manager NOT reloaded or restarted:")
+            for ln in errors[-5:]:
+                print(f"    {ln.strip()}")
+            return 1
+        print("  ruleset/configuration test (wazuh-analysisd -t): OK")
+    if any("(launcher)" in ln for ln in changes) and not any(ln.startswith("C ") for ln in changes):
+        # wazuh-integratord checks that each integration file exists only when it starts: if it
+        # started before the launcher was installed it disabled the integration ("File not found
+        # inside 'integrations'", Sprint 9). Restart that daemon alone (analysisd keeps running).
+        run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c",
+                       "kill $(pidof wazuh-integratord) 2>/dev/null; sleep 1; /var/ossec/bin/wazuh-integratord"], check=False, quiet=True)
+        print("  wazuh-integratord restarted (integration launcher installed)")
     if any(ln.startswith("C ") for ln in changes):
         run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/wazuh-control", "restart"], quiet=True)
         print("  manager configuration: synced, manager restarted (configuration changed)")
@@ -350,6 +380,7 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
          "chown root:wazuh /var/ossec/etc/authd.pass && chmod 640 /var/ossec/etc/authd.pass"], quiet=True)
     perms = run(COMPOSE + ["exec", "-T", MANAGER, "stat", "-c", "%a %U:%G", "/var/ossec/etc/authd.pass"], quiet=True).stdout.strip()
     print(f"  authd.pass: {perms}")
+    print(f"  threat-intel API key: {sync_threat_intel_key(env)}")
     # Manager-side retention: alerts/archives files older than 7 days (the indexer keeps
     # its own copy under ISM). Wazuh rotates them daily but never deletes them.
     pruned = run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c",
@@ -361,6 +392,27 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
                  "grep -c 'id=\"1001' /var/ossec/etc/rules/pfa_ingestion_rules.xml"], check=False, quiet=True).stdout.strip()
     print(f"  ingestion rules file: {rules or 0} rules")
     return 0
+
+
+def sync_threat_intel_key(env: dict) -> str:
+    """Write ABUSEIPDB_API_KEY (.env) to /var/ossec/etc/pfa-threat-intel/abuseipdb.key (0640
+    root:wazuh, read by the integration as user wazuh). The key travels on stdin only: never in
+    a command line, ossec.conf, the repository or this script's output. An empty key leaves the
+    integration running in its 'disabled' state (live lookups pending)."""
+    key = (env.get("ABUSEIPDB_API_KEY") or "").strip()
+    if any(ch in key for ch in "\r\n"):
+        return "REFUSED (ABUSEIPDB_API_KEY contains a line break)"
+    shell = ("umask 027; d=/var/ossec/etc/pfa-threat-intel; [ -d $d ] || exit 3; f=$d/abuseipdb.key; "
+             "cat > $f.new && chown root:wazuh $f.new && chmod 640 $f.new && "
+             "if cmp -s $f.new $f; then rm -f $f.new; echo same; else mv -f $f.new $f; echo changed; fi")
+    res = subprocess.run(COMPOSE + ["exec", "-T", MANAGER, "sh", "-c", shell], input=key, capture_output=True,
+                         text=True, encoding="utf-8", errors="replace")
+    if res.returncode == 3:
+        return "not written (integration directory missing)"
+    if res.returncode != 0:
+        return f"FAILED (exit {res.returncode})"
+    state = "present: live lookups enabled" if key else "absent: integration runs in 'disabled' state, live lookups pending"
+    return f"{state} ({res.stdout.strip()})"
 
 
 def check(results: list, name: str, state: str, detail: str = "") -> None:

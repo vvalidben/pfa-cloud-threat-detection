@@ -24,6 +24,7 @@
 | DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
 | DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
 | DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Accepted** (student approved the applies; deployed and verified 2026-12-20) | 2026-12-17 |
+| DEC-018 | Threat intelligence: AbuseIPDB as the one integrated provider (Wazuh custom integration, cached, quota-aware); OTX deferred to offline CDB lists, MISP optional; no automatic block on a reputation | **Accepted** (Sprint 9 brief); live lookups pending an API key | 2026-12-21 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
 
@@ -136,6 +137,12 @@
   - (+) Agents connect; nothing else is reachable from the lab (tested).
   - (−) The platform depends on WSL mirrored mode and Docker Desktop. Fallback SP-2: Wazuh in a VM.
 - **Traces:** ARC-02a, ARC-03, PH2-01, R07, B2, SC-32, F1.
+
+## DEC-018: Threat-intelligence provider (Sprint 9, 2026-12-21)
+- **Decision:** integrate **AbuseIPDB** (IP reputation with a 0-100 abuse-confidence score) as a Wazuh custom integration for the public IPs of alerts of level >= 7; results cached 24 h, daily budget, `Retry-After` honoured. OTX later as offline CDB lists; MISP stays optional (RAM).
+- **Rationale:** the only candidate that returns a per-IP reputation **with** a confidence; no infrastructure (MISP needs several GB of RAM the laptop lacks); explicit quota headers. Comparison: [threat-intelligence.md](threat-intelligence.md) §1.
+- **Changes DEC-008:** one provider instead of two; DET-18 no longer drives `firewall-drop`: an external score alone never blocks (Sprint 9 requirement).
+- **Traces:** ARC-04c, BF-14, M9.
 
 ## DEC-017: Workload images and application scope (prepared 2026-12-17)
 - **Context:** The workloads (C-13..C-18) were prepared while the lab could not run (laptop memory). Upstream MinIO stopped publishing community images in October 2025 and archived the repository in April 2026, and a known CVE stays unpatched there.

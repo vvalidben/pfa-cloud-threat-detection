@@ -33,7 +33,7 @@
 | R17 | **Supervisor rejects the local-first approach** as "not cloud enough" | Governance | 2 | 4 | 🟠 8 | Feedback at G0 | Present the local ↔ cloud mapping table + optional AWS track at G0; cite the PFA's own "Cloud privé local" option | Switch the AWS track from optional to mandatory **if** the supervisor or school provides credits/AWS Academy | Open |
 | R18 | **Windows Defender quarantines attack tools** | Technical | 4 | 2 | 🟠 8 | Tool binaries disappear | Run tooling in Linux VMs/WSL only | Scoped exclusion folder inside WSL only, documented | Open |
 | R19 | **Tool versions incompatible** (Wazuh ↔ Falco/Suricata decoders, k3s ↔ Helm charts) | Technical | 3 | 2 | 🟢 6 | Decoder misses fields | Pin every version in one `versions.md`; upgrade only between sprints | Roll back to the pinned version | Open |
-| R20 | **External API limits** (AbuseIPDB free quota, OTX outages) break enrichment during the demo | Technical | 2 | 3 | 🟢 6 | HTTP 429 | Cache lookups; local CDB list of known-bad IPs for the demo | Demo with the cached list | Open |
+| R20 | **External API limits** (AbuseIPDB free quota, OTX outages) break enrichment during the demo | Technical | 2 | 3 | 🟢 6 | HTTP 429 | Cache 24 h, local budget 900/day, pause on HTTP 429 / `X-RateLimit-Remaining` (Sprint 9, threat-intelligence.md §7-8); a failure never stops detection | Demo with the fixture provider (e2e) | Mitigated |
 
 > Note on R05: the computed score is low because the probability is low, but the impact (legal) is unacceptable, so it is **managed as a red risk**.
 
@@ -45,7 +45,7 @@
 | D2 | Install Terraform (✅ 1.17.2, 2026-12-15), Ansible (in WSL2), Helm, kubectl, qemu-utils (WSL) | S1 | Internal | ⏳ After approval |
 | D3 | Hyper-V internal switch + WSL2 mirrored networking | S1 | Internal | ⏳ Spike SP-2 |
 | D4 | GitHub account + private repo | S0 | External (free) | ⏳ After approval |
-| D5 | AbuseIPDB + OTX free API keys | S4 | External (free registration) | ⏳ |
+| D5 | AbuseIPDB free API key (OTX deferred, DEC-018) | S9 | External (free registration) | ⏳ live lookups pending |
 | D6 | Telegram bot token (BotFather) | S6 | External (free) | ⏳ |
 | D7 | AWS account on the Free plan (optional track) | S2+ | External | ❓ Eligibility unknown |
 | D8 | Supervisor validation of scope + stack | G0 (end of S0) | Governance | ⏳ |

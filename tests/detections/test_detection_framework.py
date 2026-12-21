@@ -229,6 +229,22 @@ def test_validator_refuses_a_status_without_evidence(tmp_path, monkeypatch):
     assert validate._status_backed_by_evidence({"DET-Z": {"status": "deployed"}})  # no evidence at all
 
 
+def test_validator_refuses_group_alternation_without_pcre2(tmp_path, monkeypatch):
+    # the exact rule that made analysisd refuse pfa_ingestion_rules.xml on 2026-12-21 (Sprint 9)
+    rules = tmp_path / "config/siem/wazuh/rules"
+    rules.mkdir(parents=True)
+    (tmp_path / "detections/rules/wazuh").mkdir(parents=True)
+    bad = ('<group name="t,"><rule id="100172" level="5"><if_sid>100170</if_sid>'
+           '<field name="threat_intel.status">^(rate_limited|auth_error)$</field><description>x</description></rule></group>')
+    (rules / "t.xml").write_text(bad, encoding="utf-8")
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    assert any("100172" in p and "pcre2" in p for p in validate._regex_flavour())
+    (rules / "t.xml").write_text(bad.replace("<field name", '<field type="pcre2" name'), encoding="utf-8")
+    assert validate._regex_flavour() == []
+    (rules / "t.xml").write_text(bad.replace("^(rate_limited|auth_error)$", "^rate_limited$|^auth_error$"), encoding="utf-8")
+    assert validate._regex_flavour() == []  # top-level alternation is valid OS_Regex
+
+
 def test_committed_statuses_are_backed_by_the_report():
     metas = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in (ROOT / "detections/metadata").glob("DET-*.yml")}
     assert validate._status_backed_by_evidence(metas) == []

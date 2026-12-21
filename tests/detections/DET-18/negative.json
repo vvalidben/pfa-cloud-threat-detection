@@ -1,0 +1,338 @@
+{
+ "detection": "DET-18",
+ "kind": "negative",
+ "semantics": "the LAST event must produce one of `expect` (the benign rule) and no event may produce an alerting rule of the detection",
+ "cases": [
+  {
+   "name": "No reports",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.68 and the synthetic fixture response 'no reports'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "203.0.113.68",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "no_reports",
+      "confidence": "low",
+      "reputation": {
+       "abuse_confidence": 0,
+       "total_reports": 0,
+       "distinct_reporters": 0,
+       "last_reported": null,
+       "country": "ZZ",
+       "usage_type": "Content Delivery Network",
+       "isp": "Example CDN (fixture)",
+       "domain": "example.com",
+       "is_tor": false,
+       "is_whitelisted": false,
+       "recent": false
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "100171"
+   ]
+  },
+  {
+   "name": "Whitelisted by the provider",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.69 and the synthetic fixture response 'whitelisted by the provider'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "203.0.113.69",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "known_good",
+      "confidence": "medium",
+      "reputation": {
+       "abuse_confidence": 0,
+       "total_reports": 2,
+       "distinct_reporters": 1,
+       "last_reported": "2026-12-20T12:00:00+00:00",
+       "country": "ZZ",
+       "usage_type": "Search Engine Spider",
+       "isp": "Example Search (fixture)",
+       "domain": "example.com",
+       "is_tor": false,
+       "is_whitelisted": true,
+       "recent": true
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "100171"
+   ]
+  },
+  {
+   "name": "Suspicious (score 40): context only",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.67 and the synthetic fixture response 'suspicious (score 40), three recent reporters'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "203.0.113.67",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "suspicious",
+      "confidence": "medium",
+      "reputation": {
+       "abuse_confidence": 40,
+       "total_reports": 6,
+       "distinct_reporters": 3,
+       "last_reported": "2026-12-20T12:00:00+00:00",
+       "country": "ZZ",
+       "usage_type": "Fixed Line ISP",
+       "isp": "Example Broadband (fixture)",
+       "domain": "example.org",
+       "is_tor": false,
+       "is_whitelisted": false,
+       "recent": true
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "101181"
+   ]
+  },
+  {
+   "name": "Malicious verdict from the local fixture provider (pipeline test)",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.66 and the synthetic fixture response 'malicious, many recent reporters'; provider label abuseipdb-fixture as emitted",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb-fixture",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "203.0.113.66",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "malicious",
+      "confidence": "high",
+      "reputation": {
+       "abuse_confidence": 100,
+       "total_reports": 245,
+       "distinct_reporters": 61,
+       "last_reported": "2026-12-20T12:00:00+00:00",
+       "country": "ZZ",
+       "usage_type": "Data Center/Web Hosting/Transit",
+       "isp": "Example Hosting (fixture)",
+       "domain": "example.net",
+       "is_tor": false,
+       "is_whitelisted": false,
+       "recent": true
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "101189"
+   ]
+  },
+  {
+   "name": "Provider rate limit (HTTP 429): status event",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 198.51.100.29 and the synthetic fixture response 'rate limited (HTTP 429)'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "rate_limited",
+      "detail": "HTTP 429 from the provider: Daily rate limit of 1000 requests exceeded for this endpoint (fixture).",
+      "suppressed_repeats": 0,
+      "action": "none: detection continues without reputation",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      },
+      "until": "2026-12-21T12:02:00Z"
+     }
+    }
+   ],
+   "expect": [
+    "100172"
+   ]
+  },
+  {
+   "name": "Provider outage (HTTP 503): status event",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 198.51.100.50 and the synthetic fixture response 'provider outage (HTTP 503)'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "provider_error",
+      "detail": "503: Service unavailable (fixture).",
+      "suppressed_repeats": 0,
+      "action": "none: detection continues without reputation",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "100172"
+   ]
+  },
+  {
+   "name": "No API key: integration disabled",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.66 and the synthetic fixture response 'malicious, many recent reporters'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "disabled",
+      "detail": "no API key configured (ABUSEIPDB_API_KEY empty): live lookups pending",
+      "suppressed_repeats": 0,
+      "action": "none: detection continues without reputation",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "100173"
+   ]
+  }
+ ]
+}

@@ -218,10 +218,12 @@ CORPUS = {  # rule id -> max events (benign telemetry; Suricata, ufw and PAM are
     "5402": 800, "5403": 100, "5407": 100, "5715": 500, "5501": 150, "5502": 150, "5503": 50,
     "100101": 100, "100102": 100, "100103": 100, "80710": 100, "100104": 300, "100105": 50,
     "100106": 900, "100107": 900, "501": 50, "502": 50, "503": 50, "504": 50, "506": 50,
+    "100171": 400, "100172": 50, "100173": 20,  # LS-16 enrichment (Sprint 9): real lookups only
 }
 # Not benign: attack simulations of Sprints 7-8 and the verifier's canary identity
 # (docs/cloud-audit-logging.md §7), whose refused calls are deliberate (DET-19 live scenario).
-TEST_MARKERS = ("pfa-dettest", "pfa-falco-check", "system:serviceaccount:security:logging-probe")
+# abuseipdb-fixture: enrichment from the e2e fixture provider (test data, not a reputation).
+TEST_MARKERS = ("pfa-dettest", "pfa-falco-check", "system:serviceaccount:security:logging-probe", "abuseipdb-fixture")
 
 
 def _format(src: dict) -> str:
@@ -341,8 +343,21 @@ def cmd_report() -> int:
         for h in data["det_alerts"]:
             by_det[h["det"]] = by_det.get(h["det"], 0) + 1
         clean = s["errors"] == 0
+        # A replay proves nothing for a detection whose rules were not deployed yet when it ran
+        # (Sprint 9: DET-18 would have shown a vacuous "0 alerts, PASS").
+        first_deployed: dict[str, str] = {}
+        for f in _latest("detection-tests-deployed-*.json"):
+            dep = json.loads(f.read_text(encoding="utf-8"))
+            for r in dep["results"]:
+                if r["verdict"] == "PASS":
+                    first_deployed.setdefault(r["det"], dep["utc"])
         for det in dets:
             n = by_det.get(det, 0)
+            if det not in first_deployed or first_deployed[det] > data["utc"]:
+                add("fp-corpus", det, {"kind": "false-positive replay", "case": "latest corpus replay predates this detection's deployment",
+                                       "origin": "real", "expect": ["0 alerts"], "got": "not replayed", "verdict": "NOT RUN"},
+                    data["utc"], corpus[-1].name)
+                continue
             add("fp-corpus", det, {"kind": "false-positive replay", "case": f"{s['events']} real lab events replayed ({s['errors']} engine errors)",
                                    "origin": "real", "expect": ["0 alerts"], "got": f"{n} alerts",
                                    "verdict": ("PASS" if n == 0 else "REVIEW") if clean else "INCONCLUSIVE"}, data["utc"], corpus[-1].name)

@@ -1,0 +1,655 @@
+{
+ "_comment": "Real alerts from the lab SIEM (wazuh-alerts index, 2026-12-16..21), exactly as indexed (alerts.json format). Used by tests/threat-intel/test_threat_intel.py.",
+ "alerts": [
+  {
+   "name": "suricata-egress-doc-ip",
+   "origin": "real: wazuh-alerts index, rule 101220 (2026-12-21)",
+   "why": "DET-22 egress to 203.0.113.10 (documentation range): never sent in production, eligible with the fixture provider",
+   "alert": {
+    "agent": {
+     "ip": "10.10.10.20",
+     "name": "vm-web",
+     "id": "002"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "in_iface": "lab0",
+     "src_ip": "10.10.10.20",
+     "src_port": "42974",
+     "tcp": {
+      "tcp_flags_ts": "02",
+      "tcp_flags_tc": "00",
+      "tcp_flags": "02",
+      "ts_max_regions": "1",
+      "syn": "true",
+      "state": "syn_sent",
+      "tc_max_regions": "1"
+     },
+     "community_id": "1:H7IJVz85lJQPBM3nkiBwAU91i0Y=",
+     "event_type": "flow",
+     "flow_id": "972711422661784.000000",
+     "dest_ip": "203.0.113.10",
+     "proto": "TCP",
+     "dest_port": "80",
+     "flow": {
+      "reason": "timeout",
+      "pkts_toserver": "3",
+      "alerted": "false",
+      "start": "2026-12-21T21:18:03.357549+0000",
+      "bytes_toclient": "0",
+      "end": "2026-12-21T21:18:05.417592+0000",
+      "state": "new",
+      "bytes_toserver": "222",
+      "pkts_toclient": "0",
+      "age": "2"
+     },
+     "timestamp": "2026-12-21T21:19:10.933783+0000"
+    },
+    "rule": {
+     "firedtimes": 2,
+     "mail": false,
+     "level": 10,
+     "description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+     "groups": [
+      "pfa_det",
+      "det_22",
+      "network",
+      "pfa_ls05",
+      "network",
+      "suricata"
+     ],
+     "mitre": {
+      "technique": [
+       "Application Layer Protocol",
+       "Exfiltration Over C2 Channel"
+      ],
+      "id": [
+       "T1071",
+       "T1041"
+      ],
+      "tactic": [
+       "Command and Control",
+       "Exfiltration"
+      ]
+     },
+     "id": "101220"
+    },
+    "decoder": {
+     "name": "json"
+    },
+    "full_log": "{\"timestamp\":\"2026-12-21T21:19:10.933783+0000\",\"flow_id\":972711422661784,\"in_iface\":\"lab0\",\"event_type\":\"flow\",\"src_ip\":\"10.10.10.20\",\"src_port\":42974,\"dest_ip\":\"203.0.113.10\",\"dest_port\":80,\"proto\":\"TCP\",\"flow\":{\"pkts_toserver\":3,\"pkts_toclient\":0,\"bytes_toserver\":222,\"bytes_toclient\":0,\"start\":\"2026-12-21T21:18:03.357549+0000\",\"end\":\"2026-12-21T21:18:05.417592+0000\",\"age\":2,\"state\":\"new\",\"reason\":\"timeout\",\"alerted\":false},\"community_id\":\"1:H7IJVz85lJQPBM3nkiBwAU91i0Y=\",\"tcp\":{\"tcp_flags\":\"02\",\"tcp_flags_ts\":\"02\",\"tcp_flags_tc\":\"00\",\"syn\":true,\"state\":\"syn_sent\",\"ts_max_regions\":1,\"tc_max_regions\":1}}",
+    "input": {
+     "type": "log"
+    },
+    "location": "/var/log/suricata/eve.json",
+    "id": "1797887952.51773457",
+    "timestamp": "2026-12-21T21:19:12.356+0000"
+   }
+  },
+  {
+   "name": "suricata-dns-resolver",
+   "origin": "real: wazuh-alerts index, rule 101222 (2026-12-21)",
+   "why": "DET-22 DNS via the configured resolver 9.9.9.9: known good, never sent",
+   "alert": {
+    "agent": {
+     "ip": "10.10.10.20",
+     "name": "vm-web",
+     "id": "002"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "in_iface": "lab0",
+     "src_ip": "10.10.10.20",
+     "src_port": "44634",
+     "community_id": "1:KrINPjDBphqoDATJJTDXDSiWcM0=",
+     "event_type": "dns",
+     "flow_id": "2073213393125998.000000",
+     "dest_ip": "9.9.9.9",
+     "proto": "UDP",
+     "dns": {
+      "rrname": "pfa-dettest-f6b7d883.ngrok-free.app",
+      "id": "55682",
+      "type": "query",
+      "tx_id": "0",
+      "opcode": "0",
+      "rrtype": "AAAA"
+     },
+     "dest_port": "53",
+     "pkt_src": "wire/pcap",
+     "timestamp": "2026-12-21T21:20:15.417171+0000"
+    },
+    "rule": {
+     "firedtimes": 25,
+     "mail": false,
+     "level": 10,
+     "description": "DET-22 Suspicious outbound network activity: 10.10.10.20 resolved pfa-dettest-f6b7d883.ngrok-free.app (tunnelling, paste, dynamic-DNS or mining domain)",
+     "groups": [
+      "pfa_det",
+      "det_22",
+      "network",
+      "pfa_ls05",
+      "network",
+      "suricata"
+     ],
+     "mitre": {
+      "technique": [
+       "Application Layer Protocol",
+       "Protocol Tunneling"
+      ],
+      "id": [
+       "T1071",
+       "T1572"
+      ],
+      "tactic": [
+       "Command and Control"
+      ]
+     },
+     "id": "101222"
+    },
+    "decoder": {
+     "name": "json"
+    },
+    "full_log": "{\"timestamp\":\"2026-12-21T21:20:15.417171+0000\",\"flow_id\":2073213393125998,\"in_iface\":\"lab0\",\"event_type\":\"dns\",\"src_ip\":\"10.10.10.20\",\"src_port\":44634,\"dest_ip\":\"9.9.9.9\",\"dest_port\":53,\"proto\":\"UDP\",\"pkt_src\":\"wire/pcap\",\"community_id\":\"1:KrINPjDBphqoDATJJTDXDSiWcM0=\",\"dns\":{\"type\":\"query\",\"id\":55682,\"rrname\":\"pfa-dettest-f6b7d883.ngrok-free.app\",\"rrtype\":\"AAAA\",\"tx_id\":0,\"opcode\":0}}",
+    "input": {
+     "type": "log"
+    },
+    "location": "/var/log/suricata/eve.json",
+    "id": "1797888017.52419458",
+    "timestamp": "2026-12-21T21:20:17.334+0000"
+   }
+  },
+  {
+   "name": "cloudtrail-flaws-replay",
+   "origin": "real: wazuh-alerts index, rule 101125 (2026-12-21)",
+   "why": "flaws.cloud replay (anonymised dataset): public-looking IP, never sent",
+   "alert": {
+    "agent": {
+     "name": "wazuh.manager",
+     "id": "000"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "integration": "aws",
+     "aws": {
+      "eventID": "5978b278-9b2f-440a-ba7b-0a9886a3a1f7",
+      "awsRegion": "us-west-2",
+      "eventVersion": "1.05",
+      "sourceIPAddress": "107.164.125.91",
+      "log_info": {
+       "s3bucket": "pfa-replay:flaws.cloud",
+       "log_file": "flaws_cloudtrail02.json.gz",
+       "replay_run": "f6b7d883-det-12-p6"
+      },
+      "errorMessage": "Access Denied",
+      "eventSource": "s3.amazonaws.com",
+      "requestParameters": {
+       "bucketName": "flaws.cloud",
+       "bucketPolicy": {
+        "Version": "2012-10-17",
+        "Statement": {
+         "Action": [
+          "s3:GetBucketPolicy"
+         ],
+         "Resource": [
+          "arn:aws:s3:::flaws.cloud/*"
+         ],
+         "Effect": "Allow",
+         "Principal": "*"
+        }
+       },
+       "host": "s3.us-west-2.amazonaws.com"
+      },
+      "errorCode": "AccessDenied",
+      "userAgent": "[Boto3/1.4.7 Python/2.7.15rc1 Linux/4.15.0-1035-aws Botocore/1.7.48]",
+      "userIdentity": {
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "accountId": "811596193553",
+       "principalId": "AIDA9BO36HFBHKGJAO9C1",
+       "type": "IAMUser",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "userName": "backup"
+      },
+      "eventType": "AwsApiCall",
+      "source": "cloudtrail",
+      "additionalEventData": {
+       "SignatureVersion": "SigV4",
+       "CipherSuite": "ECDHE-RSA-AES128-GCM-SHA256",
+       "AuthenticationMethod": "AuthHeader"
+      },
+      "source_ip_address": "107.164.125.91",
+      "accountId": "811596193553",
+      "aws_account_id": "811596193553",
+      "requestID": "A6ED47EF2B66321B",
+      "eventTime": "2019-05-07T15:07:03Z",
+      "eventName": "PutBucketPolicy",
+      "recipientAccountId": "811596193553",
+      "region": "us-west-2"
+     }
+    },
+    "rule": {
+     "firedtimes": 3,
+     "mail": false,
+     "level": 10,
+     "description": "DET-12 Attempt to expose cloud storage denied: PutBucketPolicy on flaws.cloud by arn:aws:iam::811596193553:user/backup -> AccessDenied",
+     "groups": [
+      "pfa_det",
+      "det_12",
+      "storage_exposure",
+      "aws_cloudtrail",
+      "access_denied"
+     ],
+     "mitre": {
+      "technique": [
+       "Data from Cloud Storage"
+      ],
+      "id": [
+       "T1530"
+      ],
+      "tactic": [
+       "Collection"
+      ]
+     },
+     "id": "101125"
+    },
+    "decoder": {
+     "name": "json"
+    },
+    "input": {
+     "type": "log"
+    },
+    "location": "/var/pfa/replay/cloudtrail-replay.json",
+    "id": "1797887882.50450437",
+    "GeoLocation": {
+     "city_name": "San Jose",
+     "country_name": "United States",
+     "region_name": "California",
+     "location": {
+      "lon": -121.8914,
+      "lat": 37.3387
+     }
+    },
+    "timestamp": "2026-12-21T21:18:02.115+0000"
+   }
+  },
+  {
+   "name": "cloudtrail-service-principal",
+   "origin": "real: wazuh-alerts index, rule 101142 (2026-12-21)",
+   "why": "sourceIPAddress is an AWS service name, not an IP",
+   "alert": {
+    "agent": {
+     "name": "wazuh.manager",
+     "id": "000"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "integration": "aws",
+     "aws": {
+      "eventID": "047355e4a-cc83-48d8-a8d5-5b993a55f912",
+      "awsRegion": "us-east-1",
+      "eventVersion": "1.02",
+      "sourceIPAddress": "cloudformation.amazonaws.com",
+      "log_info": {
+       "s3bucket": "pfa-replay:flaws.cloud",
+       "log_file": "flaws_cloudtrail01.json.gz",
+       "replay_run": "f6b7d883-det-07-n1"
+      },
+      "eventSource": "iam.amazonaws.com",
+      "requestParameters": {
+       "policyArn": "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
+       "roleName": "SummitRouteAudit"
+      },
+      "userAgent": "cloudformation.amazonaws.com",
+      "userIdentity": {
+       "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+       "sessionContext": {
+        "attributes": {
+         "mfaAuthenticated": "true",
+         "creationDate": "2018-08-05T16:50:57Z"
+        }
+       },
+       "accountId": "811596193553",
+       "principalId": "811596193553",
+       "type": "Root",
+       "arn": "arn:aws:iam::811596193553:root",
+       "userName": "flaws",
+       "invokedBy": "cloudformation.amazonaws.com"
+      },
+      "eventType": "AwsApiCall",
+      "source": "cloudtrail",
+      "accountId": "811596193553",
+      "aws_account_id": "811596193553",
+      "requestID": "23f21f97-98d0-11e8-96ad-21f700742924",
+      "eventTime": "2018-08-05T16:53:55Z",
+      "eventName": "AttachRolePolicy",
+      "recipientAccountId": "811596193553",
+      "region": "us-east-1"
+     }
+    },
+    "rule": {
+     "firedtimes": 11,
+     "mail": false,
+     "level": 9,
+     "description": "DET-14 Suspicious access pattern: AWS root account used: iam.amazonaws.com AttachRolePolicy from cloudformation.amazonaws.com",
+     "groups": [
+      "pfa_det",
+      "det_14",
+      "access_pattern",
+      "aws_cloudtrail"
+     ],
+     "mitre": {
+      "technique": [
+       "Cloud Accounts"
+      ],
+      "id": [
+       "T1078.004"
+      ],
+      "tactic": [
+       "Defense Evasion",
+       "Persistence",
+       "Privilege Escalation",
+       "Initial Access"
+      ]
+     },
+     "id": "101142"
+    },
+    "decoder": {
+     "name": "json"
+    },
+    "input": {
+     "type": "log"
+    },
+    "location": "/var/pfa/replay/cloudtrail-replay.json",
+    "id": "1797887880.50341649",
+    "timestamp": "2026-12-21T21:18:00.151+0000"
+   }
+  },
+  {
+   "name": "k8s-private-source",
+   "origin": "real: wazuh-alerts index, rule 101062 (2026-12-21)",
+   "why": "Kubernetes audit DET alert: private sourceIPs only",
+   "alert": {
+    "agent": {
+     "ip": "10.10.10.30",
+     "name": "vm-k3s",
+     "id": "001"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "auditID": "a8f7e6d6-4049-43f2-a003-a029c85639b2",
+     "requestReceivedTimestamp": "2026-12-21T21:19:29.631984Z",
+     "objectRef": {
+      "apiGroup": "apps",
+      "apiVersion": "v1",
+      "resource": "deployments",
+      "namespace": "kube-system",
+      "name": "pfa-dettest-f6b7d883-ks"
+     },
+     "level": "Request",
+     "kind": "Event",
+     "verb": "create",
+     "annotations": {
+      "authorization": {
+       "k8s": {
+        "io/decision": "allow"
+       }
+      }
+     },
+     "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+     "pfa": {
+      "source": "LS-06"
+     },
+     "requestURI": "/apis/apps/v1/namespaces/kube-system/deployments?dryRun=All&fieldManager=kubectl-create&fieldValidation=Strict",
+     "responseStatus": {
+      "code": "201"
+     },
+     "cloud": {
+      "provider": "pfa-private-cloud",
+      "service": "kubernetes-api"
+     },
+     "stageTimestamp": "2026-12-21T21:19:29.633666Z",
+     "sourceIPs": [
+      "10.10.10.1"
+     ],
+     "apiVersion": "audit.k8s.io/v1",
+     "stage": "ResponseComplete",
+     "requestObject": {
+      "metadata": {
+       "name": "pfa-dettest-f6b7d883-ks",
+       "namespace": "kube-system",
+       "labels": {
+        "app": "pfa-dettest-f6b7d883-ks"
+       }
+      },
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "spec": {
+       "template": {
+        "metadata": {
+         "labels": {
+          "app": "pfa-dettest-f6b7d883-ks"
+         }
+        },
+        "spec": {
+         "dnsPolicy": "ClusterFirst",
+         "terminationGracePeriodSeconds": "30",
+         "containers": [
+          {
+           "image": "docker.io/library/postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428",
+           "imagePullPolicy": "IfNotPresent",
+           "terminationMessagePolicy": "File",
+           "terminationMessagePath": "/dev/termination-log",
+           "name": "postgres",
+           "resources": {}
+          }
+         ],
+         "restartPolicy": "Always",
+         "schedulerName": "default-scheduler"
+        }
+       },
+       "replicas": "1",
+       "selector": {
+        "matchLabels": {
+         "app": "pfa-dettest-f6b7d883-ks"
+        }
+       },
+       "revisionHistoryLimit": "10",
+       "strategy": {
+        "type": "RollingUpdate",
+        "rollingUpdate": {
+         "maxSurge": "25%",
+         "maxUnavailable": "25%"
+        }
+       },
+       "progressDeadlineSeconds": "600"
+      }
+     },
+     "user": {
+      "extra": {
+       "authentication": {
+        "kubernetes": {
+         "io/credential-id": [
+          "X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021"
+         ]
+        }
+       }
+      },
+      "groups": [
+       "system:masters",
+       "system:authenticated"
+      ],
+      "username": "system:admin"
+     }
+    },
+    "rule": {
+     "firedtimes": 2,
+     "mail": false,
+     "level": 10,
+     "description": "DET-06 Unusual cloud resource creation: deployments kube-system/pfa-dettest-f6b7d883-ks created by system:admin -> 201",
+     "groups": [
+      "pfa_det",
+      "det_06",
+      "resource_creation",
+      "pfa_ls06",
+      "k8s_audit"
+     ],
+     "mitre": {
+      "technique": [
+       "Deploy Container"
+      ],
+      "id": [
+       "T1610"
+      ],
+      "tactic": [
+       "Defense Evasion",
+       "Execution"
+      ]
+     },
+     "id": "101062"
+    },
+    "decoder": {
+     "name": "json"
+    },
+    "full_log": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Request\",\"auditID\":\"a8f7e6d6-4049-43f2-a003-a029c85639b2\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/apis/apps/v1/namespaces/kube-system/deployments?dryRun=All&fieldManager=kubectl-create&fieldValidation=Strict\",\"verb\":\"create\",\"user\":{\"username\":\"system:admin\",\"groups\":[\"system:masters\",\"system:authenticated\"],\"extra\":{\"authentication.kubernetes.io/credential-id\":[\"X509SHA256=662f20c95bfaacfb58f914e12d34aa462f0163fa75ddb814405501968c791021\"]}},\"sourceIPs\":[\"10.10.10.1\"],\"userAgent\":\"kubectl/v1.36.1 (windows/amd64) kubernetes/7569396\",\"objectRef\":{\"resource\":\"deployments\",\"namespace\":\"kube-system\",\"name\":\"pfa-dettest-f6b7d883-ks\",\"apiGroup\":\"apps\",\"apiVersion\":\"v1\"},\"responseStatus\":{\"metadata\":{},\"code\":201},\"requestObject\":{\"kind\":\"Deployment\",\"apiVersion\":\"apps/v1\",\"metadata\":{\"name\":\"pfa-dettest-f6b7d883-ks\",\"namespace\":\"kube-system\",\"labels\":{\"app\":\"pfa-dettest-f6b7d883-ks\"}},\"spec\":{\"replicas\":1,\"selector\":{\"matchLabels\":{\"app\":\"pfa-dettest-f6b7d883-ks\"}},\"template\":{\"metadata\":{\"labels\":{\"app\":\"pfa-dettest-f6b7d883-ks\"}},\"spec\":{\"containers\":[{\"name\":\"postgres\",\"image\":\"docker.io/library/postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428\",\"resources\":{},\"terminationMessagePath\":\"/dev/termination-log\",\"terminationMessagePolicy\":\"File\",\"imagePullPolicy\":\"IfNotPresent\"}],\"restartPolicy\":\"Always\",\"terminationGracePeriodSeconds\":30,\"dnsPolicy\":\"ClusterFirst\",\"securityContext\":{},\"schedulerName\":\"default-scheduler\"}},\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxUnavailable\":\"25%\",\"maxSurge\":\"25%\"}},\"revisionHistoryLimit\":10,\"progressDeadlineSeconds\":600},\"status\":{}},\"requestReceivedTimestamp\":\"2026-12-21T21:19:29.631984Z\",\"stageTimestamp\":\"2026-12-21T21:19:29.633666Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\",\"authorization.k8s.io/reason\":\"\"},\"pfa\":{\"source\":\"LS-06\"},\"cloud\":{\"provider\":\"pfa-private-cloud\",\"service\":\"kubernetes-api\"}}",
+    "input": {
+     "type": "log"
+    },
+    "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+    "id": "1797887970.52049741",
+    "timestamp": "2026-12-21T21:19:30.639+0000"
+   }
+  },
+  {
+   "name": "sca-ip-like-strings",
+   "origin": "real: wazuh-alerts index, rule 19007 (2026-12-16)",
+   "why": "SCA alert whose CIS control numbers parse as IPs (4.1.1.1): not an allow-listed IP field",
+   "alert": {
+    "agent": {
+     "ip": "10.10.10.10",
+     "name": "vm-bastion",
+     "id": "003"
+    },
+    "manager": {
+     "name": "wazuh.manager"
+    },
+    "data": {
+     "sca": {
+      "scan_id": "1599644218",
+      "check": {
+       "result": "failed",
+       "remediation": "Run the following command to unmask dailyaidecheck.timer and dailyaidecheck.service: # systemctl unmask dailyaidecheck.timer dailyaidecheck.service Run the following command to enable and start dailyaidecheck.timer: # systemctl --now enable dailyaidecheck.timer.",
+       "references": "https://github.com/konstruktoid/hardening/blob/master/config/aidecheck.service,https://github.com/konstruktoid/hardening/blob/master/config/aidecheck.timer",
+       "compliance": {
+        "pci_dss_v4": {
+         "0": "10.2,10.2.1,10.2.1.2,10.2.1.5,9.4.5"
+        },
+        "cis_csc_v8": "8.5",
+        "soc_2": "CC5.2,CC7.2",
+        "pci_dss_v3": {
+         "2": {
+          "1": "10.1,10.2.2,10.2.4,10.2.5,10.3"
+         }
+        },
+        "nist_sp_800-53": "AU-3(1),AU-7",
+        "mitre_tactics": "TA0040",
+        "mitre_techniques": "T1036,T1036.002,T1036.003,T1036.004,T1036.005,T1565,T1565.001",
+        "cis": "6.3.2",
+        "cmmc_v2": {
+         "0": "AU.L2-3.3.1"
+        },
+        "iso_27001-2013": "A.12.4.3",
+        "cis_csc_v7": "14.9",
+        "mitre_mitigations": "M1022"
+       },
+       "description": "Periodic checking of the filesystem integrity is needed to detect changes to the filesystem.",
+       "id": "35759",
+       "title": "Ensure filesystem integrity is regularly checked.",
+       "rationale": "Periodic file checking allows the system administrator to determine on a regular basis if critical files have been changed in an unauthorized fashion.",
+       "command": [
+        "systemctl show dailyaidecheck.service"
+       ]
+      },
+      "type": "check",
+      "policy": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0."
+     }
+    },
+    "rule": {
+     "cis_csc_v8": [
+      "8.5"
+     ],
+     "mail": false,
+     "level": 7,
+     "pci_dss": [
+      "2.2"
+     ],
+     "tsc": [
+      "CC7.1",
+      "CC7.2"
+     ],
+     "nist_sp_800-53": [
+      "AU-3(1)",
+      "AU-7"
+     ],
+     "description": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.: Ensure filesystem integrity is regularly checked.",
+     "groups": [
+      "sca"
+     ],
+     "mitre_tactics": [
+      "TA0040"
+     ],
+     "mitre_techniques": [
+      "T1036",
+      "T1036.002",
+      "T1036.003",
+      "T1036.004",
+      "T1036.005",
+      "T1565",
+      "T1565.001"
+     ],
+     "cis": [
+      "6.3.2"
+     ],
+     "iso_27001-2013": [
+      "A.12.4.3"
+     ],
+     "nist_800_53": [
+      "CM.1"
+     ],
+     "mitre_mitigations": [
+      "M1022"
+     ],
+     "gdpr": [
+      "IV_35.7.d"
+     ],
+     "firedtimes": 403,
+     "soc_2": [
+      "CC5.2",
+      "CC7.2"
+     ],
+     "id": "19007",
+     "cis_csc_v7": [
+      "14.9"
+     ]
+    },
+    "decoder": {
+     "name": "sca"
+    },
+    "input": {
+     "type": "log"
+    },
+    "location": "sca",
+    "id": "1797420945.3556235",
+    "timestamp": "2026-12-16T11:35:45.576+0000"
+   }
+  }
+ ]
+}

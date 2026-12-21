@@ -1,0 +1,121 @@
+{
+ "detection": "DET-18",
+ "kind": "positive",
+ "semantics": "some event must produce one of `expect` (with expect_first_at: first at exactly that event, 1-based)",
+ "cases": [
+  {
+   "name": "Malicious verdict (abuse confidence 100, 61 reporters)",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 203.0.113.66 and the synthetic fixture response 'malicious, many recent reporters'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "203.0.113.66",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "malicious",
+      "confidence": "high",
+      "reputation": {
+       "abuse_confidence": 100,
+       "total_reports": 245,
+       "distinct_reporters": 61,
+       "last_reported": "2026-12-20T12:00:00+00:00",
+       "country": "ZZ",
+       "usage_type": "Data Center/Web Hosting/Transit",
+       "isp": "Example Hosting (fixture)",
+       "domain": "example.net",
+       "is_tor": false,
+       "is_whitelisted": false,
+       "recent": true
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "101180"
+   ]
+  },
+  {
+   "name": "Malicious verdict, Tor exit, provider quota nearly used",
+   "origin": "derived: adapter output (config/threat-intel/custom-pfa-threatintel.py) for the real DET-22 alert of 2026-12-21 (vm-web egress) with dest_ip set to 192.0.2.80 and the synthetic fixture response 'malicious, but the provider quota is nearly used'; provider label as in production",
+   "source": "LS-16",
+   "log_format": "json",
+   "location": "pfa-threat-intel",
+   "events": [
+    {
+     "integration": "pfa-threat-intel",
+     "threat_intel": {
+      "provider": "abuseipdb",
+      "status": "ok",
+      "indicator": {
+       "type": "ip",
+       "value": "192.0.2.80",
+       "role": "destination",
+       "field": "data.dest_ip"
+      },
+      "verdict": "malicious",
+      "confidence": "medium",
+      "reputation": {
+       "abuse_confidence": 88,
+       "total_reports": 31,
+       "distinct_reporters": 2,
+       "last_reported": "2026-12-20T12:00:00+00:00",
+       "country": "ZZ",
+       "usage_type": "Data Center/Web Hosting/Transit",
+       "isp": "Example Hosting (fixture)",
+       "domain": "example.net",
+       "is_tor": true,
+       "is_whitelisted": false,
+       "recent": true
+      },
+      "cache": "miss",
+      "checked_at": "2026-12-21T12:00:00Z",
+      "max_age_days": 90,
+      "suppressed_repeats": 0,
+      "action": "none: enrichment only, no automatic block",
+      "alert": {
+       "id": "1797887952.51773457",
+       "timestamp": "2026-12-21T21:19:12.356+0000",
+       "rule_id": "101220",
+       "rule_level": 10,
+       "rule_description": "DET-22 Suspicious outbound network activity: 10.10.10.20 -> 203.0.113.10:80 TCP flow (egress to the Internet)",
+       "mitre_ids": [
+        "T1071",
+        "T1041"
+       ],
+       "agent": "vm-web"
+      }
+     }
+    }
+   ],
+   "expect": [
+    "101180"
+   ]
+  }
+ ]
+}

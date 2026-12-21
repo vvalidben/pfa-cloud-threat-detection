@@ -4,7 +4,7 @@ T1046,Network Service Discovery,Discovery,,TM-04,verified,DET-23 (verified),DET-
 T1059.004,Command and Scripting Interpreter: Unix Shell,Execution,,TM-05,verified,DET-09 (verified); DET-23 (verified),,101090; 101091; 101092; 101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02; LS-07
 T1069,Permission Groups Discovery,Discovery,,TM-04,gap,,,,
 T1070.003,Indicator Removal: Clear Command History,Stealth,,,verified,DET-23 (verified),,101230; 101231; 101232; 101233; 101234; 101235; 101236; 101237,LS-01; LS-02
-T1071,Application Layer Protocol,Command and Control,,,verified,DET-22 (verified),DET-18,101220; 101221; 101222,LS-05
+T1071,Application Layer Protocol,Command and Control,,,verified,DET-18 (tested); DET-22 (verified),,101180; 101220; 101221; 101222,LS-01; LS-05; LS-14; LS-15; LS-16
 T1078,Valid Accounts,"Stealth, Persistence, Privilege Escalation, Initial Access",,TM-02,planned,,DET-02; DET-20,,
 T1078.004,Valid Accounts: Cloud Accounts,"Stealth, Persistence, Privilege Escalation, Initial Access",,TM-01; TM-04; TM-06,verified,DET-14 (verified),,101140; 101141; 101142,LS-06; LS-10; LS-14; LS-15
 T1087.004,Account Discovery: Cloud Account,Discovery,,TM-04,verified,DET-19 (verified),,101190; 101191; 101192,LS-06; LS-10; LS-14; LS-15
