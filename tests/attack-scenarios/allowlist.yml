@@ -28,10 +28,21 @@ kubernetes:
   restricted_namespaces: [monitoring]
   # Never targeted: holds the containment identity.
   forbidden_namespaces: [soar, kube-system]
+  # Cluster-scoped resources a scenario may touch (Sprint 10): attempts by low-privilege
+  # identities that RBAC must refuse, server-side dry runs (nothing stored), or identity checks.
+  cluster_scoped: [clusterrolebindings, selfsubjectreviews]
 
 minio:
   endpoint: http://10.10.10.30:30900
   buckets: [shop-invoices, shop-public-assets, backups]
+  # Disposable buckets a scenario creates and deletes itself (Sprint 10).
+  disposable_bucket_prefix: pfa-dettest-
+
+# Where attacks run from (Rules of Engagement §3.2: lab VMs or WSL, never the Windows host OS).
+# WSL uses mirrored networking, so its traffic reaches the lab as 10.10.10.1 (a source, never a target).
+attack_positions:
+  - name: wsl-ubuntu
+    source_ip: 10.10.10.1
 
 aws:
   enabled: false

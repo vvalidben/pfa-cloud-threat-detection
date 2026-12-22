@@ -42,6 +42,7 @@ Only resources **created by this repository's IaC** and owned by a binôme partn
 | Hydra | SSH brute force against `vm-bastion` only | WSL / attacker container |
 | Nmap | Scans of lab CIDRs only | WSL / attacker container |
 | kubectl / custom scripts | K8s abuse (exec, privileged pod, RBAC, secrets) | WSL |
+| `tests/attack-simulations/attacker.py` (in-repo, stdlib: ssh, Kubernetes REST, MinIO SigV4) | Sprint 10 campaign; refuses any step outside `allowlist.yml` | WSL |
 | mc (MinIO client) / aws CLI | Key abuse, bucket policy changes, mass download inside the lab | WSL |
 | Miner simulator (in-repo script) | Resource-hijacking scenario | Pod in the lab cluster |
 | *Optional:* Pacu, Caldera, Metasploit | Only if added to this table by a decision-log entry | Attacker VM |
