@@ -1,0 +1,31 @@
+{
+  "_comment": "PFA SOAR settings (Sprint 11, docs/playbook-operations.md). Read by playbooks/soar at start. No secret here: credentials come from environment variables (.env -> docker compose).",
+  "poll_seconds": 15,
+  "lookback_minutes_on_first_start": 5,
+  "correlation_window_minutes": 30,
+  "approval_ttl_minutes": 60,
+  "rate_limit_minutes": 10,
+  "actions_enabled_default": false,
+  "context_window_minutes": 60,
+  "notification": {"smtp_host": "mailpit", "smtp_port": 1025, "from": "soar@pfa.lab", "to": ["analyst@pfa.lab"]},
+  "approval_command": "python playbooks/soarctl.py",
+  "endpoints": {
+    "indexer": "https://wazuh.indexer:9200",
+    "wazuh_api": "https://wazuh.manager:55000",
+    "minio": "http://10.10.10.30:30900"
+  },
+  "playbooks": {
+    "PB-01": {"module": "pb01_suspicious_iam", "rules": ["101150", "101151", "101152", "101153", "101154", "101155"]},
+    "PB-02": {"module": "pb02_storage_exposure", "rules": ["101120", "101122", "101123", "101124"]},
+    "PB-03": {"module": "pb03_compromised_vm", "rules": ["101230", "101231", "101232", "101233", "101234", "101235", "101236", "101237",
+                                                          "101030", "101031", "101032", "101033", "101211", "101212", "101213", "101214"]}
+  },
+  "allow_list": {
+    "_comment": "What the SOAR may ever act on (architecture 8.2). Anything else gets a case and a recommendation, never an action.",
+    "minio_identities": {"allow_patterns": ["^shop-api$", "^pfa-dettest-[a-z0-9-]+$"], "never": ["minio-admin", "soar-responder"]},
+    "buckets": {"allow_patterns": ["^shop-invoices$", "^backups$", "^pfa-dettest-[a-z0-9-]+$"], "never": ["shop-public-assets"]},
+    "agents": {"allow": {"002": "vm-web", "003": "vm-bastion"},
+               "_why_not_others": "000 is the manager; 001 vm-k3s runs the cluster, MinIO and most log sources (contain its workloads with PB-03 container, not the VM)"}
+  },
+  "isolation": {"command": "!pfa-isolate", "ttl_seconds": 3600, "management_ip": "10.10.10.1"}
+}

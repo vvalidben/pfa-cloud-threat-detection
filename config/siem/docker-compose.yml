@@ -157,6 +157,43 @@ services:
       - MP_MAX_MESSAGES=2000
       - MP_SMTP_REQUIRE_STARTTLS=false
 
+  # Sprint 11 SOAR (docs/playbook-operations.md): incident-response engine, stdlib Python only.
+  # Least privilege: its own identities (indexer read, Wazuh API read + active response on 002/003, MinIO
+  # soar-responder), non-root, read-only root filesystem, no capabilities, API on 127.0.0.1 only.
+  pfa-soar:
+    image: python:3.12.8-alpine3.21@sha256:ba13ef990f6e5d13014e9e8d04c02a8fdb0fe53d6dccf6e19147f316e6cc3a84
+    restart: unless-stopped
+    logging: *logging
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    working_dir: /app
+    command: ["python", "-m", "soar", "serve"]
+    environment:
+      - TZ=UTC
+      - PYTHONPATH=/app/playbooks
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+      - SOAR_CA=/data/root-ca.pem
+      - SOAR_INDEXER_PASSWORD=${SOAR_INDEXER_PASSWORD:?run scripts/init_env.py --add-missing}
+      - SOAR_WAZUH_API_PASSWORD=${SOAR_WAZUH_API_PASSWORD:?run scripts/init_env.py --add-missing}
+      - MINIO_SOAR_ACCESS_KEY=${MINIO_SOAR_ACCESS_KEY:?run scripts/init_env.py}
+      - MINIO_SOAR_SECRET_KEY=${MINIO_SOAR_SECRET_KEY:?run scripts/init_env.py}
+      - SOAR_ADMIN_TOKEN=${SOAR_ADMIN_TOKEN:?run scripts/init_env.py --add-missing}
+    volumes:
+      - ../../playbooks:/app/playbooks:ro
+      - ../case-management/soar.json:/config/soar.json:ro
+      - soar_data:/data   # state, audit log and the deployment CA (copied by siem.py bootstrap)
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      - wazuh.indexer
+      - wazuh.manager
+      - mailpit
+
 volumes:
   wazuh_api_configuration:
   wazuh_etc:
@@ -172,3 +209,4 @@ volumes:
   wazuh-indexer-data:
   wazuh-dashboard-config:
   wazuh-dashboard-custom:
+  soar_data:

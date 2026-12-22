@@ -287,6 +287,17 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
     s3, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/rolesmapping/pfa_ingest_writer", *admin,
                  body={"users": ["pfa-ingest"], "backend_roles": [], "hosts": []})
     print(f"  writer pfa-ingest (role pfa_ingest_writer): HTTP {s1}/{s2}/{s3}")
+    print(f"  SOAR identities: {setup_soar_identities(env, admin)}")
+    # The SOAR runs as nobody on a read-only root filesystem: its state volume must belong to that user.
+    soar_image = re.search(r"\n  pfa-soar:\n(?:    .*\n)*?    image: (\S+)", (SIEM / "docker-compose.yml").read_text(encoding="utf-8"))
+    if soar_image:
+        # Docker Desktop bind mounts from Windows are unreadable for non-root users: the deployment CA certificate
+        # (public) is copied into the volume, 0644, next to the SOAR's state.
+        res = run(["docker", "run", "--rm", "--network", "none", "-v", "pfa-siem_soar_data:/data", "-v", f"{CERTS}:/certs:ro",
+                   soar_image.group(1), "sh", "-c",
+                   "cp /certs/root-ca.pem /data/root-ca.pem && chmod 644 /data/root-ca.pem && chown -R 65534:65534 /data"],
+                  check=False, quiet=True)
+        print(f"  SOAR state volume (owner nobody, deployment CA): {'ok' if res.returncode == 0 else 'FAILED ' + res.stderr[-120:]}")
 
     # Agent groups: the shared agent.conf files are mounted; the groups must exist.
     existing = run(COMPOSE + ["exec", "-T", MANAGER, "/var/ossec/bin/agent_groups", "-l"], quiet=True).stdout
@@ -392,6 +403,68 @@ def cmd_bootstrap(_: argparse.Namespace) -> int:
                  "grep -c 'id=\"1001' /var/ossec/etc/rules/pfa_ingestion_rules.xml"], check=False, quiet=True).stdout.strip()
     print(f"  ingestion rules file: {rules or 0} rules")
     return 0
+
+
+def setup_soar_identities(env: dict, admin: tuple) -> str:
+    """Least-privilege identities of the SOAR (Sprint 11, config/case-management/): indexer user pfa-soar (read
+    wazuh-alerts-*) and Wazuh API user pfa-soar (read agents/inventory, active response on 002/003 only).
+    Idempotent: re-applies the role, policies and passwords from the reviewed JSON files."""
+    if not env.get("SOAR_INDEXER_PASSWORD") or not env.get("SOAR_WAZUH_API_PASSWORD"):
+        return "skipped (SOAR_* passwords missing: python scripts/init_env.py --add-missing)"
+    cm = ROOT / "config" / "case-management"
+    role = json.loads((cm / "indexer-role-pfa-soar-reader.json").read_text(encoding="utf-8"))
+    role.pop("_comment", None)
+    s1, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/roles/pfa_soar_reader", *admin, body=role)
+    s2, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/internalusers/pfa-soar", *admin,
+                 body={"password": env["SOAR_INDEXER_PASSWORD"], "backend_roles": [], "description": "PFA SOAR (read alerts)"})
+    s3, _ = http("PUT", f"{INDEXER}/_plugins/_security/api/rolesmapping/pfa_soar_reader", *admin,
+                 body={"users": ["pfa-soar"], "backend_roles": [], "hosts": []})
+    spec = json.loads((cm / "wazuh-api-rbac-pfa-soar.json").read_text(encoding="utf-8"))
+    token = manager_token(env)
+    if not token:
+        return f"indexer HTTP {s1}/{s2}/{s3}; Wazuh API unavailable"
+    api = lambda m, p, b=None: http(m, f"{MANAGER_API}{p}", "", "", token=token, body=b)  # noqa: E731
+
+    def find(kind: str, field: str, name: str) -> int | None:
+        st, body = api("GET", f"/security/{kind}?search={name}&limit=50")
+        items = (body or {}).get("data", {}).get("affected_items", []) if st == 200 else []
+        return next((i["id"] for i in items if i.get(field) == name), None)
+
+    st, body = api("GET", "/security/policies?limit=500")
+    existing = (body or {}).get("data", {}).get("affected_items", []) if st == 200 else []
+    norm = lambda p: (sorted(p.get("actions", [])), sorted(p.get("resources", [])), p.get("effect"))  # noqa: E731
+    pids = []
+    for name, pol in spec["policies"].items():
+        same_name = next((i for i in existing if i["name"] == name), None)
+        # Wazuh refuses a second policy with identical content (code 4009), e.g. a default one: reuse it.
+        same_body = next((i for i in existing if norm(i.get("policy") or {}) == norm(pol)), None)
+        if same_name:
+            pid = same_name["id"]
+            if norm(same_name.get("policy") or {}) != norm(pol):
+                api("PUT", f"/security/policies/{pid}", {"policy": pol})
+        elif same_body:
+            pid = same_body["id"]
+        else:
+            st, body = api("POST", "/security/policies", {"name": name, "policy": pol})
+            pid = ((body or {}).get("data", {}).get("affected_items") or [{}])[0].get("id")
+        if pid is None:
+            return f"Wazuh API policy {name} could not be created: {str(body)[:160]}"
+        pids.append(pid)
+    rid = find("roles", "name", spec["role"])
+    if rid is None:
+        st, body = api("POST", "/security/roles", {"name": spec["role"]})
+        rid = (body or {}).get("data", {}).get("affected_items", [{}])[0].get("id")
+    api("POST", f"/security/roles/{rid}/policies?policy_ids={','.join(str(p) for p in pids)}")
+    uid = find("users", "username", spec["user"])
+    if uid is None:
+        st, body = api("POST", "/security/users", {"username": spec["user"], "password": env["SOAR_WAZUH_API_PASSWORD"]})
+        uid = (body or {}).get("data", {}).get("affected_items", [{}])[0].get("id")
+    else:  # update the password only if it changed: any user update revokes the SOAR's live tokens
+        st, _ = http("POST", f"{MANAGER_API}/security/user/authenticate", spec["user"], env["SOAR_WAZUH_API_PASSWORD"])
+        if st != 200:
+            api("PUT", f"/security/users/{uid}", {"password": env["SOAR_WAZUH_API_PASSWORD"]})
+    st, _ = api("POST", f"/security/users/{uid}/roles?role_ids={rid}")
+    return f"indexer pfa-soar HTTP {s1}/{s2}/{s3}; Wazuh API user {spec['user']} (id {uid}) -> role {spec['role']} (id {rid}) -> policies {pids}: HTTP {st}"
 
 
 def sync_threat_intel_key(env: dict) -> str:

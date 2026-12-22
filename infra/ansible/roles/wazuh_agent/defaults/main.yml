@@ -22,3 +22,7 @@ wazuh_agent_groups: >-
 wazuh_agent_enrollment_password: "{{ lookup('ansible.builtin.env', 'WAZUH_ENROLLMENT_PASSWORD') }}"
 
 wazuh_agent_config_root: "{{ playbook_dir }}/../../config/agents"
+
+# Sprint 11 PB-03: lab VMs the SOAR may isolate (config/case-management/soar.json allow_list.agents).
+# vm-k3s is excluded on purpose: it runs the cluster, MinIO and most log sources.
+wazuh_agent_isolation_hosts: [vm-web, vm-bastion]

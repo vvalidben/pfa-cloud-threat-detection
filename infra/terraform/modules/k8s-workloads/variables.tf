@@ -8,6 +8,12 @@ variable "minio_shop_api_secret_key" {
   sensitive = true
 }
 
+# Sprint 11: MinIO identity of the SOAR (least-privilege policy in config/case-management/).
+variable "minio_soar_secret_key" {
+  type      = string
+  sensitive = true
+}
+
 variable "postgres_password" {
   type      = string
   sensitive = true

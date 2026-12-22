@@ -258,6 +258,7 @@ def check_detections() -> Result:
                 problems.append(f"{folder}/{f.name}: no matching metadata file")
     problems += _rule_id_collisions()
     problems += _regex_flavour()
+    problems += _parent_order()
     problems += _status_backed_by_evidence(metas)
 
     if problems:
@@ -330,6 +331,24 @@ def _regex_flavour() -> list[str]:
                 if el.tag in ("field", "match", "regex", "url", "user", "program_name", "hostname", "location", "action", "status") \
                         and el.get("type") != "pcre2" and re.search(r"\([^()]*\|[^()]*\)", el.text or ""):
                     problems.append(f"{f.name} rule {r.get('id')}: <{el.tag}> uses (a|b) without type=\"pcre2\" (analysisd refuses the file)")
+    return problems
+
+
+def _parent_order() -> list[str]:
+    """A child rule placed BEFORE its parent (if_sid) in the same file loads without any error but never matches
+    (Sprint 11: DET-15 101156 was silently ignored until moved below 101152)."""
+    problems = []
+    files = sorted((ROOT / "config/siem/wazuh/rules").glob("*.xml")) + sorted((ROOT / "detections/rules/wazuh").glob("*.xml"))
+    for f in files:
+        try:
+            rules = _wazuh_rules(f)
+        except (ValueError, ET.ParseError):
+            continue
+        pos = {r.get("id"): i for i, r in enumerate(rules)}
+        for i, r in enumerate(rules):
+            for parent in re.split(r"[,\s]+", (r.findtext("if_sid") or "").strip()):
+                if parent in pos and pos[parent] > i:
+                    problems.append(f"{f.name} rule {r.get('id')}: parent {parent} is defined later in the file (the child never matches)")
     return problems
 
 

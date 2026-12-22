@@ -361,6 +361,58 @@
     "101142"
    ],
    "overlap": "made by the root user: DET-14; DET-12 stays silent"
+  },
+  {
+   "name": "MinIO: approved SOAR response by soar-responder (PutBucketPolicy)",
+   "origin": "real: MinIO audit 2026-12-22 (Sprint 11 live test, approved SOAR response; request and response headers removed)",
+   "source": "LS-10",
+   "log_format": "json",
+   "location": "/var/log/pfa/minio-audit.json",
+   "events": [
+    {
+     "version": "1",
+     "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+     "time": "2026-12-22T00:54:31.728989709Z",
+     "event": "",
+     "trigger": "incoming",
+     "api": {
+      "name": "PutBucketPolicy",
+      "bucket": "pfa-dettest-ir-ffeb-pb2",
+      "status": "No Content",
+      "statusCode": 204,
+      "rx": 174,
+      "tx": 0,
+      "txHeaders": 370,
+      "timeToFirstByte": "4797705ns",
+      "timeToFirstByteInNS": "4797705",
+      "timeToResponse": "4820184ns",
+      "timeToResponseInNS": "4820184"
+     },
+     "remotehost": "10.42.0.1",
+     "requestID": "18F36D51307C0E5C",
+     "userAgent": "pfa-soar/1.0",
+     "requestPath": "/pfa-dettest-ir-ffeb-pb2/",
+     "requestHost": "10.10.10.30:30900",
+     "requestQuery": {
+      "policy": ""
+     },
+     "minio_tags": {
+      "GetObject": "name=buckets/pfa-dettest-ir-ffeb-pb2/.metadata.bin,pool=1,set=1",
+      "GetObjectInfo": "name=buckets/pfa-dettest-ir-ffeb-pb2/.metadata.bin,pool=1,set=1",
+      "PutObject": "name=buckets/pfa-dettest-ir-ffeb-pb2/.metadata.bin,pool=1,set=1"
+     },
+     "accessKey": "soar-responder",
+     "pfa": {
+      "source": "LS-10"
+     },
+     "cloud": {
+      "service": "object-storage"
+     }
+    }
+   ],
+   "expect": [
+    "101126"
+   ]
   }
  ]
 }

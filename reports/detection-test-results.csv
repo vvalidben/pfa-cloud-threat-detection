@@ -15,169 +15,171 @@ DET-21,deployed,deployment,5 rules loaded from zz_pfa_det_DET-21.xml,,101210/101
 DET-22,deployed,deployment,4 rules loaded from zz_pfa_det_DET-22.xml,,101220/101221/101222/101228,4,PASS,,20261221T230026Z,detection-tests-deployed-20261221T230026Z.json
 DET-23,deployed,deployment,8 rules loaded from zz_pfa_det_DET-23.xml,,101230/101231/101232/101233/101234/101235/101236/101237,8,PASS,,20261221T230026Z,detection-tests-deployed-20261221T230026Z.json
 DET-24,deployed,deployment,9 rules loaded from zz_pfa_det_DET-24.xml,,101240/101241/101242/101243/101244/101245/101246/101247/101248,9,PASS,,20261221T230026Z,detection-tests-deployed-20261221T230026Z.json
-DET-01,tested,positive,8 invalid-user SSH attempts from one source in 8 s,real,101010,101010,PASS,1.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,positive,8 failed passwords for a valid user from one source,synthetic,101011,101011,PASS,1.4,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,positive,8 failed public-key authentications from one source,synthetic,101012,101012,PASS,1.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,positive,8 attempts cycling through usernames (password spraying shape),real,101010,101010,PASS,1.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,negative,7 failures from one source (below the threshold),real,5710/5722/5700,5722,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,negative,"8 failures from 8 different sources (distributed, not one brute-forcer)",real,5710/5722/5700,5722,PASS,1.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-01,tested,negative,successful key logins of the administrator,real,5715,5715,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,Linux: local user created with UID 0,synthetic,101030,101030,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,Linux: local user created,synthetic,101031,101031,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,Linux: user added to sudo (usermod),synthetic,101032,101032,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,Linux: user added to docker (gpasswd),synthetic,101032,101032,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,Linux: sudoers changed (auditd key privilege),derived,101033,101033,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,K8s: ServiceAccount created in kube-system by a workload identity,derived,101034,101034,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,K8s: certificate signing request approved by a workload identity,derived,101035,101035,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,AWS: role created with a trust policy open to any AWS principal,derived,101036,101036,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,positive,AWS: role created for an external account (third-party vendor),real,101037,101037,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,negative,Linux: user added to an ordinary group,synthetic,2946,2946,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,negative,K8s: ServiceAccount created in an application namespace,derived,100113,100113,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,negative,K8s: kubelet token request at pod start,real,100162,100162,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-03,tested,negative,AWS: role created for a service (Lambda),real,101142/80200/80202,101142,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,K8s: privileged hostPID pod with a host mount in shop,derived,101060,101060,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,K8s: same pod refused by Pod Security Admission (403),derived,101061,101061,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,K8s: Deployment created in kube-system by the operator,derived,101062,101062,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,AWS: EC2 instance launched (RunInstances succeeded),real,101063,101063,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,AWS: key pair created,real,101063,101063,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,positive,AWS: 20 refused RunInstances by one identity (mass creation attempt),real,101065,101065,PASS,1.4,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,negative,K8s: the verifier's restricted probe pod (operator),real,100116,100116,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,negative,K8s: privileged DaemonSet in the monitoring namespace (Falco needs it),derived,100116,100116,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-06,tested,negative,AWS: 19 refused RunInstances (below the threshold),real,101064,101064,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,K8s: workload SA binds itself to cluster-admin,derived,101070,101070,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,K8s: low-privilege SA tries to create a ClusterRoleBinding (403),derived,101071,101071,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,Linux: sudo by a user who is not in sudoers,real,101072,101072,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,AWS: AdministratorAccess attached to a user,real,101073,101073,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,AWS: new default policy version (CreatePolicyVersion setAsDefault),real,101074,101074,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,AWS: role trust policy rewritten (UpdateAssumeRolePolicy),real,101074,101074,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,AWS: inline user policy denied (PutUserPolicy AccessDenied),real,101075,101075,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,positive,AWS: AttachUserPolicy denied,real,101076,101076,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,negative,K8s: approved administrator binds cluster-admin,derived,100113,100113,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,negative,K8s: workload SA bound to the read-only role view,derived,100113/101141,101141,PASS,0.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,negative,Linux: sudo by the administrator,real,5402/5403,5403,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,negative,AWS: SecurityAudit (read-only) attached to a user,real,80202/101142,101142,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-07,tested,negative,AWS: ViewOnlyAccess attached to a role,real,80202/101142,101142,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,positive,Interactive shell in a workload container (manual exec),real,101092,101092,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,positive,Falco Warning: sensitive file read in a container,derived,101091,101091,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,positive,Falco Critical: dropped binary executed in a container,derived,101090,101090,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,negative,The logging verifier's shell,real,101099,101099,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,negative,The notification test's shell,real,101099,101099,PASS,0.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-09,tested,negative,Shell in the monitoring namespace (operator debugging Falco),derived,100131,100131,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,MinIO: policy set on the private bucket shop-invoices,derived,101120,101120,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,MinIO: workload key tries to change a bucket policy (403),real,101121,101121,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: bucket policy with Principal {AWS: *},real,101122,101122,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: bucket ACL grants AllUsers,real,101123,101123,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: bucket ACL grants AuthenticatedUsers,real,101123,101123,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: Block Public Access removed (DeletePublicAccessBlock),derived,101124,101124,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: public bucket policy denied,real,101125,101125,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,positive,AWS: public bucket ACL denied,real,101125,101125,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,negative,MinIO: policy set on the allow-listed public bucket,derived,100142/101140,101140,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,negative,MinIO: bucket policy removed,derived,100142/101140,101140,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,negative,MinIO: bucket listing by the administrator,real,100140,100140,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,negative,AWS: bucket policy without a public principal,real,80202/101142,101142,PASS,2.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-12,tested,negative,AWS: bucket ACL for the log-delivery group only,real,80202/101142,101142,PASS,2.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-13,tested,positive,MinIO: 30 object operations by one key in a burst,real,101130,101130,PASS,5.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-13,tested,positive,MinIO: anonymous object read on a non-public bucket,real,101131,101131,PASS,1.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-13,tested,negative,MinIO: 29 object operations by one key,real,100143,100143,PASS,3.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-13,tested,negative,MinIO: authenticated read by the workload from its pod,real,100143,100143,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-13,tested,negative,MinIO: anonymous read on the public allow-listed bucket,derived,100143,100143,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,positive,MinIO: workload key used successfully through the NodePort (host network),derived,101140,101140,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,positive,K8s: workload ServiceAccount token used from a workstation,derived,101141,101141,PASS,0.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,positive,AWS: root account used,real,101142,101142,PASS,0.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,negative,"MinIO: workload key REFUSED from the host (enumeration, DET-19's job)",derived,100141,100141,PASS,0.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,negative,MinIO: workload key used from its pod,real,100143,100143,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,negative,K8s: the logging verifier's probe token from the host (expected),real,100112/100111,100112,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,negative,K8s: workload ServiceAccount used from its pod,derived,100110,100110,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-14,tested,negative,AWS: IAM user lists buckets,real,80202/80200,80200,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,K8s: token minted for security/default by an operator outside the approved pattern,derived,101154,101154,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,K8s: low-privilege SA requests a token for another SA (403),derived,101155,101155,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,MinIO: user created through the admin API,derived,101152,101152,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,MinIO: workload key tries to create a user (403),real,101153,101153,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,AWS: IAM user created,real,101150,101150,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,AWS: console password set for another user (CreateLoginProfile),real,101150,101150,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,AWS: access key created for another user,real,101150,101150,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,positive,AWS: CreateAccessKey denied,real,101151,101151,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,negative,K8s: verifier probe token (system:admin -> security/logging-probe),real,101159,101159,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,negative,K8s: kubelet token request at pod start,real,100162,100162,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-15,tested,negative,MinIO: bucket listing by the administrator,real,100140,100140,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,K8s: Fluent Bit DaemonSet patched with kubectl (not through Terraform),derived,101162,101162,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,K8s: low-privilege SA tries to delete the Falco DaemonSet (403),derived,101163,101163,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,K8s: deletion of namespace monitoring,derived,101164,101164,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,MinIO: server configuration changed,derived,101165,101165,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,MinIO: workload key tries to change the configuration (403),real,101166,101166,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,AWS: CloudTrail trail deleted,real,101160,101160,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,AWS: StopLogging denied,real,101161,101161,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,positive,AWS: UpdateTrail denied,real,101161,101161,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,K8s: Fluent Bit DaemonSet upgraded by Terraform/Helm (planned change),real,101168,101168,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,K8s: DaemonSet status update by its controller,derived,100110,100110,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,K8s: DaemonSet status write by the operator,derived,101167,101167,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,K8s: application Deployment patched (not logging),derived,100116,100116,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,AWS: CloudTrail trail created,real,80200/80202/101142,101142,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-16,tested,negative,AWS: StartLogging,real,80200/80202/101142,101142,PASS,0.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,positive,"Malicious verdict (abuse confidence 100, 61 reporters)",derived,101180,101180,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,positive,"Malicious verdict, Tor exit, provider quota nearly used",derived,101180,101180,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,No reports,derived,100171,100171,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,Whitelisted by the provider,derived,100171,100171,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,Suspicious (score 40): context only,derived,101181,101181,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,Malicious verdict from the local fixture provider (pipeline test),derived,101189,101189,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,Provider rate limit (HTTP 429): status event,derived,100172,100172,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,Provider outage (HTTP 503): status event,derived,100172,100172,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-18,tested,negative,No API key: integration disabled,derived,100173,100173,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,positive,K8s: 10 refused requests by one ServiceAccount,derived,101190,101190,PASS,1.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,positive,MinIO: 10 refused requests by one key from inside a pod,derived,101191,101191,PASS,1.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,positive,AWS: 10 AccessDenied for one IAM user (Level6),real,101192,101192,PASS,3.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,negative,K8s: 9 refused requests by one ServiceAccount (below the threshold),derived,100112,100112,PASS,2.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,negative,K8s: 10 refused requests by 10 different ServiceAccounts,derived,100112,100112,PASS,1.6,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,negative,MinIO: 9 refused requests by one key,derived,100141,100141,PASS,2.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-19,tested,negative,"AWS: 9 AccessDenied for one IAM user (backup), below the threshold",real,101194,101194,PASS,1.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,Wazuh agent stopped,real,101210,101210,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,auditd stopped (DAEMON_END),derived,101211,101211,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,audit rules file changed (key audit_config),derived,101212,101212,PASS,1.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,journald configuration changed (key logging_config),derived,101213,101213,PASS,1.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,sudo: Wazuh agent stopped with systemctl,derived,101214,101214,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,positive,sudo: all audit rules deleted (auditctl -D),derived,101214,101214,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,negative,Wazuh agent started,real,501/503,501,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,negative,sudo (real): auditctl -l,real,5402/5403,5403,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-21,tested,negative,sudo: agent status check,derived,5402/5403,5403,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,positive,Lab host connects to a public IP on 443,derived,101220,101220,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,positive,Lab host connects to a public IP on 4444 (shell / C2 port),derived,101221,101221,PASS,1.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,positive,Lab host resolves a mining-pool domain,derived,101222,101222,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,positive,Lab host resolves a tunnelling domain,derived,101222,101222,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,negative,DNS to the configured resolver (flow),real,100106,100106,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,negative,DNS query to the configured resolver,real,100107,100107,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,negative,NTP to a public time server,real,101228,101228,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,negative,Traffic between lab hosts,real,100106,100106,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-22,tested,negative,Lab host resolves ntp.ubuntu.com,derived,100107,100107,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: reverse shell through /dev/tcp,derived,101230,101230,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: netcat with -e,derived,101230,101230,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: program run from /dev/shm,derived,101231,101231,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: download piped into a shell,derived,101232,101232,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: authentication log deleted,derived,101233,101233,PASS,1.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,sudo: network scan,derived,101234,101234,PASS,2.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,auditd: root executes a binary from /tmp,derived,101235,101235,PASS,1.4,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,auditd: root executes netcat,derived,101236,101236,PASS,1.5,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,positive,auditd: file in /var/log deleted by a human (key log_tamper),derived,101237,101237,PASS,1.3,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /usr/bin/grep,real,5402/5403/5407,5403,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /usr/bin/tail,real,5402/5403/5407,5403,PASS,1.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /usr/bin/journalctl,real,5402/5403/5407,5403,PASS,1.2,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /bin/sh,real,5402/5403/5407,5403,PASS,1.4,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /usr/bin/script,real,5402/5403/5407,5403,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,sudo (real): /usr/local/bin/k3s,real,5402/5403/5407,5403,PASS,1.1,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-23,tested,negative,auditd: root runs journalctl,derived,80700,80700,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,sudo: ufw disabled,derived,101240,101240,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,sudo: iptables flushed,derived,101240,101240,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,sudo: ufw rule added,derived,101241,101241,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,sudo: iptables rule appended,derived,101241,101241,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,auditd: root runs iptables -I,derived,101242,101242,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,K8s: NetworkPolicy created,derived,101243,101243,PASS,1.0,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,K8s: NetworkPolicy deleted,derived,101244,101244,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,K8s: NetworkPolicy deletion refused for a workload identity,derived,101245,101245,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,AWS: SSH opened to the Internet (cidrIp x.x.x.x/0),real,101247,101247,PASS,0.9,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,AWS: security group created,real,101246,101246,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,positive,AWS: security group change refused,real,101248,101248,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,negative,sudo (real): ufw status,real,5402/5403,5403,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,negative,sudo (real): iptables listing,real,5402/5403,5403,PASS,0.7,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
-DET-24,tested,negative,auditd: root lists iptables rules,derived,80700,80700,PASS,0.8,20261221T230059Z,detection-tests-logtest-20261221T230059Z.json
+DET-01,tested,positive,8 invalid-user SSH attempts from one source in 8 s,real,101010,101010,PASS,2.3,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,positive,8 failed passwords for a valid user from one source,synthetic,101011,101011,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,positive,8 failed public-key authentications from one source,synthetic,101012,101012,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,positive,8 attempts cycling through usernames (password spraying shape),real,101010,101010,PASS,0.9,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,negative,7 failures from one source (below the threshold),real,5710/5722/5700,5722,PASS,1.0,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,negative,"8 failures from 8 different sources (distributed, not one brute-forcer)",real,5710/5722/5700,5722,PASS,0.9,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-01,tested,negative,successful key logins of the administrator,real,5715,5715,PASS,0.8,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,Linux: local user created with UID 0,synthetic,101030,101030,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,Linux: local user created,synthetic,101031,101031,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,Linux: user added to sudo (usermod),synthetic,101032,101032,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,Linux: user added to docker (gpasswd),synthetic,101032,101032,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,Linux: sudoers changed (auditd key privilege),derived,101033,101033,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,K8s: ServiceAccount created in kube-system by a workload identity,derived,101034,101034,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,K8s: certificate signing request approved by a workload identity,derived,101035,101035,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,AWS: role created with a trust policy open to any AWS principal,derived,101036,101036,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,positive,AWS: role created for an external account (third-party vendor),real,101037,101037,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,negative,Linux: user added to an ordinary group,synthetic,2946,2946,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,negative,K8s: ServiceAccount created in an application namespace,derived,100113,100113,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,negative,K8s: kubelet token request at pod start,real,100162,100162,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-03,tested,negative,AWS: role created for a service (Lambda),real,101142/80200/80202,101142,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,K8s: privileged hostPID pod with a host mount in shop,derived,101060,101060,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,K8s: same pod refused by Pod Security Admission (403),derived,101061,101061,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,K8s: Deployment created in kube-system by the operator,derived,101062,101062,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,AWS: EC2 instance launched (RunInstances succeeded),real,101063,101063,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,AWS: key pair created,real,101063,101063,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,positive,AWS: 20 refused RunInstances by one identity (mass creation attempt),real,101065,101065,PASS,1.1,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,negative,K8s: the verifier's restricted probe pod (operator),real,100116,100116,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,negative,K8s: privileged DaemonSet in the monitoring namespace (Falco needs it),derived,100116,100116,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-06,tested,negative,AWS: 19 refused RunInstances (below the threshold),real,101064,101064,PASS,1.0,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,K8s: workload SA binds itself to cluster-admin,derived,101070,101070,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,K8s: low-privilege SA tries to create a ClusterRoleBinding (403),derived,101071,101071,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,Linux: sudo by a user who is not in sudoers,real,101072,101072,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,AWS: AdministratorAccess attached to a user,real,101073,101073,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,AWS: new default policy version (CreatePolicyVersion setAsDefault),real,101074,101074,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,AWS: role trust policy rewritten (UpdateAssumeRolePolicy),real,101074,101074,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,AWS: inline user policy denied (PutUserPolicy AccessDenied),real,101075,101075,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,positive,AWS: AttachUserPolicy denied,real,101076,101076,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,negative,K8s: approved administrator binds cluster-admin,derived,100113,100113,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,negative,K8s: workload SA bound to the read-only role view,derived,100113/101141,101141,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,negative,Linux: sudo by the administrator,real,5402/5403,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,negative,AWS: SecurityAudit (read-only) attached to a user,real,80202/101142,101142,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-07,tested,negative,AWS: ViewOnlyAccess attached to a role,real,80202/101142,101142,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,positive,Interactive shell in a workload container (manual exec),real,101092,101092,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,positive,Falco Warning: sensitive file read in a container,derived,101091,101091,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,positive,Falco Critical: dropped binary executed in a container,derived,101090,101090,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,negative,The logging verifier's shell,real,101099,101099,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,negative,The notification test's shell,real,101099,101099,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-09,tested,negative,Shell in the monitoring namespace (operator debugging Falco),derived,100131,100131,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,MinIO: policy set on the private bucket shop-invoices,derived,101120,101120,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,MinIO: workload key tries to change a bucket policy (403),real,101121,101121,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: bucket policy with Principal {AWS: *},real,101122,101122,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: bucket ACL grants AllUsers,real,101123,101123,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: bucket ACL grants AuthenticatedUsers,real,101123,101123,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: Block Public Access removed (DeletePublicAccessBlock),derived,101124,101124,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: public bucket policy denied,real,101125,101125,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,positive,AWS: public bucket ACL denied,real,101125,101125,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,MinIO: policy set on the allow-listed public bucket,derived,100142/101140,101140,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,MinIO: bucket policy removed,derived,100142/101140,101140,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,MinIO: bucket listing by the administrator,real,100140,100140,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,AWS: bucket policy without a public principal,real,80202/101142,101142,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,AWS: bucket ACL for the log-delivery group only,real,80202/101142,101142,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-12,tested,negative,MinIO: approved SOAR response by soar-responder (PutBucketPolicy),real,101126,101126,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-13,tested,positive,MinIO: 30 object operations by one key in a burst,real,101130,101130,PASS,24.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-13,tested,positive,MinIO: anonymous object read on a non-public bucket,real,101131,101131,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-13,tested,negative,MinIO: 29 object operations by one key,real,100143,100143,PASS,1.3,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-13,tested,negative,MinIO: authenticated read by the workload from its pod,real,100143,100143,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-13,tested,negative,MinIO: anonymous read on the public allow-listed bucket,derived,100143,100143,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,positive,MinIO: workload key used successfully through the NodePort (host network),derived,101140,101140,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,positive,K8s: workload ServiceAccount token used from a workstation,derived,101141,101141,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,positive,AWS: root account used,real,101142,101142,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,negative,"MinIO: workload key REFUSED from the host (enumeration, DET-19's job)",derived,100141,100141,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,negative,MinIO: workload key used from its pod,real,100143,100143,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,negative,K8s: the logging verifier's probe token from the host (expected),real,100112/100111,100112,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,negative,K8s: workload ServiceAccount used from its pod,derived,100110,100110,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-14,tested,negative,AWS: IAM user lists buckets,real,80202/80200,80200,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-15,tested,positive,K8s: token minted for security/default by an operator outside the approved pattern,derived,101154,101154,PASS,0.6,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,K8s: low-privilege SA requests a token for another SA (403),derived,101155,101155,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,MinIO: user created through the admin API,derived,101152,101152,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,MinIO: workload key tries to create a user (403),real,101153,101153,PASS,0.6,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,AWS: IAM user created,real,101150,101150,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,AWS: console password set for another user (CreateLoginProfile),real,101150,101150,PASS,0.6,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,AWS: access key created for another user,real,101150,101150,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,positive,AWS: CreateAccessKey denied,real,101151,101151,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,negative,K8s: verifier probe token (system:admin -> security/logging-probe),real,101159,101159,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,negative,K8s: kubelet token request at pod start,real,100162,100162,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,negative,MinIO: bucket listing by the administrator,real,100140,100140,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-15,tested,negative,MinIO: approved SOAR response by soar-responder (SetUserStatus),real,101156,101156,PASS,0.5,20261222T010301Z,detection-tests-logtest-20261222T010301Z.json
+DET-16,tested,positive,K8s: Fluent Bit DaemonSet patched with kubectl (not through Terraform),derived,101162,101162,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,K8s: low-privilege SA tries to delete the Falco DaemonSet (403),derived,101163,101163,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,K8s: deletion of namespace monitoring,derived,101164,101164,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,MinIO: server configuration changed,derived,101165,101165,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,MinIO: workload key tries to change the configuration (403),real,101166,101166,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,AWS: CloudTrail trail deleted,real,101160,101160,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,AWS: StopLogging denied,real,101161,101161,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,positive,AWS: UpdateTrail denied,real,101161,101161,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,K8s: Fluent Bit DaemonSet upgraded by Terraform/Helm (planned change),real,101168,101168,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,K8s: DaemonSet status update by its controller,derived,100110,100110,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,K8s: DaemonSet status write by the operator,derived,101167,101167,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,K8s: application Deployment patched (not logging),derived,100116,100116,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,AWS: CloudTrail trail created,real,80200/80202/101142,101142,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-16,tested,negative,AWS: StartLogging,real,80200/80202/101142,101142,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,positive,"Malicious verdict (abuse confidence 100, 61 reporters)",derived,101180,101180,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,positive,"Malicious verdict, Tor exit, provider quota nearly used",derived,101180,101180,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,No reports,derived,100171,100171,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,Whitelisted by the provider,derived,100171,100171,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,Suspicious (score 40): context only,derived,101181,101181,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,Malicious verdict from the local fixture provider (pipeline test),derived,101189,101189,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,Provider rate limit (HTTP 429): status event,derived,100172,100172,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,Provider outage (HTTP 503): status event,derived,100172,100172,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-18,tested,negative,No API key: integration disabled,derived,100173,100173,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,positive,K8s: 10 refused requests by one ServiceAccount,derived,101190,101190,PASS,0.8,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,positive,MinIO: 10 refused requests by one key from inside a pod,derived,101191,101191,PASS,0.8,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,positive,AWS: 10 AccessDenied for one IAM user (Level6),real,101192,101192,PASS,0.8,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,negative,K8s: 9 refused requests by one ServiceAccount (below the threshold),derived,100112,100112,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,negative,K8s: 10 refused requests by 10 different ServiceAccounts,derived,100112,100112,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,negative,MinIO: 9 refused requests by one key,derived,100141,100141,PASS,1.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-19,tested,negative,"AWS: 9 AccessDenied for one IAM user (backup), below the threshold",real,101194,101194,PASS,0.7,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,Wazuh agent stopped,real,101210,101210,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,auditd stopped (DAEMON_END),derived,101211,101211,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,audit rules file changed (key audit_config),derived,101212,101212,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,journald configuration changed (key logging_config),derived,101213,101213,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,sudo: Wazuh agent stopped with systemctl,derived,101214,101214,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,positive,sudo: all audit rules deleted (auditctl -D),derived,101214,101214,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,negative,Wazuh agent started,real,501/503,501,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,negative,sudo (real): auditctl -l,real,5402/5403,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-21,tested,negative,sudo: agent status check,derived,5402/5403,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,positive,Lab host connects to a public IP on 443,derived,101220,101220,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,positive,Lab host connects to a public IP on 4444 (shell / C2 port),derived,101221,101221,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,positive,Lab host resolves a mining-pool domain,derived,101222,101222,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,positive,Lab host resolves a tunnelling domain,derived,101222,101222,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,negative,DNS to the configured resolver (flow),real,100106,100106,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,negative,DNS query to the configured resolver,real,100107,100107,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,negative,NTP to a public time server,real,101228,101228,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,negative,Traffic between lab hosts,real,100106,100106,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-22,tested,negative,Lab host resolves ntp.ubuntu.com,derived,100107,100107,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: reverse shell through /dev/tcp,derived,101230,101230,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: netcat with -e,derived,101230,101230,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: program run from /dev/shm,derived,101231,101231,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: download piped into a shell,derived,101232,101232,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: authentication log deleted,derived,101233,101233,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,sudo: network scan,derived,101234,101234,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,auditd: root executes a binary from /tmp,derived,101235,101235,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,auditd: root executes netcat,derived,101236,101236,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,positive,auditd: file in /var/log deleted by a human (key log_tamper),derived,101237,101237,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /usr/bin/grep,real,5402/5403/5407,5403,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /usr/bin/tail,real,5402/5403/5407,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /usr/bin/journalctl,real,5402/5403/5407,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /bin/sh,real,5402/5403/5407,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /usr/bin/script,real,5402/5403/5407,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,sudo (real): /usr/local/bin/k3s,real,5402/5403/5407,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-23,tested,negative,auditd: root runs journalctl,derived,80700,80700,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,sudo: ufw disabled,derived,101240,101240,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,sudo: iptables flushed,derived,101240,101240,PASS,8.8,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,sudo: ufw rule added,derived,101241,101241,PASS,2.3,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,sudo: iptables rule appended,derived,101241,101241,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,auditd: root runs iptables -I,derived,101242,101242,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,K8s: NetworkPolicy created,derived,101243,101243,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,K8s: NetworkPolicy deleted,derived,101244,101244,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,K8s: NetworkPolicy deletion refused for a workload identity,derived,101245,101245,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,AWS: SSH opened to the Internet (cidrIp x.x.x.x/0),real,101247,101247,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,AWS: security group created,real,101246,101246,PASS,0.6,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,positive,AWS: security group change refused,real,101248,101248,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,negative,sudo (real): ufw status,real,5402/5403,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,negative,sudo (real): iptables listing,real,5402/5403,5403,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
+DET-24,tested,negative,auditd: root lists iptables rules,derived,80700,80700,PASS,0.5,20261222T010027Z,detection-tests-logtest-20261222T010027Z.json
 DET-01,verified,negative,3 SSH failures from one source (below threshold),,5710,5710,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json
 DET-01,verified,positive,9 SSH failures from one source in < 120 s,,101010,101010,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json
 DET-03,verified,positive,"Linux: local user created (no shell, no password, deleted at once)",,101031,101031,PASS,,20261221T211754Z,detection-tests-live-20261221T211754Z.json

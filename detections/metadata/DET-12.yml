@@ -46,6 +46,7 @@ wazuh:
   rule_id: 101120
   level: 12
   variants:
+    - {rule_id: 101126, level: 3, source: LS-10, summary: "expected (level 3): bucket policy written by the approved SOAR response (soar-responder, PB-02)"}
     - {rule_id: 101120, level: 12, source: LS-10, summary: "MinIO bucket policy set outside the public allow-list"}
     - {rule_id: 101121, level: 10, source: LS-10, summary: "MinIO bucket policy change refused"}
     - {rule_id: 101122, level: 12, source: LS-14, summary: "S3 bucket policy grants Principal *"}

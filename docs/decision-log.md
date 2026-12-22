@@ -24,6 +24,7 @@
 | DEC-015 | Hyper-V VMs driven by local PowerShell from Terraform (no provider, no WinRM) | **Accepted** (student) | 2026-12-16 |
 | DEC-016 | SIEM on Docker Desktop with WSL mirrored networking: agent ports through a scoped WSL Hyper-V firewall rule; Compose under `config/siem/`; ingestion rules instead of archives for verification | **Accepted** (student approved the apply) | 2026-12-16 |
 | DEC-017 | Workload images and app scope: Chainguard MinIO (upstream images discontinued), stdlib shop-api (orders as MinIO invoices), workload rules activated only after logtest | **Accepted** (student approved the applies; deployed and verified 2026-12-20) | 2026-12-17 |
+| DEC-019 | Response: lightweight custom SOAR (`pfa-soar`, stdlib Python) instead of n8n + TheHive/Cortex or Shuffle; approval-gated containment only | **Accepted** (Sprint 11 brief); 3 playbooks verified live 2026-12-22 | 2026-12-22 |
 | DEC-018 | Threat intelligence: AbuseIPDB as the one integrated provider (Wazuh custom integration, cached, quota-aware); OTX deferred to offline CDB lists, MISP optional; no automatic block on a reputation | **Accepted** (Sprint 9 brief); verified live with a free key 2026-12-21 | 2026-12-21 |
 
 > All decisions were accepted by the student on 2026-12-15 ("do as you suggest"). They become **Validated** once the supervisor approves them at the G0 weekly meeting.
@@ -137,6 +138,12 @@
   - (+) Agents connect; nothing else is reachable from the lab (tested).
   - (−) The platform depends on WSL mirrored mode and Docker Desktop. Fallback SP-2: Wazuh in a VM.
 - **Traces:** ARC-02a, ARC-03, PH2-01, R07, B2, SC-32, F1.
+
+## DEC-019: Incident-response platform (Sprint 11, 2026-12-22)
+- **Decision:** a lightweight custom SOAR in the SIEM Compose stack (128 MB, own least-privilege identities, hash-chained audit, one-time approval tokens). Case fields follow TheHive's model for a later migration.
+- **Rationale:** TheHive + Cortex (~3 GB with Cassandra and Elasticsearch) and Shuffle (several containers and its own OpenSearch) do not fit the 16 GB host; every safety rule stays in reviewable, tested code. Comparison: [incident-response-process.md](incident-response-process.md) section 1.
+- **Changes DEC-007:** no n8n, no TheHive, no Telegram (Mailpit e-mail); containment never runs without explicit approval (no automatic containment tier).
+- **Traces:** OBJ-06, DEL-07, PH5-01..06.
 
 ## DEC-018: Threat-intelligence provider (Sprint 9, 2026-12-21)
 - **Decision:** integrate **AbuseIPDB** (IP reputation with a 0-100 abuse-confidence score) as a Wazuh custom integration for the public IPs of alerts of level >= 7; results cached 24 h, daily budget, `Retry-After` honoured. OTX later as offline CDB lists; MISP stays optional (RAM).

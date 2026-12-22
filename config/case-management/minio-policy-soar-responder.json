@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PB02ReadAndRepairBucketPolicies",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketPolicy", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:ListBucket"],
+      "Resource": ["arn:aws:s3:::shop-invoices", "arn:aws:s3:::backups", "arn:aws:s3:::pfa-dettest-*"]
+    },
+    {
+      "Sid": "NeverTheSanctionedPublicBucket",
+      "Effect": "Deny",
+      "Action": ["s3:PutBucketPolicy", "s3:DeleteBucketPolicy"],
+      "Resource": ["arn:aws:s3:::shop-public-assets"]
+    },
+    {
+      "Sid": "PB01ReadAndToggleUsers",
+      "Effect": "Allow",
+      "Action": ["admin:GetUser", "admin:EnableUser", "admin:DisableUser"]
+    }
+  ]
+}

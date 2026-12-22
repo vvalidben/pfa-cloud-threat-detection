@@ -130,7 +130,7 @@ def test_fixtures_carry_no_credentials(det):
         for case in json.loads(text)["cases"]:
             for ev in case["events"]:
                 if isinstance(ev, dict) and "accessKey" in ev:  # MinIO: only the workload key or the placeholder
-                    assert ev["accessKey"] in ("shop-api", "lab-root-key"), ev["accessKey"]
+                    assert ev["accessKey"] in ("shop-api", "lab-root-key", "soar-responder"), ev["accessKey"]  # lab identity names, never the root key
 
 
 def test_most_cases_come_from_real_events():
@@ -243,6 +243,19 @@ def test_validator_refuses_group_alternation_without_pcre2(tmp_path, monkeypatch
     assert validate._regex_flavour() == []
     (rules / "t.xml").write_text(bad.replace("^(rate_limited|auth_error)$", "^rate_limited$|^auth_error$"), encoding="utf-8")
     assert validate._regex_flavour() == []  # top-level alternation is valid OS_Regex
+
+
+def test_validator_refuses_a_child_rule_before_its_parent(tmp_path, monkeypatch):
+    rules = tmp_path / "detections/rules/wazuh"
+    rules.mkdir(parents=True)
+    (tmp_path / "config/siem/wazuh/rules").mkdir(parents=True)
+    child = '<rule id="101156" level="3"><if_sid>101152</if_sid><description>c</description></rule>'
+    parent = '<rule id="101152" level="10"><if_sid>100140</if_sid><description>p</description></rule>'
+    monkeypatch.setattr(validate, "ROOT", tmp_path)
+    (rules / "DET-15.xml").write_text(f'<group name="t,">{child}{parent}</group>', encoding="utf-8")
+    assert any("101156" in p and "defined later" in p for p in validate._parent_order())
+    (rules / "DET-15.xml").write_text(f'<group name="t,">{parent}{child}</group>', encoding="utf-8")
+    assert validate._parent_order() == []
 
 
 def test_committed_statuses_are_backed_by_the_report():

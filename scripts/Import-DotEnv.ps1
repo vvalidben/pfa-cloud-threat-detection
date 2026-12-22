@@ -27,6 +27,7 @@ if ($env:AWS_BUDGET_ALERT_EMAIL) { $env:TF_VAR_budget_alert_emails = ConvertTo-J
 $workloadVars = @{
   MINIO_ROOT_PASSWORD        = 'minio_root_password'
   MINIO_SHOP_API_SECRET_KEY  = 'minio_shop_api_secret_key'
+  MINIO_SOAR_SECRET_KEY      = 'minio_soar_secret_key'
   POSTGRES_PASSWORD          = 'postgres_password'
   POSTGRES_SHOP_APP_PASSWORD = 'postgres_shop_app_password'
 }

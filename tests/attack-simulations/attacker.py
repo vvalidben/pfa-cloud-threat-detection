@@ -158,7 +158,8 @@ class Attacker:
 
     def op_s3(self, st: dict) -> dict:
         check_s3(self.allow, st["path"])
-        cred = {"root": self.doc["secrets"].get("minio_root"), "app": self.doc["secrets"].get("minio_app")}.get(st.get("identity"))
+        # root / app (shop-api) / test (a disposable pfa-dettest-* user created for the run); anonymous otherwise
+        cred = self.doc["secrets"].get(f"minio_{st.get('identity')}") if st.get("identity") in ("root", "app", "test") else None
         body = st.get("body", "")
         status, _ = self.s3.request(self.allow["minio"]["endpoint"], st["method"], st["path"], st.get("query"),
                                     body=body.encode() if isinstance(body, str) else json.dumps(body).encode(),

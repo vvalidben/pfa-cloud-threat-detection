@@ -74,3 +74,13 @@
   retries: 18
   delay: 10
   until: wazuh_agent_connected.rc == 0
+
+- name: Install the PB-03 isolation active response (Sprint 11; containable lab VMs only)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../playbooks/actions/pfa-isolate.sh"
+    dest: /var/ossec/active-response/bin/pfa-isolate
+    owner: root
+    group: wazuh
+    mode: "0750"
+  when: inventory_hostname in wazuh_agent_isolation_hosts
+  tags: [pfa_isolate]

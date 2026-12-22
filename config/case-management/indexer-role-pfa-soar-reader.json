@@ -1,0 +1,8 @@
+{
+  "_comment": "Least-privilege indexer identity for the SOAR (Sprint 11): search the alert indices, nothing else. Applied by scripts/siem.py bootstrap; user pfa-soar is mapped to it.",
+  "description": "PFA SOAR: read alerts only",
+  "cluster_permissions": [],
+  "index_permissions": [
+    {"index_patterns": ["wazuh-alerts-*"], "allowed_actions": ["read"]}
+  ]
+}

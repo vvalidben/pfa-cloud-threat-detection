@@ -22,6 +22,8 @@ resource "kubernetes_secret_v1" "minio_root" {
     MC_HOST_lab = "http://${var.minio_root_user}:${urlencode(var.minio_root_password)}@minio.storage.svc.cluster.local:9000"
     # shop-api identity created by the bootstrap job
     SHOP_API_SECRET_KEY = var.minio_shop_api_secret_key
+    # SOAR responder identity (Sprint 11) created by minio-soar-bootstrap
+    SOAR_SECRET_KEY = var.minio_soar_secret_key
   }
 }
 
@@ -143,6 +145,8 @@ resource "kubernetes_config_map_v1" "minio_policies" {
         Resource = ["arn:aws:s3:::shop-invoices/*"]
       }]
     })
+    # Sprint 11 SOAR responder: bucket-policy repair on the lab buckets, user enable/disable (reviewed file).
+    "soar-responder.json" = file("${path.module}/../../../../config/case-management/minio-policy-soar-responder.json")
   }
 }
 
@@ -248,6 +252,111 @@ resource "kubernetes_job_v1" "minio_bootstrap" {
     create = "10m"
   }
   depends_on = [kubernetes_stateful_set_v1.minio, kubernetes_network_policy_v1.storage_internal]
+}
+
+# Sprint 11: the SOAR's own MinIO identity (soar-responder), in a separate Job so the original bootstrap
+# Job is not replaced. Least privilege: config/case-management/minio-policy-soar-responder.json.
+resource "kubernetes_job_v1" "minio_soar_bootstrap" {
+  metadata {
+    name      = "minio-soar-bootstrap"
+    namespace = "storage"
+    labels    = var.labels
+  }
+  spec {
+    backoff_limit = 6
+    template {
+      metadata {
+        labels = merge(var.labels, { app = "minio-bootstrap" })
+      }
+      spec {
+        restart_policy                  = "OnFailure"
+        automount_service_account_token = false
+        security_context {
+          run_as_non_root = true
+          run_as_user     = 65532
+          seccomp_profile {
+            type = "RuntimeDefault"
+          }
+        }
+        dynamic "init_container" {
+          for_each = {
+            "1-user"          = ["admin", "user", "add", "lab", "soar-responder", "$(SOAR_SECRET_KEY)"]
+            "2-policy"        = ["admin", "policy", "create", "lab", "soar-responder", "/policies/soar-responder.json"]
+            "3-policy-attach" = ["admin", "policy", "attach", "lab", "soar-responder", "--user", "soar-responder"]
+          }
+          content {
+            name  = "mc-${init_container.key}"
+            image = local.images.minio_client
+            args  = init_container.value
+            env_from {
+              secret_ref {
+                name = kubernetes_secret_v1.minio_root.metadata[0].name
+              }
+            }
+            env {
+              name  = "MC_CONFIG_DIR"
+              value = "/tmp/mc"
+            }
+            volume_mount {
+              name       = "policies"
+              mount_path = "/policies"
+            }
+            volume_mount {
+              name       = "tmp"
+              mount_path = "/tmp"
+            }
+            security_context {
+              allow_privilege_escalation = false
+              read_only_root_filesystem  = true
+              capabilities {
+                drop = ["ALL"]
+              }
+            }
+          }
+        }
+        container {
+          name  = "mc-done"
+          image = local.images.minio_client
+          args  = ["admin", "user", "info", "lab", "soar-responder"]
+          env_from {
+            secret_ref {
+              name = kubernetes_secret_v1.minio_root.metadata[0].name
+            }
+          }
+          env {
+            name  = "MC_CONFIG_DIR"
+            value = "/tmp/mc"
+          }
+          volume_mount {
+            name       = "tmp"
+            mount_path = "/tmp"
+          }
+          security_context {
+            allow_privilege_escalation = false
+            read_only_root_filesystem  = true
+            capabilities {
+              drop = ["ALL"]
+            }
+          }
+        }
+        volume {
+          name = "policies"
+          config_map {
+            name = kubernetes_config_map_v1.minio_policies.metadata[0].name
+          }
+        }
+        volume {
+          name = "tmp"
+          empty_dir {}
+        }
+      }
+    }
+  }
+  wait_for_completion = true
+  timeouts {
+    create = "10m"
+  }
+  depends_on = [kubernetes_job_v1.minio_bootstrap]
 }
 
 # envs/k8s-baseline denies everything not listed; the bootstrap job must reach the

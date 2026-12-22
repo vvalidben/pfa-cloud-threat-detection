@@ -47,6 +47,7 @@ wazuh:
   rule_id: 101150
   level: 10
   variants:
+    - {rule_id: 101156, level: 3, source: LS-10, summary: "expected (level 3): user status changed by the approved SOAR response (soar-responder, PB-01)"}
     - {rule_id: 101150, level: 10, source: LS-14, summary: "AWS IAM identity / credential created"}
     - {rule_id: 101151, level: 10, source: LS-14, summary: "AWS IAM identity / credential creation refused"}
     - {rule_id: 101152, level: 10, source: LS-10, summary: "MinIO IAM admin API call succeeded"}

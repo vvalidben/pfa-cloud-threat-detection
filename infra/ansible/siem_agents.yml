@@ -15,6 +15,7 @@
           - ansible_host in (allowlist.hosts | map(attribute='ip') | list)
         fail_msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not in tests/attack-scenarios/allowlist.yml"
         quiet: true
+      tags: [always]
 
 - name: Wazuh agent on every lab VM (never on the attacker VM)
   hosts: lab

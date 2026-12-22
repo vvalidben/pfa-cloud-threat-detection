@@ -1,0 +1,528 @@
+{
+ "_comment": "Alerts DERIVED from real lab alerts (wazuh-alerts index, 2026-12-21/22): request headers and raw MinIO lines removed; tests replace ids, targets and timestamps per case. Used by tests/playbooks/test_playbooks.py.",
+ "alerts": {
+  "pb01_minio": {
+   "agent": {
+    "ip": "10.10.10.30",
+    "name": "vm-k3s",
+    "id": "001"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "minio_tags": {
+     "GetObject": "name=config/iam/sts/pfa-dettest-f6b7d883-user/identity.json,pool=1,set=1"
+    },
+    "userAgent": "pfa-dettest-f6b7d883",
+    "pfa": {
+     "source": "LS-10"
+    },
+    "trigger": "incoming",
+    "version": "1",
+    "requestHost": "10.10.10.30:30900",
+    "cloud": {
+     "service": "object-storage"
+    },
+    "remotehost": "10.42.0.1",
+    "accessKey": "shop-api",
+    "requestID": "18F36180613E4479",
+    "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+    "time": "2026-12-21T21:18:00.266609202Z",
+    "api": {
+     "tx": "196",
+     "timeToFirstByteInNS": "465384",
+     "rx": "2",
+     "name": "AddUser",
+     "timeToResponse": "469833ns",
+     "timeToResponseInNS": "469833",
+     "txHeaders": "352",
+     "timeToFirstByte": "465384ns",
+     "status": "Forbidden",
+     "statusCode": "403"
+    },
+    "requestPath": "/minio/admin/v3/add-user"
+   },
+   "rule": {
+    "firedtimes": 2,
+    "mail": false,
+    "level": 10,
+    "description": "DET-15 Suspicious IAM activity denied: MinIO AddUser by key shop-api -> 403",
+    "groups": [
+     "pfa_det",
+     "det_15",
+     "iam",
+     "pfa_ls10",
+     "minio_audit",
+     "access_denied"
+    ],
+    "mitre": {
+     "technique": [
+      "Cloud Account",
+      "Additional Cloud Credentials"
+     ],
+     "id": [
+      "T1136.003",
+      "T1098.001"
+     ],
+     "tactic": [
+      "Persistence"
+     ]
+    },
+    "id": "101153"
+   },
+   "decoder": {
+    "name": "json"
+   },
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/log/pfa/minio-audit.json",
+   "id": "1797887882.50704970",
+   "timestamp": "2026-12-21T21:18:02.743+0000"
+  },
+  "pb01_k8s": {
+   "agent": {
+    "ip": "10.10.10.30",
+    "name": "vm-k3s",
+    "id": "001"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "auditID": "8920676f-3cc8-4f6f-9f59-3ee94c829ad4",
+    "requestReceivedTimestamp": "2026-12-21T21:18:00.332322Z",
+    "objectRef": {
+     "apiVersion": "v1",
+     "resource": "serviceaccounts",
+     "subresource": "token",
+     "namespace": "security",
+     "name": "pfa-dettest-f6b7d883"
+    },
+    "level": "Metadata",
+    "kind": "Event",
+    "verb": "create",
+    "annotations": {
+     "authorization": {
+      "k8s": {
+       "io/decision": "forbid"
+      }
+     }
+    },
+    "userAgent": "kubectl/v1.36.1 (windows/amd64) kubernetes/7569396",
+    "pfa": {
+     "source": "LS-06"
+    },
+    "requestURI": "/api/v1/namespaces/security/serviceaccounts/pfa-dettest-f6b7d883/token",
+    "responseStatus": {
+     "reason": "Forbidden",
+     "code": "403",
+     "details": {
+      "kind": "serviceaccounts",
+      "name": "pfa-dettest-f6b7d883"
+     },
+     "message": "serviceaccounts \"pfa-dettest-f6b7d883\" is forbidden: User \"system:serviceaccount:security:logging-probe\" cannot create resource \"serviceaccounts/token\" in API group \"\" in the namespace \"security\"",
+     "status": "Failure"
+    },
+    "cloud": {
+     "provider": "pfa-private-cloud",
+     "service": "kubernetes-api"
+    },
+    "stageTimestamp": "2026-12-21T21:18:00.332592Z",
+    "sourceIPs": [
+     "10.10.10.1"
+    ],
+    "apiVersion": "audit.k8s.io/v1",
+    "stage": "ResponseComplete",
+    "user": {
+     "uid": "e4ba062f-b0fe-483c-bac7-85358d0c9867",
+     "extra": {
+      "authentication": {
+       "kubernetes": {
+        "io/credential-id": [
+         "JTI=f8f2716a-b6bc-4673-94d7-6ab45a2262e0"
+        ]
+       }
+      }
+     },
+     "groups": [
+      "system:serviceaccounts",
+      "system:serviceaccounts:security",
+      "system:authenticated"
+     ],
+     "username": "system:serviceaccount:security:logging-probe"
+    }
+   },
+   "rule": {
+    "firedtimes": 2,
+    "mail": false,
+    "level": 10,
+    "description": "DET-15 Suspicious IAM activity denied: token for ServiceAccount security/pfa-dettest-f6b7d883 requested by system:serviceaccount:security:logging-probe -> 403",
+    "groups": [
+     "pfa_det",
+     "det_15",
+     "iam",
+     "pfa_ls06",
+     "k8s_audit",
+     "access_denied"
+    ],
+    "mitre": {
+     "technique": [
+      "Additional Cloud Credentials"
+     ],
+     "id": [
+      "T1098.001"
+     ],
+     "tactic": [
+      "Persistence"
+     ]
+    },
+    "id": "101155"
+   },
+   "decoder": {
+    "name": "json"
+   },
+   "full_log": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"8920676f-3cc8-4f6f-9f59-3ee94c829ad4\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/security/serviceaccounts/pfa-dettest-f6b7d883/token\",\"verb\":\"create\",\"user\":{\"username\":\"system:serviceaccount:security:logging-probe\",\"uid\":\"e4ba062f-b0fe-483c-bac7-85358d0c9867\",\"groups\":[\"system:serviceaccounts\",\"system:serviceaccounts:security\",\"system:authenticated\"],\"extra\":{\"authentication.kubernetes.io/credential-id\":[\"JTI=f8f2716a-b6bc-4673-94d7-6ab45a2262e0\"]}},\"sourceIPs\":[\"10.10.10.1\"],\"userAgent\":\"kubectl/v1.36.1 (windows/amd64) kubernetes/7569396\",\"objectRef\":{\"resource\":\"serviceaccounts\",\"namespace\":\"security\",\"name\":\"pfa-dettest-f6b7d883\",\"apiVersion\":\"v1\",\"subresource\":\"token\"},\"responseStatus\":{\"metadata\":{},\"status\":\"Failure\",\"message\":\"serviceaccounts \\\"pfa-dettest-f6b7d883\\\" is forbidden: User \\\"system:serviceaccount:security:logging-probe\\\" cannot create resource \\\"serviceaccounts/token\\\" in API group \\\"\\\" in the namespace \\\"security\\\"\",\"reason\":\"Forbidden\",\"details\":{\"name\":\"pfa-dettest-f6b7d883\",\"kind\":\"serviceaccounts\"},\"code\":403},\"requestReceivedTimestamp\":\"2026-12-21T21:18:00.332322Z\",\"stageTimestamp\":\"2026-12-21T21:18:00.332592Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"forbid\",\"authorization.k8s.io/reason\":\"\"},\"pfa\":{\"source\":\"LS-06\"},\"cloud\":{\"provider\":\"pfa-private-cloud\",\"service\":\"kubernetes-api\"}}",
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/lib/rancher/k3s/server/logs/audit.log",
+   "id": "1797887880.50415198",
+   "timestamp": "2026-12-21T21:18:00.735+0000"
+  },
+  "pb01_aws": {
+   "agent": {
+    "name": "wazuh.manager",
+    "id": "000"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "integration": "aws",
+    "aws": {
+     "eventID": "a1de72ab-469f-458c-b69f-91d8070e5a12",
+     "awsRegion": "us-east-1",
+     "responseElements": {
+      "user": {
+       "path": "/",
+       "arn": "arn:aws:iam::811596193553:user/backup",
+       "userName": "backup",
+       "userId": "AIDA9BO36HFBHKGJAO9C1",
+       "createDate": "Feb 12, 2017 8:58:26 PM"
+      }
+     },
+     "eventVersion": "1.02",
+     "sourceIPAddress": "1.0.0.1",
+     "log_info": {
+      "s3bucket": "pfa-replay:ti-e2e",
+      "log_file": "flaws_cloudtrail00.json.gz",
+      "replay_run": "pfa-dettest-ti-d8d840-0"
+     },
+     "eventSource": "iam.amazonaws.com",
+     "requestParameters": {
+      "userName": "backup"
+     },
+     "userAgent": "console.amazonaws.com",
+     "userIdentity": {
+      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+      "sessionContext": {
+       "attributes": {
+        "mfaAuthenticated": "false",
+        "creationDate": "2017-02-12T19:57:05Z"
+       }
+      },
+      "accountId": "811596193553",
+      "principalId": "811596193553",
+      "type": "Root",
+      "arn": "arn:aws:iam::811596193553:root"
+     },
+     "eventType": "AwsApiCall",
+     "source": "cloudtrail",
+     "source_ip_address": "1.0.0.1",
+     "accountId": "811596193553",
+     "aws_account_id": "811596193553",
+     "requestID": "ffe4bbd3-f165-11e6-8abe-9409ef6d52ab",
+     "eventTime": "2017-02-12T20:58:26Z",
+     "eventName": "CreateUser",
+     "recipientAccountId": "811596193553",
+     "region": "us-east-1"
+    }
+   },
+   "rule": {
+    "firedtimes": 10,
+    "mail": false,
+    "level": 10,
+    "description": "DET-15 Suspicious IAM activity: CreateUser for backup by arn:aws:iam::811596193553:root from 1.0.0.1",
+    "groups": [
+     "pfa_det",
+     "det_15",
+     "iam",
+     "aws_cloudtrail"
+    ],
+    "mitre": {
+     "technique": [
+      "Cloud Account",
+      "Additional Cloud Credentials"
+     ],
+     "id": [
+      "T1136.003",
+      "T1098.001"
+     ],
+     "tactic": [
+      "Persistence"
+     ]
+    },
+    "id": "101150"
+   },
+   "decoder": {
+    "name": "json"
+   },
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/pfa/replay/cloudtrail-replay.json",
+   "id": "1797897021.86313684",
+   "GeoLocation": {
+    "city_name": "Adelaide",
+    "country_name": "Australia",
+    "region_name": "South Australia",
+    "location": {
+     "lon": 138.6005,
+     "lat": -34.9274
+    }
+   },
+   "timestamp": "2026-12-21T23:50:21.582+0000"
+  },
+  "pb02_minio": {
+   "agent": {
+    "ip": "10.10.10.30",
+    "name": "vm-k3s",
+    "id": "001"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "minio_tags": {
+     "GetObjectInfo": "name=buckets/pfa-dettest-atk-e5d896-b4/.metadata.bin,pool=1,set=1",
+     "PutObject": "name=buckets/pfa-dettest-atk-e5d896-b4/.metadata.bin,pool=1,set=1",
+     "GetObject": "name=buckets/pfa-dettest-atk-e5d896-b4/.metadata.bin,pool=1,set=1"
+    },
+    "userAgent": "pfa-attack-sim/pfa-dettest-atk-e5d896",
+    "pfa": {
+     "source": "LS-10"
+    },
+    "trigger": "incoming",
+    "version": "1",
+    "requestHost": "10.10.10.30:30900",
+    "cloud": {
+     "service": "object-storage"
+    },
+    "remotehost": "10.42.0.1",
+    "accessKey": "minio-admin",
+    "requestID": "18F36B8C55818FA5",
+    "deploymentid": "bd651cc2-7b6c-43e2-90df-a7e650668814",
+    "time": "2026-12-22T00:22:06.730775819Z",
+    "api": {
+     "bucket": "pfa-dettest-atk-e5d896-b4",
+     "tx": "0",
+     "timeToFirstByteInNS": "5652789",
+     "rx": "176",
+     "name": "PutBucketPolicy",
+     "timeToResponse": "5713841ns",
+     "timeToResponseInNS": "5713841",
+     "txHeaders": "370",
+     "timeToFirstByte": "5652789ns",
+     "status": "No Content",
+     "statusCode": "204"
+    },
+    "requestPath": "/pfa-dettest-atk-e5d896-b4/"
+   },
+   "rule": {
+    "firedtimes": 2,
+    "mail": true,
+    "level": 12,
+    "description": "DET-12 Public cloud storage exposure: bucket policy set on pfa-dettest-atk-e5d896-b4 by key minio-admin (bucket not in the public allow-list)",
+    "groups": [
+     "pfa_det",
+     "det_12",
+     "storage_exposure",
+     "pfa_ls10",
+     "minio_audit",
+     "config_change"
+    ],
+    "mitre": {
+     "technique": [
+      "Data from Cloud Storage"
+     ],
+     "id": [
+      "T1530"
+     ],
+     "tactic": [
+      "Collection"
+     ]
+    },
+    "id": "101120"
+   },
+   "decoder": {
+    "name": "json"
+   },
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/log/pfa/minio-audit.json",
+   "id": "1797898927.5843788",
+   "timestamp": "2026-12-22T00:22:07.850+0000"
+  },
+  "pb03_vm_web": {
+   "predecoder": {
+    "program_name": "sudo",
+    "timestamp": "2026-12-22T00:22:07.350497+00:00"
+   },
+   "agent": {
+    "ip": "10.10.10.20",
+    "name": "vm-web",
+    "id": "002"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "srcuser": "ops",
+    "dstuser": "root",
+    "pwd": "/home/ops",
+    "command": "/tmp/pfa-dettest-atk-e5d896"
+   },
+   "rule": {
+    "firedtimes": 2,
+    "mail": false,
+    "level": 10,
+    "description": "DET-23 Suspicious Linux process execution: ops ran a program from a world-writable directory as root on vm-web: /tmp/pfa-dettest-atk-e5d896",
+    "groups": [
+     "pfa_det",
+     "det_23",
+     "process_execution",
+     "sudo",
+     "syslog"
+    ],
+    "mitre": {
+     "technique": [
+      "Unix Shell",
+      "Ingress Tool Transfer"
+     ],
+     "id": [
+      "T1059.004",
+      "T1105"
+     ],
+     "tactic": [
+      "Execution",
+      "Command and Control"
+     ]
+    },
+    "id": "101231"
+   },
+   "decoder": {
+    "parent": "sudo",
+    "name": "sudo",
+    "ftscomment": "First time user executed the sudo command"
+   },
+   "full_log": "2026-12-22T00:22:07.350497+00:00 vm-web sudo:      ops : PWD=/home/ops ; USER=root ; COMMAND=/tmp/pfa-dettest-atk-e5d896",
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/log/auth.log",
+   "id": "1797898928.5875709",
+   "timestamp": "2026-12-22T00:22:08.510+0000"
+  },
+  "pb03_vm_k3s": {
+   "agent": {
+    "ip": "10.10.10.20",
+    "name": "vm-web",
+    "id": "002"
+   },
+   "manager": {
+    "name": "wazuh.manager"
+   },
+   "data": {
+    "audit": {
+     "syscall": "59",
+     "gid": "0",
+     "fsgid": "0",
+     "session": "86",
+     "pid": "9308",
+     "suid": "0",
+     "type": "SYSCALL",
+     "uid": "0",
+     "egid": "0",
+     "exe": "/usr/bin/nc.openbsd",
+     "file": {
+      "inode": "2128",
+      "mode": "0100755",
+      "name": "/usr/bin/nc"
+     },
+     "sgid": "0",
+     "id": "4964",
+     "key": "root_cmd",
+     "auid": "1000",
+     "execve": {
+      "argc": "5",
+      "a1": "-z",
+      "a2": "-w1",
+      "a3": "127.0.0.1",
+      "a4": "22",
+      "a0": "nc"
+     },
+     "euid": "0",
+     "command": "nc",
+     "ppid": "9307",
+     "fsuid": "0",
+     "exit": "0",
+     "cwd": "/home/ops",
+     "success": "yes",
+     "tty": "(none)",
+     "arch": "c000003e"
+    }
+   },
+   "rule": {
+    "firedtimes": 2,
+    "mail": false,
+    "level": 10,
+    "description": "DET-23 Suspicious Linux process execution: root executed /usr/bin/nc.openbsd (auid 1000) on vm-web",
+    "groups": [
+     "pfa_det",
+     "det_23",
+     "process_execution",
+     "audit"
+    ],
+    "mitre": {
+     "technique": [
+      "Unix Shell",
+      "Network Service Discovery"
+     ],
+     "id": [
+      "T1059.004",
+      "T1046"
+     ],
+     "tactic": [
+      "Execution",
+      "Discovery"
+     ]
+    },
+    "id": "101236"
+   },
+   "decoder": {
+    "parent": "auditd",
+    "name": "auditd"
+   },
+   "full_log": "type=SYSCALL msg=audit(1797898927.363:4964): arch=c000003e syscall=59 success=yes exit=0 a0=5eb1078b7278 a1=5eb1078bbdf0 a2=5eb1078d5c60 a3=64 items=2 ppid=9307 pid=9308 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=86 comm=\"nc\" exe=\"/usr/bin/nc.openbsd\" subj=unconfined key=\"root_cmd\"\u001dARCH=x86_64 SYSCALL=execve AUID=\"ops\" UID=\"root\" GID=\"root\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"root\" SGID=\"root\" FSGID=\"root\" type=EXECVE msg=audit(1797898927.363:4964): argc=5 a0=\"nc\" a1=\"-z\" a2=\"-w1\" a3=\"127.0.0.1\" a4=\"22\" type=CWD msg=audit(1797898927.363:4964): cwd=\"/home/ops\" type=PATH msg=audit(1797898927.363:4964): item=0 name=\"/usr/bin/nc\" inode=2128 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PATH msg=audit(1797898927.363:4964): item=1 name=\"/lib64/ld-linux-x86-64.so.2\" inode=3986 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0\u001dOUID=\"root\" OGID=\"root\" type=PROCTITLE msg=audit(1797898927.363:4964): proctitle=6E63002D7A002D7731003132372E302E302E31003232",
+   "input": {
+    "type": "log"
+   },
+   "location": "/var/log/audit/audit.log",
+   "id": "1797898928.5886289",
+   "timestamp": "2026-12-22T00:22:08.777+0000"
+  }
+ }
+}

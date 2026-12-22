@@ -6,6 +6,7 @@ module "workloads" {
 
   minio_root_password        = var.minio_root_password
   minio_shop_api_secret_key  = var.minio_shop_api_secret_key
+  minio_soar_secret_key      = var.minio_soar_secret_key
   postgres_password          = var.postgres_password
   postgres_shop_app_password = var.postgres_shop_app_password
   labels                     = var.labels

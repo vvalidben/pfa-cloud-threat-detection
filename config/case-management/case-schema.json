@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PFA SOAR case (GET /cases/<id>)",
+  "description": "Case record of the Sprint 11 SOAR (playbooks/soar/core.py). Field names follow TheHive's case model (title, description, severity 1-4, tlp, pap, tags, observables[dataType, data]) so cases can be exported to TheHive later. Audit records are in /data/audit.jsonl (hash-chained).",
+  "type": "object",
+  "required": ["id", "playbook", "title", "severity", "status", "target_type", "target", "data", "alerts", "actions", "timeline"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^PFA-[0-9]{8}-[0-9]{4}$"},
+    "playbook": {"enum": ["PB-01", "PB-02", "PB-03"]},
+    "title": {"type": "string"},
+    "severity": {"type": "integer", "minimum": 1, "maximum": 4, "description": "1 low, 2 medium (rule level 9-11), 3 high (12-13), 4 critical (14+)"},
+    "status": {"enum": ["investigating", "awaiting-approval", "contained", "needs-attention", "closed"]},
+    "target_type": {"enum": ["minio-user", "k8s-serviceaccount", "k8s-user", "aws-iam", "minio-bucket", "aws-s3-bucket", "agent"]},
+    "target": {"type": "string"},
+    "data": {
+      "type": "object",
+      "required": ["description", "tags", "tlp", "pap", "observables", "target", "enrichment", "investigation", "first_alert"],
+      "properties": {
+        "observables": {"type": "array", "items": {"type": "object", "required": ["dataType", "data"]}},
+        "target": {"type": "object", "required": ["type", "id", "containable", "why"]},
+        "enrichment": {"type": "object", "description": "playbook-specific; {'error': ...} if the step failed"},
+        "investigation": {"type": "object", "description": "related events, detections, assessment; {'error': ...} if the step failed"}
+      }
+    },
+    "alerts": {"type": "array", "items": {"type": "object", "required": ["alert_id", "rule_id", "ts"]}},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "target", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^A-[0-9a-f]{8}$"},
+          "status": {"enum": ["pending", "approved", "rejected", "expired", "withdrawn", "dry_run", "refused", "executed", "failed", "rolled_back"]},
+          "decided_by": {"type": ["string", "null"]},
+          "reason": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "timeline": {"type": "array", "items": {"type": "object", "required": ["ts", "event"]}}
+  }
+}

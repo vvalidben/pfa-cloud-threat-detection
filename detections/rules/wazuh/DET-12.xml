@@ -27,6 +27,15 @@
     <group>pfa_ls10,minio_audit,config_change,</group>
   </rule>
 
+  <!-- Sprint 11: a bucket policy written by the SOAR's approved PB-02 response (repair, or a rollback the analyst
+       approved) is expected, not a new incident. Responder key only; reconcile with the SOAR audit log. -->
+  <rule id="101126" level="3">
+    <if_sid>101120</if_sid>
+    <field name="accessKey">^soar-responder$</field>
+    <description>Expected: bucket policy on $(api.bucket) written by an approved SOAR response (soar-responder, PB-02); reconcile with the SOAR audit log</description>
+    <group>pfa_expected,pfa_ls10,minio_audit,</group>
+  </rule>
+
   <rule id="101121" level="10">
     <if_sid>100140</if_sid>
     <field name="api.name">^PutBucketPolicy$</field>

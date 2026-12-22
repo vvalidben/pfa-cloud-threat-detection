@@ -77,6 +77,16 @@
     <group>pfa_ls10,minio_audit,access_denied,</group>
   </rule>
 
+  <!-- Sprint 11: the SOAR's approved PB-01 response (disable/enable a user) is expected, not a new incident.
+       Scoped to the responder key AND this one API; reconcile with the SOAR audit log (docs/playbook-operations.md). -->
+  <rule id="101156" level="3">
+    <if_sid>101152</if_sid>
+    <field name="accessKey">^soar-responder$</field>
+    <field name="api.name">^SetUserStatus$</field>
+    <description>Expected: user status changed by an approved SOAR response (soar-responder, PB-01); reconcile with the SOAR audit log</description>
+    <group>pfa_expected,pfa_ls10,minio_audit,</group>
+  </rule>
+
   <!-- Kubernetes (LS-06): token requests (serviceaccounts/token) are made by the kubelet and
        the controllers at every pod start (tuning 100162 keeps those at level 0); any other
        identity minting a token is the K8s equivalent of CreateAccessKey. -->

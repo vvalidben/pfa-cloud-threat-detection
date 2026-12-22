@@ -1,0 +1,10 @@
+{
+  "_comment": "Least-privilege Wazuh API identity for the SOAR (Sprint 11). Applied by scripts/siem.py bootstrap: user pfa-soar -> role pfa_soar -> these policies. Read agents and their inventory; run active response on the containable lab VMs only (002 vm-web, 003 vm-bastion). No write on configuration, rules, agents or groups.",
+  "user": "pfa-soar",
+  "role": "pfa_soar",
+  "policies": {
+    "pfa_soar_read_agents": {"actions": ["agent:read"], "resources": ["agent:id:*"], "effect": "allow"},
+    "pfa_soar_read_inventory": {"actions": ["syscollector:read"], "resources": ["agent:id:*"], "effect": "allow"},
+    "pfa_soar_active_response": {"actions": ["active-response:command"], "resources": ["agent:id:002", "agent:id:003"], "effect": "allow"}
+  }
+}

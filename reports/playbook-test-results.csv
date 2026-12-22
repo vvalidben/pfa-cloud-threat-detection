@@ -1,0 +1,33 @@
+run_utc,playbook,check,expected,observed,result
+20261222T011110Z,PB-01,disposable identity created (readonly policy),rc=0 rc=0,rc=0 rc=0,PASS
+20261222T011110Z,PB-01,case opened and analyst notified,e-mail '(approval required)',[PFA SOAR] PFA-20261222-0014: Suspicious IAM activity by minio-user pfa-dettest-ir-a105-user (approval required),PASS
+20261222T011110Z,PB-01,nothing changed before approval,target unchanged,user still works: HTTP 200,PASS
+20261222T011110Z,PB-01,wrong approval token refused,HTTP 403,HTTP 403 invalid token,PASS
+20261222T011110Z,PB-01,approved action executed and verified by the SOAR,"executed, verified",executed verified=True user status is disabled (expected disabled),PASS
+20261222T011110Z,PB-01,containment effective (independent check),contained,user refused: HTTP 403,PASS
+20261222T011110Z,PB-01,rollback executed and verified,"rolled_back, verified",rolled_back verified=True,PASS
+20261222T011110Z,PB-01,previous state restored (independent check),restored,user works again: HTTP 200,PASS
+20261222T011110Z,PB-01,audit trail complete in the case,"approval_requested, action_executed, action_rolled_back","['case_created', 'approval_requested', 'notification_sent', 'action_executed', 'notification_sent', 'action_rolled_back', 'notification_sent']",PASS
+20261222T011110Z,PB-01,case closed (post-incident),closed,closed,PASS
+20261222T011110Z,PB-01,cleanup: disposable identity removed,rc=0,rc=0,PASS
+20261222T011110Z,PB-02,case opened and analyst notified,e-mail '(approval required)',[PFA SOAR] PFA-20261222-0015: Public storage exposure: bucket pfa-dettest-ir-a105-pb2 (approval required),PASS
+20261222T011110Z,PB-02,nothing changed before approval,target unchanged,anonymous read HTTP 200,PASS
+20261222T011110Z,PB-02,wrong approval token refused,HTTP 403,HTTP 403 invalid token,PASS
+20261222T011110Z,PB-02,approved action executed and verified by the SOAR,"executed, verified","executed verified=True anonymous probe {'list': 403, 'read': 403}, public grants left []",PASS
+20261222T011110Z,PB-02,containment effective (independent check),contained,anonymous read HTTP 403,PASS
+20261222T011110Z,PB-02,rollback executed and verified,"rolled_back, verified",rolled_back verified=True,PASS
+20261222T011110Z,PB-02,previous state restored (independent check),restored,"anonymous read HTTP 200 (re-exposed by the rollback, as designed)",PASS
+20261222T011110Z,PB-02,audit trail complete in the case,"approval_requested, action_executed, action_rolled_back","['case_created', 'approval_requested', 'notification_sent', 'action_executed', 'notification_sent', 'action_rolled_back', 'notification_sent']",PASS
+20261222T011110Z,PB-02,case closed (post-incident),closed,closed,PASS
+20261222T011110Z,PB-02,"cleanup: policy, object and bucket deleted",HEAD 404,HEAD 404,PASS
+20261222T011110Z,PB-03,case opened and analyst notified,e-mail '(approval required)',[PFA SOAR] PFA-20261222-0016: Suspected compromised VM vm-web (agent 002) (approval required),PASS
+20261222T011110Z,PB-03,nothing changed before approval,target unchanged,REACH_OK 0,PASS
+20261222T011110Z,PB-03,wrong approval token refused,HTTP 403,HTTP 403 invalid token,PASS
+20261222T011110Z,PB-03,approved action executed and verified by the SOAR,"executed, verified","executed verified=True agent vm-web status active, last keep-alive 2026-12-22T01:10:26+00:00",PASS
+20261222T011110Z,PB-03,containment effective (independent check),contained,REACH_BLOCKED 12 (SSH from 10.10.10.1 still works),PASS
+20261222T011110Z,PB-03,rollback executed and verified,"rolled_back, verified",rolled_back verified=True,PASS
+20261222T011110Z,PB-03,previous state restored (independent check),restored,REACH_OK 0,PASS
+20261222T011110Z,PB-03,audit trail complete in the case,"approval_requested, action_executed, action_rolled_back","['case_created', 'approval_requested', 'notification_sent', 'alert_correlated', 'action_executed', 'notification_sent', 'action_rolled_back', 'notification_sent']",PASS
+20261222T011110Z,PB-03,case closed (post-incident),closed,closed,PASS
+20261222T011110Z,ALL,kill switch restored,off,False,PASS
+20261222T011110Z,ALL,audit log hash chain intact,intact,"205 records, chain intact",PASS
