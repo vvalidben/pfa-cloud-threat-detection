@@ -1,0 +1,104 @@
+run_utc,mode,test,stage,result,at,evidence,evidence_file
+20261222T133508Z,chains,C1,1 cloud event,PASS,2026-12-22T13:09:05.912Z,PutBucketPolicy public-read on pfa-dettest-ir-dd82-c1: HTTP 204,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,2 log collection (source host file),PASS,2026-12-22T13:09:09.715Z,3 MinIO audit records for pfa-dettest-ir-dd82-c1 in /var/log/pfa/minio-audit.json (Fluent Bit output on vm-k3s),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,3 SIEM ingestion (indexed),PASS,2026-12-22T13:09:08.659Z,"3 docs, first rule 100142 at 2026-12-22T13:09:08.659+0000",e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,4 detection engine (rule fired),PASS,2026-12-22T13:09:08.663Z,101120 level 12: DET-12 Public cloud storage exposure: bucket policy set on pfa-dettest-ir-dd82-c1 by key m,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,5 security alert (SIEM monitor e-mail),PASS,2026-12-22T13:10:11.190Z,[PFA SOC] PFA - Detection rule fired (DET-xx) (2 events),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,6 incident created (SOAR case),PASS,2026-12-22T13:09:19.000Z,PFA-20261222-0035 awaiting-approval via rule 101120,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,7 notification (analyst e-mail),PASS,2026-12-22T13:10:18.174Z,[PFA SOAR] PFA-20261222-0035: Public storage exposure: bucket pfa-dettest-ir-dd82-c1 (approval required),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,8 approved response (executed + effective),PASS,2026-12-22T13:10:21.475Z,SOAR executed verified=True; independent check: anonymous read HTTP 403,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C1,9 rollback (restored),PASS,2026-12-22T13:10:21.857Z,SOAR rolled_back; independent check: anonymous read HTTP 200,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,1 cloud event,PASS,2026-12-22T13:20:44.095Z,"AddUser by pfa-dettest-ir-dd82-user: HTTP 403 (refused, as expected)",e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,2 log collection (source host file),PASS,2026-12-22T13:20:47.997Z,3 MinIO audit records for pfa-dettest-ir-dd82-user in /var/log/pfa/minio-audit.json,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,3 SIEM ingestion (indexed),PASS,2026-12-22T13:20:46.608Z,"1 docs, first rule 101153 at 2026-12-22T13:20:46.608+0000",e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,4 detection engine (rule fired),PASS,2026-12-22T13:20:46.608Z,101153 level 10: DET-15 Suspicious IAM activity denied: MinIO AddUser by key pfa-dettest-ir-dd82-user -> 40,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,5 security alert (SIEM monitor e-mail),PASS,2026-12-22T13:22:11.161Z,[PFA SOC] PFA - Detection rule fired (DET-xx) (1 events),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,6 incident created (SOAR case),PASS,2026-12-22T13:21:05.000Z,PFA-20261222-0037 awaiting-approval via rule 101153,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,7 notification (analyst e-mail),PASS,2026-12-22T13:22:16.551Z,[PFA SOAR] PFA-20261222-0037: Suspicious IAM activity by minio-user pfa-dettest-ir-dd82-user (approval required),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,8 approved response (executed + effective),PASS,2026-12-22T13:22:19.590Z,SOAR executed verified=True; independent check: identity refused: HTTP 403,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C2,9 rollback (restored),PASS,2026-12-22T13:22:19.916Z,SOAR rolled_back; independent check: identity works again: HTTP 200,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,1 cloud event,PASS,2026-12-22T13:32:45.548Z,marked binary run from /tmp on vm-web as root,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,2 log collection (source host file),PASS,2026-12-22T13:32:48.070Z,"auth.log sudo lines 2, audit.log records 14 on vm-web",e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,3 SIEM ingestion (indexed),PASS,2026-12-22T13:32:47.007Z,"5 docs, first rule 5402 at 2026-12-22T13:32:47.007+0000",e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,4 detection engine (rule fired),PASS,2026-12-22T13:32:47.013Z,101231 level 10: DET-23 Suspicious Linux process execution: ops ran a program from a world-writable directo,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,5 security alert (SIEM monitor e-mail),PASS,2026-12-22T13:34:11.185Z,[PFA SOC] PFA - Detection rule fired (DET-xx) (2 events),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,6 incident created (SOAR case),PASS,2026-12-22T13:33:06.000Z,PFA-20261222-0038 awaiting-approval via rule 101231,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,7 notification (analyst e-mail),PASS,2026-12-22T13:34:16.622Z,[PFA SOAR] PFA-20261222-0038: Suspected compromised VM vm-web (agent 002) (approval required),e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,8 approved response (executed + effective),PASS,2026-12-22T13:34:44.587Z,SOAR executed verified=True; independent check: REACH_BLOCKED,e2e-chains-20261222T133508Z.json
+20261222T133508Z,chains,C3,9 rollback (restored),PASS,2026-12-22T13:35:08.321Z,SOAR rolled_back; independent check: REACH_OK,e2e-chains-20261222T133508Z.json
+20261222T105108Z,faults,F1,disconnection raised an alert (retention 7 d),PASS,,506 at 2026-12-16T11:54:24.588+0000,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F1,silent agent reported by the manager (vm-bastion),PASS,,"{'status': 'disconnected', 'id': '003', 'name': 'vm-bastion', 'disconnection_time': '2026-12-18T13:45:40+00:00', 'lastKeepAlive': '2026-12-18T00:12:20+00:00'}",e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F1,silent-source monitors defined,PASS,,"['PFA - Ingestion stalled on vm-k3s (no event for 15 minutes)', 'PFA - Ingestion stalled on vm-web (no event for 15 minutes)', 'PFA - Cloud log pipeline silent (MinIO audit via Fluent Bit, 15 minutes)']",e2e-faults-20261222T105108Z.json
+20261222T112521Z,faults,F1b,Fluent Bit restored,PASS,," 1 updated pods are available... | daemon set ""fluent-bit"" successfully rolled out",e2e-faults-20261222T112521Z.json
+20261222T112521Z,faults,F1b,Fluent Bit stopped (DaemonSet made unschedulable),PASS,2026-12-22T11:04:03.721Z,"tainer ""fluent-bit"" must set securityContext.seccompProfile.type to ""RuntimeDefault"" or ""Localhost"")",e2e-faults-20261222T112521Z.json
+20261222T112521Z,faults,F1b,MinIO events from the outage recovered,PASS,,2 of 2 events for bucket pfa-dettest-ir-35f2-f1b indexed,e2e-faults-20261222T112521Z.json
+20261222T112521Z,faults,F1b,silent pipeline detected (monitor e-mail),PASS,2026-12-22T11:22:59.893Z,"[PFA SOC] PFA - Cloud log pipeline silent (MinIO audit via Fluent Bit, 15 minutes) (0 events) 1136 s after the stop",e2e-faults-20261222T112521Z.json
+20261222T112521Z,faults,F1b,the stop itself detected (DET-16 101162),PASS,,DET-16 Cloud audit logging modified: patch daemonsets monitoring/fluent-bit by system:admin,e2e-faults-20261222T112521Z.json
+20261222T112835Z,faults,F2a,SOAR catches up (trigger alerts handled after recovery),PASS,,2/2 trigger alerts received by the SOAR after recovery (new case or correlated into an open one),e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F2a,SOAR degrades and keeps running,PASS,,"4 poll_failed audit records, /health 200",e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F2a,detection continues without the indexer,PASS,,5 alerts with the marker in the manager's alerts.json,e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F2a,indexer back,PASS,,cluster green/yellow,e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F2a,indexer stopped,PASS,,docker compose stop wazuh.indexer,e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F2a,no alert lost (indexed after recovery),PASS,,"5 marker alerts indexed: ['101231', '101235', '5402']",e2e-faults-20261222T112835Z.json
+20261222T105108Z,faults,F2b,events from the outage delivered (agent buffer),PASS,,3/3 marker events indexed,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F2b,manager back,PASS,,API token obtained,e2e-faults-20261222T105108Z.json
+20261222T110257Z,faults,F3a,agent restarted,PASS,,1-f3a-2 | pfa-dettest-ir-5011-f3a-3 | active,e2e-faults-20261222T110257Z.json
+20261222T110257Z,faults,F3a,collector stop detected (DET-21 101210),PASS,,2026-12-22T11:00:26.225+0000,e2e-faults-20261222T110257Z.json
+20261222T110257Z,faults,F3a,events written while the collector was down are collected after restart,PASS,,3/3 marker events indexed,e2e-faults-20261222T110257Z.json
+20261222T112835Z,faults,F3b,Fluent Bit back (DaemonSet),PASS,,"lout to finish: 0 of 1 updated pods are available... | daemon set ""fluent-bit"" successfully rolled out",e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F3b,Fluent Bit pod deleted,PASS,,"pod ""fluent-bit-f9v24"" deleted from monitoring namespace",e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F3b,MinIO events during the restart collected (raw file),PASS,,"collector output: ['PutBucket', 'DeleteBucket']",e2e-faults-20261222T112835Z.json
+20261222T112835Z,faults,F3b,MinIO events during the restart indexed,PASS,,"2 of 2 indexed: ['DeleteBucket', 'PutBucket']",e2e-faults-20261222T112835Z.json
+20261222T105108Z,faults,F4,both copies processed (no silent drop),PASS,,"2 alerts, ids ['1797936339.35060771', '1797936339.35058139']",e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F4,one incident for the duplicates (correlated),PASS,,1 case(s); alerts in it 2,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F4,one notification for the duplicates,PASS,,1 notification(s),e2e-faults-20261222T105108Z.json
+20261222T110257Z,faults,F5,case still opened while mail is down,PASS,,PFA-20261222-0028,e2e-faults-20261222T110257Z.json
+20261222T110257Z,faults,F5,failure recorded and queued,PASS,,1 notification_failed (queued),e2e-faults-20261222T110257Z.json
+20261222T110257Z,faults,F5,notification delivered after recovery (retry),PASS,,[PFA SOAR] PFA-20261222-0028: Suspicious IAM activity by k8s-serviceaccount system:serviceaccount:security:logging-probe,e2e-faults-20261222T110257Z.json
+20261222T105108Z,faults,F6,detection unaffected (source alert indexed),PASS,,rule 101150,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F6,outage reported as a status event,PASS,,100172 provider_error: no response: URLError: <urlopen error timed out>,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F6,settings restored,PASS,,SAME,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F7,analyst notified of the failure,PASS,,[PFA SOAR] PFA-20261222-0024: action failed,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F7,case and approval request,PASS,,[PFA SOAR] PFA-20261222-0024: Public storage exposure: bucket pfa-dettest-ir-9bbf-f7 (approval required),e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F7,case flagged for the analyst,PASS,,needs-attention,e2e-faults-20261222T105108Z.json
+20261222T105108Z,faults,F7,"failure reported, not hidden",PASS,,"failed: ConnectorError: DeleteBucketPolicy pfa-dettest-ir-9bbf-f7: HTTP 404 b'<?xml version=""1.0"" encoding=""UTF-8""?>\n<Error><Code>NoSuchBucket</Cod",e2e-faults-20261222T105108Z.json
+20261222T095013Z,integrations,I1,SOAR service and SIEM intake,PASS,,"health {'ok': True, 'actions_enabled': True, 'checkpoint': '1797901811.285'}",e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I2,agent vm-bastion (VM powered off),NOT VERIFIED,,"status disconnected: VM off by design (memory), not verified",e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I2,"agents connected (vm-web, vm-k3s)",PASS,,"{'wazuh.manager': 'active', 'vm-k3s': 'active', 'vm-web': 'active', 'vm-bastion': 'disconnected'}",e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I3,Kubernetes API audit -> SIEM,PASS,,rule 100112 at 2026-12-22T09:48:59.336+0000,e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I4,Falco runtime events -> SIEM,PASS,,rule 100114 at 2026-12-22T09:49:09.438+0000,e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I5,Suricata network sensor -> SIEM,PASS,,rule 101222 at 2026-12-22T09:49:19.239+0000,e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I6,CloudTrail replay (LS-15) -> SIEM,PASS,,rule 101150,e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I7,threat intelligence (live AbuseIPDB),PASS,,100171 ok known_good cache miss,e2e-integrations-20261222T095013Z.json
+20261222T095013Z,integrations,I8,dashboard reachable (127.0.0.1:8443),PASS,,HTTP 401 (401 = login required),e2e-integrations-20261222T095013Z.json
+20261222T095332Z,review,COST,AWS budget alarm defined for when the track is activated,PASS,,aws_budgets_budget in Terraform,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,COST,"AWS track not deployed (no state, no credentials)",PASS,,"state files 0, ~/.aws/credentials absent",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,COST,AbuseIPDB within the free quota (local budget 900/day),PASS,,"checks per day: [('2026-12-22', 1), ('2026-12-21', 4)]",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,COST,local resources (disk),PASS,,52 GB free on C:; Docker vhdx 98 GB,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,Linux accounts with a shell and sudo rights (vm-web),PASS,,ops:  (ALL : ALL) ALL  (ALL) NOPASSWD: ALL  | pfa-probe:  | root ops pfa-probe,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,MinIO users are the expected ones,PASS,,"users: ['shop-api', 'soar-responder'] (root not listed)",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,ServiceAccount role bindings in lab namespaces,PASS,,"['ci:pfa-soar-containment->soar-responder', 'security:logging-probe->logging-probe', 'shop:pfa-soar-containment->soar-responder']",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,Wazuh API users least privilege (pfa-soar has only pfa_soar),PASS,,"{'wazuh': ['administrator'], 'wazuh-wui': ['administrator'], 'pfa-soar': ['pfa_soar']}",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,indexer users (all_access/security_manager holders),PASS,,"users ['admin', 'kibanaserver', 'pfa-ingest', 'pfa-soar', 'pfa-viewer']; all_access/security_manager: []",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,IAM,no non-system subject bound to cluster-admin,PASS,,"none (admin kubeconfig = k3s client certificate, system:masters)",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,SOAR audit log and case store (no rotation by design: evidence),PASS,,221 /data/audit.jsonl | 144.0K	/data/soar.db | ,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,alert indices within the 7-day retention,PASS,,"6 daily indices, oldest 2026.12.16: [('wazuh-alerts-4.x-2026.12.16', '3.3mb'), ('wazuh-alerts-4.x-2026.12.17', '4.6mb'), ('wazuh-alerts-4.x-2026.12.18', '122.9kb'), ('wazuh-alerts-4.x-2026.12.20', '8mb'), ('wazuh-alerts-4.x-2026.12.21', '59.4mb'), ('wazuh-alerts-4.x-2026.12.22', '16.6mb')]",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,auditd and journald bounded (vm-web),PASS,,max_log_file = 50 num_logs = 5 max_log_file_action = ROTATE Archived and active journals take up 77.6M in the file system.,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,every alert index managed by ISM,PASS,,6/6 managed,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,index lifecycle policies present,PASS,,"{'pfa-retention-3d': ['hot', 'delete'], 'pfa-retention-7d': ['hot', 'delete']}",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,k3s audit log rotation configured,PASS,,/etc/rancher/k3s/config.yaml:audit-log-maxage=7 /etc/rancher/k3s/config.yaml:audit-log-maxbackup=5 /etc/rancher/k3s/config.yaml:audit-log-maxsize=100 71M	/var/lib/rancher/k3s/server/logs 15M	/var/log/pfa,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,LOG,manager alert files pruned after 7 days (bootstrap),PASS,,76M	/var/ossec/logs/alerts | 36K	/var/ossec/logs/archives | ,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,Kubernetes services exposed on the node,PASS,,"['data/postgres:30432', 'storage/minio:30900']",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,"SIEM published ports: loopback, or lab interface for agents only",PASS,,"['10.10.10.1:1514', '10.10.10.1:1515', '127.0.0.1:55000', '127.0.0.1:9200', '127.0.0.1:8443', '127.0.0.1:8025', '127.0.0.1:8090']",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,host ports reachable from a lab VM (only 1514/1515 expected),PASS,,"open from vm-web: ['1514', '1515']",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,host: SIEM ports bound to the lab interface only,PASS,,[],e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,host: services listening on all interfaces,NOT VERIFIED,,"[':::135 svchost', ':::445 System', ':::2179 vmms', '0.0.0.0:5040 svchost', '0.0.0.0:49664 lsass', '0.0.0.0:49665 wininit', ':::49668 svchost', ':::49671 svchost', '0.0.0.0:49674 spoolsv', '0.0.0.0:49680 services', '0.0.0.0:58064 SpotifyLauncher']",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,run mode: no Internet egress from a lab VM (SC-33),PASS,,BLOCKED,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,"vm-k3s: host firewall active, listening sockets",PASS,,UFW=active | *:10250 *:6443 0.0.0.0:22 127.0.0.1:10010 127.0.0.1:10248 127.0.0.1:10249 127.0.0.1:10256 127.0.0.1:10257 127.0.0.1:10258 127.0.0.1:10259 127.0.0.1:6444 127.0.0.53%lo:53 127.0.0.54:53 [::]:22,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,NET,"vm-web: host firewall active, listening sockets",PASS,,UFW=active | 0.0.0.0:22 0.0.0.0:80 127.0.0.53%lo:53 127.0.0.54:53 [::]:22,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,"Kubernetes secrets (names, types)",PASS,,data/postgres Opaque monitoring/sh.helm.release.v1.falco.v1 helm.sh/release.v1 monitoring/sh.helm.release.v1.falco.v2 helm.sh/release.v1 monitoring/sh.helm.release.v1.falco.v3 helm.sh/release.v1 monitoring/sh.helm.release.v1.fluent-bit.v1 helm.sh/release.v1 monitoring/sh.helm.release.v1.fluent-bit.v,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,deployment certificates valid for at least 90 days,PASS,,admin.pem until 2036-12-13 (3644 d); root-ca-manager.pem until 2036-12-13 (3644 d); root-ca.pem until 2036-12-13 (3644 d); wazuh.dashboard.pem until 2036-12-13 (3644 d); wazuh.indexer.pem until 2036-12-13 (3644 d); wazuh.manager.pem until 2036-12-13 (3644 d),e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,every secret in .env.example is a placeholder (access key IDs are names),PASS,,all CHANGE_ME or empty,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,no secret file tracked by Git,PASS,,none,e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,no well-known default password accepted,PASS,,"{'indexer admin': 401, 'indexer kibanaserver': 401, 'api wazuh': 401, 'api wazuh-wui': 401}",e2e-review-20261222T095332Z.json
+20261222T095332Z,review,SEC,secret files readable only by owner/SYSTEM/Administrators,PASS,,.env: owner/SYSTEM/Administrators only | config\siem\.runtime: owner/SYSTEM/Administrators only | infra\terraform\envs\k8s-workloads\terraform.tfstate: owner/SYSTEM/Administrators only | infra\terraform\envs\lab\terraform.tfstate: owner/SYSTEM/Administrators only,e2e-review-20261222T095332Z.json

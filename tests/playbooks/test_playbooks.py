@@ -364,6 +364,41 @@ def test_mail_failure_keeps_the_case_and_records_it(soar):
     assert soar.engine.store.case(cid) and "notification_failed" in events(soar)
 
 
+def test_failed_notification_is_retried_and_no_usable_token_exists_before_delivery(soar, tmp_path):
+    soar.mail.fail = True
+    cid = pb01(soar)
+    aid = soar.engine.store.case(cid)["actions"][0]["id"]
+    soar.engine.set_actions_enabled(True, "lead")
+    with pytest.raises(PermissionError):  # nobody can hold a token: none was delivered
+        soar.engine.approve(aid, "guess", "alice", "no token yet")
+    template = soar.engine.store.q("SELECT template FROM outbox")[0][0]
+    assert "{{approval:" in template and "--token {{approval:" in template
+    soar.engine.store.q("UPDATE outbox SET next_try=0")
+    assert soar.engine.retry_outbox() == 0  # still down: retried, kept, backed off
+    assert soar.engine.store.q("SELECT attempts, next_try > ? FROM outbox", (time.time(),))[0] == (2, 1)
+    soar.mail.fail = False
+    soar.engine.store.q("UPDATE outbox SET next_try=0")
+    assert soar.engine.retry_outbox() == 1 and not soar.engine.store.q("SELECT 1 FROM outbox")
+    aid2, tok = token_from_mail(soar)
+    assert aid2 == aid and "{{" not in soar.mail.sent[-1][1]
+    assert soar.engine.approve(aid, tok, "alice", "delivered late")["status"] == "executed"
+    assert "notification_retry_failed" in events(soar)
+
+
+def test_an_approval_left_unseen_past_its_expiry_is_reissued_when_delivered(soar):
+    soar.mail.fail = True
+    cid = pb01(soar)
+    aid = soar.engine.store.case(cid)["actions"][0]["id"]
+    soar.engine.store.update_action(aid, expires=time.time() - 1)
+    soar.engine.expire_approvals()
+    assert soar.engine.store.action(aid)["status"] == "expired"
+    soar.mail.fail = False
+    soar.engine.store.q("UPDATE outbox SET next_try=0")
+    soar.engine.retry_outbox()
+    a = soar.engine.store.action(aid)
+    assert a["status"] == "pending" and a["expires"] > time.time() + 3000
+
+
 def test_action_failure_marks_the_case_for_attention(soar):
     pb01(soar)
     aid, tok = token_from_mail(soar)

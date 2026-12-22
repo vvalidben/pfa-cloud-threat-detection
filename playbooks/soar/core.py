@@ -93,7 +93,9 @@ class Store:
                 status TEXT, token_hash TEXT, requested REAL, expires REAL, decided_by TEXT, decided_at REAL, reason TEXT,
                 executed_at REAL, result TEXT, rollback_hash TEXT, rollback_state TEXT);
             CREATE TABLE IF NOT EXISTS timeline (case_id TEXT, ts TEXT, event TEXT, detail TEXT);
-            CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);""")
+            CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT, subject TEXT, template TEXT,
+                attempts INTEGER, next_try REAL, created REAL);""")
 
     def q(self, sql: str, args: tuple = ()) -> list[sqlite3.Row]:
         with self.lock:
@@ -212,6 +214,7 @@ class Engine:
             last = alerts[-1]["timestamp"]
             ts = dt.datetime.strptime(last[:23] + last[-5:], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp()
             self.store.set_state("checkpoint", str(max(ts, start)))
+        self.retry_outbox()
         self.expire_approvals()
         return n
 
@@ -294,13 +297,14 @@ class Engine:
 
     # ---- approvals
     def request_approval(self, cid: str, pid: str, action: dict) -> str:
-        aid, token = f"A-{secrets.token_hex(4)}", secrets.token_urlsafe(24)
+        """The token is NOT created here: it is issued when the notification is actually sent (see _deliver)."""
+        aid = f"A-{secrets.token_hex(4)}"
         self.store.q("INSERT INTO actions (id, case_id, playbook, name, target, params, status, token_hash, requested, expires) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                     (aid, cid, pid, action["name"], action["target"], json.dumps(action), "pending", h(token), now(),
+                     (aid, cid, pid, action["name"], action["target"], json.dumps(action), "pending", None, now(),
                       now() + 60 * self.cfg["approval_ttl_minutes"]))
         self.store.timeline(cid, "approval_requested", {"action": aid, "name": action["name"], "target": action["target"]})
         self.audit.log("approval_requested", case=cid, action=aid, name=action["name"], target=action["target"], impact=action["impact"])
-        return f"{aid}:{token}"
+        return aid
 
     def expire_approvals(self) -> None:
         for (aid, cid) in self.store.q("SELECT id, case_id FROM actions WHERE status='pending' AND expires<?", (now(),)):
@@ -359,11 +363,10 @@ class Engine:
             ok, verification = pb.verify(ctx, a["params"], rollback=False, state=evidence)
         except Exception as exc:  # noqa: BLE001
             return self._finish(a, "failed", {"error": f"{type(exc).__name__}: {exc}"}, analyst)
-        rb = secrets.token_urlsafe(24)
-        self.store.update_action(action_id, rollback_hash=h(rb), rollback_state=evidence)
-        return self._finish(a, "executed", {"result": result, "verified": ok, "verification": verification}, analyst, rollback_token=rb)
+        self.store.update_action(action_id, rollback_state=evidence)  # rollback token issued when the e-mail is sent
+        return self._finish(a, "executed", {"result": result, "verified": ok, "verification": verification}, analyst, rollback=True)
 
-    def _finish(self, a: dict, status: str, result: dict, analyst: str, rollback_token: str | None = None) -> dict:
+    def _finish(self, a: dict, status: str, result: dict, analyst: str, rollback: bool = False) -> dict:
         cid = a["case_id"]
         self.store.update_action(a["id"], status=status, executed_at=now(), result=result)
         case_status = {"executed": "contained" if result.get("verified") else "needs-attention", "failed": "needs-attention"}.get(status, "investigating")
@@ -371,9 +374,9 @@ class Engine:
         self.store.timeline(cid, f"action_{status}", {"action": a["id"], **result})
         self.audit.log(f"action_{status}", actor=analyst, case=cid, action=a["id"], name=a["name"], target=a["target"], result=result)
         lines = [f"Action {a['id']} ({a['name']} on {a['target']}) approved by {analyst}: {status.upper()}", "", json.dumps(result, indent=1, default=str)]
-        if rollback_token:
+        if rollback:
             lines += ["", "Rollback (restores the previous state; needs this one-time token):",
-                      f"  {self.cfg['approval_command']} rollback {a['id']} --token {rollback_token} --analyst <name> --reason \"...\""]
+                      f"  {self.cfg['approval_command']} rollback {a['id']} --token {{{{rollback:{a['id']}}}}} --analyst <name> --reason \"...\""]
         self.send(cid, f"[PFA SOAR] {cid}: action {status}", "\n".join(lines))
         return {"status": status, **result}
 
@@ -416,14 +419,61 @@ class Engine:
         return {"actions_enabled": enabled}
 
     # ---- notification
-    def send(self, cid: str, subject: str, text: str) -> None:
+    def _fill(self, template: str) -> str:
+        """Issue the one-time tokens of a message at delivery time. Only their hashes are stored, so a message waiting
+        in the outbox holds no usable token; every attempt issues fresh ones and the previous ones die."""
+        issued: dict[tuple[str, str], str] = {}  # one token per action per message (approve and reject lines share it)
+
+        def approval(m: re.Match) -> str:
+            if ("a", m.group(1)) in issued:
+                return issued[("a", m.group(1))]
+            tok = issued[("a", m.group(1))] = secrets.token_urlsafe(24)
+            a = self.store.action(m.group(1))
+            if a and a["status"] in ("pending", "expired"):  # the approval clock starts when the analyst can see it
+                self.store.update_action(m.group(1), token_hash=h(tok), status="pending", expires=now() + 60 * self.cfg["approval_ttl_minutes"])
+            return tok
+
+        def rollback(m: re.Match) -> str:
+            if ("r", m.group(1)) in issued:
+                return issued[("r", m.group(1))]
+            tok = issued[("r", m.group(1))] = secrets.token_urlsafe(24)
+            a = self.store.action(m.group(1))
+            if a and a["status"] == "executed":
+                self.store.update_action(m.group(1), rollback_hash=h(tok))
+            return tok
+        template = re.sub(r"\{\{approval:(A-[0-9a-f]{8})\}\}", approval, template)
+        return re.sub(r"\{\{rollback:(A-[0-9a-f]{8})\}\}", rollback, template)
+
+    def _deliver(self, subject: str, template: str) -> None:
+        self.mail.send(subject, self._fill(template))
+
+    def send(self, cid: str, subject: str, template: str) -> None:
         try:
-            self.mail.send(subject, text)
+            self._deliver(subject, template)
             self.store.timeline(cid, "notification_sent", {"subject": subject})
             self.audit.log("notification_sent", case=cid, subject=subject)
-        except Exception as exc:  # noqa: BLE001 - the case exists even if mail is down
-            self.store.timeline(cid, "notification_failed", {"error": str(exc)})
-            self.audit.log("notification_failed", case=cid, error=str(exc))
+        except Exception as exc:  # noqa: BLE001 - the case exists even if mail is down: queue and retry
+            self.store.q("INSERT INTO outbox (case_id, subject, template, attempts, next_try, created) VALUES (?,?,?,?,?,?)",
+                         (cid, subject, template, 1, now() + 60, now()))
+            self.store.timeline(cid, "notification_failed", {"error": str(exc), "queued": True})
+            self.audit.log("notification_failed", case=cid, error=str(exc), queued=True)
+
+    def retry_outbox(self) -> int:
+        """Retry queued notifications (backoff 1, 2, 4 ... 15 min); the templates hold no token (see _fill)."""
+        sent = 0
+        for oid, cid, subject, template, attempts in self.store.q(
+                "SELECT id, case_id, subject, template, attempts FROM outbox WHERE next_try<=? ORDER BY id", (now(),)):
+            try:
+                self._deliver(subject, template)
+            except Exception as exc:  # noqa: BLE001
+                self.store.q("UPDATE outbox SET attempts=?, next_try=? WHERE id=?", (attempts + 1, now() + min(60 * 2 ** attempts, 900), oid))
+                self.audit.log("notification_retry_failed", case=cid, attempts=attempts + 1, error=str(exc)[:160])
+                continue
+            self.store.q("DELETE FROM outbox WHERE id=?", (oid,))
+            self.store.timeline(cid, "notification_sent", {"subject": subject, "after_attempts": attempts + 1})
+            self.audit.log("notification_sent", case=cid, subject=subject, after_attempts=attempts + 1)
+            sent += 1
+        return sent
 
     def notify_case(self, cid: str, pb: Any, ctx: Context, action: dict | None, token: str | None) -> None:
         c = self.store.case(cid)
@@ -431,7 +481,7 @@ class Engine:
                  c["data"]["description"], "", "Target: " + json.dumps(ctx.target), "", "Enrichment:", json.dumps(ctx.enrichment, indent=1, default=str)[:2500],
                  "", "Investigation:", json.dumps(ctx.investigation, indent=1, default=str)[:3500], ""]
         if action and token:
-            aid, tok = token.split(":", 1)
+            aid, tok = token, f"{{{{approval:{token}}}}}"
             lines += [f"PROPOSED ACTION {aid}: {action['name']} on {action['target']}", f"Impact: {action['impact']}", f"Rollback: {action['rollback']}",
                       f"Nothing happens without approval. The approval expires in {self.cfg['approval_ttl_minutes']} min.", "",
                       f"  approve: {self.cfg['approval_command']} approve {aid} --token {tok} --analyst <name> --reason \"...\"",

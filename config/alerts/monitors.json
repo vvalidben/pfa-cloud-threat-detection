@@ -1,5 +1,5 @@
 {
-  "_comment": "OpenSearch Alerting query monitors on wazuh-alerts-*, applied by scripts/alerts.py deploy. Each monitor: 'query' = bool filter added to the time window [period_end - window, period_end]; 'condition' = Painless on the hit count; e-mail via channel pfa-soc-email, throttled. Fields and rule groups are the ones indexed by config/siem/wazuh/rules/ (docs/log-schema.md).",
+  "_comment": "OpenSearch Alerting query monitors on wazuh-alerts-*, applied by scripts/alerts.py deploy. Each monitor: 'query' = bool filter added to the time window [period_end - window, period_end]; 'condition' = Painless on the hit count; e-mail via channel pfa-soc-email, throttled. Fields and rule groups are the ones indexed by config/siem/wazuh/rules/ (docs/log-schema.md). Sprint 12: silence monitors for vm-web and for the Fluent Bit cloud-log pipeline (a dead collector on vm-k3s does not silence vm-k3s itself: auth and syslog keep flowing), measured baselines in docs/security-review.md.",
   "monitors": [
     {
       "name": "PFA - High severity alert",
@@ -170,6 +170,38 @@
         {
           "term": {
             "agent.name": "vm-k3s"
+          }
+        }
+      ],
+      "condition": "ctx.results[0].hits.total.value == 0",
+      "dashboard": "pfa-d-health",
+      "throttle_minutes": 30
+    },
+    {
+      "name": "PFA - Ingestion stalled on vm-web (no event for 15 minutes)",
+      "severity": "1",
+      "interval_minutes": 5,
+      "window_minutes": 15,
+      "query": [
+        {
+          "term": {
+            "agent.name": "vm-web"
+          }
+        }
+      ],
+      "condition": "ctx.results[0].hits.total.value == 0",
+      "dashboard": "pfa-d-health",
+      "throttle_minutes": 30
+    },
+    {
+      "name": "PFA - Cloud log pipeline silent (MinIO audit via Fluent Bit, 15 minutes)",
+      "severity": "1",
+      "interval_minutes": 5,
+      "window_minutes": 15,
+      "query": [
+        {
+          "term": {
+            "location": "/var/log/pfa/minio-audit.json"
           }
         }
       ],

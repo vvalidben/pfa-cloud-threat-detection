@@ -94,6 +94,12 @@ resource "kubernetes_stateful_set_v1" "minio" {
             name       = "data"
             mount_path = "/data"
           }
+          # Sprint 12: audit events wait here while Fluent Bit is down (queue_dir), instead of being dropped.
+          # Not under /data: MinIO would show a top-level directory there as a bucket.
+          volume_mount {
+            name       = "audit-queue"
+            mount_path = "/audit-queue"
+          }
           readiness_probe {
             http_get {
               path = "/minio/health/ready"
@@ -111,6 +117,12 @@ resource "kubernetes_stateful_set_v1" "minio" {
             capabilities {
               drop = ["ALL"]
             }
+          }
+        }
+        volume {
+          name = "audit-queue"
+          empty_dir {
+            size_limit = "256Mi"
           }
         }
       }

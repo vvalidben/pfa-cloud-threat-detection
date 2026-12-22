@@ -99,7 +99,7 @@ class Run:
         td.kubectl("-n", "storage", "delete", "job", name, "--wait=true")
         if secret:
             td.kubectl("-n", "storage", "delete", "secret", name)
-        return f"rc={rc} {logs[-160:]}"
+        return f"rc={rc} {logs[-6000:]}"
 
     # ---- one playbook
     def drive(self, pb: str, subject_part: str, t0: float, before_ok, after_ok, restored_ok) -> None:

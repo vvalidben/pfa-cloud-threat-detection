@@ -176,8 +176,12 @@ class Campaign:
     def attack(self, steps: list[dict], restricted: bool = False) -> dict:
         doc = {"run": self.marker, "allowlist": self.allow, "allow_restricted": restricted and self.allow_logging,
                "scripts_dir": wsl_path(ROOT / "scripts"), "secrets": self.secrets, "steps": steps}
-        p = subprocess.run(["wsl.exe", "-d", "Ubuntu", "--", "python3", wsl_path(HERE / "attacker.py")], input=json.dumps(doc),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200)
+        for attempt in range(3):  # wsl.exe occasionally fails to start (exit -1, no output): retry, then give up
+            p = subprocess.run(["wsl.exe", "-d", "Ubuntu", "--", "python3", wsl_path(HERE / "attacker.py")], input=json.dumps(doc),
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200)
+            if p.returncode == 0 and p.stdout.strip():
+                break
+            time.sleep(5)
         if p.returncode != 0 or not p.stdout.strip():
             raise RuntimeError(f"attacker failed ({p.returncode}): {p.stderr[-400:]}")
         res = json.loads(p.stdout)

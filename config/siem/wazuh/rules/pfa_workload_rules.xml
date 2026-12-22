@@ -48,9 +48,10 @@
     <group>pfa_ls10,minio_audit,access_denied,</group>
   </rule>
 
+  <!-- Sprint 12 (fault tests F1b/F3b): bucket creation (PutBucket) was collected but never indexed. -->
   <rule id="100142" level="3">
     <if_sid>100140</if_sid>
-    <field name="api.name">^PutBucketPolicy$|^DeleteBucketPolicy$|^DeleteBucket$|^AddUser$|^SetPolicy$|^AttachPolicy$|^AddServiceAccount$</field>
+    <field name="api.name">^PutBucket$|^PutBucketPolicy$|^DeleteBucketPolicy$|^DeleteBucket$|^AddUser$|^SetPolicy$|^AttachPolicy$|^AddServiceAccount$</field>
     <description>MinIO audit: configuration change $(api.name) by $(accessKey)</description>
     <group>pfa_ls10,minio_audit,config_change,</group>
   </rule>

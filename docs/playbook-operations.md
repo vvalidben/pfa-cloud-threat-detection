@@ -115,14 +115,15 @@ marked "engine" identically for all three.
 | Rate limit | one action per target per 10 min | offline test; live: a second PB-03 run 8 min after the first was **refused** |
 | Re-verification | the alert must still be in the SIEM when the action runs (forged or deleted alerts are refused) | offline test |
 | Evidence first | the previous state is saved before acting and is what rollback restores | offline and live tests |
-| Error isolation | a failing connector marks the step; e-mail failure is recorded; a bad alert never stops intake | offline tests |
+| Error isolation | a failing connector marks the step; a bad alert never stops intake | offline tests |
+| Notification retry (Sprint 12) | an e-mail that cannot be sent is queued in an outbox and retried by the poller (1 to 15 min backoff); approval and rollback tokens are issued only when the message is delivered, so a queued message holds no usable token, and an approval left unseen past its expiry is re-issued on delivery | offline tests; live: Mailpit stopped, case opened, e-mail delivered on retry (Sprint 12 fault F5) |
 | Audit | hash-chained log; edits detected; tokens never stored in clear | offline tests; live: chain intact (205 records) |
 
 ## 6. Tests
 
 | Level | What | Result |
 |---|---|---|
-| Offline (`pytest tests/playbooks`) | 32 tests with **synthetic alerts** derived from real lab alerts and fake connectors: the three playbooks end to end, approval gate, expiry, rejection, kill switch, rate limit, forged alert, allow-lists, correlation, connector, mail and action failures, closing, audit chain, least-privilege definitions, isolation script | 32/32 |
+| Offline (`pytest tests/playbooks`) | 34 tests (32 in Sprint 11, 2 for the Sprint 12 outbox) with **synthetic alerts** derived from real lab alerts and fake connectors: the three playbooks end to end, approval gate, expiry, rejection, kill switch, rate limit, forged alert, allow-lists, correlation, connector, mail and action failures, closing, audit chain, least-privilege definitions, isolation script, notification outbox | 34/34 |
 | Live (`python tests/playbooks/run_live.py`) | per playbook, a safe lab scenario raises the real detection; the runner checks nothing changed before approval, refuses a wrong token, approves from the e-mail, checks the containment **independently**, rolls back, checks the restore, closes the case and cleans up | **32/32** (run `20261222T011110Z`, `reports/playbook-test-results.csv`) |
 
 Live scenarios (lab only; the triggers run from WSL through the Sprint 10 attacker, which checks the allow-list):
